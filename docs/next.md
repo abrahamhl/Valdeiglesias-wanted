@@ -176,6 +176,14 @@ Para rehacer los recursos: `scripts/next-gente.mjs`, `npm run modelos -- next/ge
 - **Neones** (`neones.js`): un marco de neón en cada comercio real (`ATTACH39.signs`). Todo el pueblo son dos órdenes de dibujo.
 - **Zaeta 3.0 Biturbo**: deportivo japonés de los noventa, con modelo de licencia libre y nombre propio.
 
+## Calidad y física de ordenador (tanda J, app 0.8)
+
+- **Solo en ordenador.** En táctil `solidos.js` devuelve un objeto vacío, no se descarga Jolt y Ultra no sale en los ajustes.
+- **Ultra** (`ultra.js`, `imagen.js`): brillo del sol y del cielo en asfalto y adoquín, relieve con profundidad, niebla con volumen, sombras más finas, hierba más densa y bordes limpios acumulando fotogramas. A quien ya jugaba en buena calidad se le sube una sola vez (`g.conUltra`).
+- **Física** (`solidos.js`, Jolt): el mundo es sólido por losas de 32 m alrededor de lo que se mueve. Farolas, bancos, mesas y sillas se arrancan y vuelven a su sitio a los 40 s si estás a más de 95 m. A los coches se les sueltan parachoques, capó, maletero y puertas, y pueden volcar. `joltLoad50()` crea un mundo nuevo cada vez: no se llama dos veces.
+- **Manos y armas** (`manos.js`, `armas.js`, `porte.js`): dedos con falanges que se cierran sobre cada empuñadura. En primera y en tercera persona.
+- **Unreal** (`unreal/`, `docs/gemini-unreal.md`): datos reales y generador de Blender para una versión aparte.
+
 ## Límites conocidos
 - Las alturas y alzados de los monumentos son estimados: hacen falta fotos de las cuatro caras.
 - La ortofoto trae coches y sombras pintados en el suelo; de cerca (0,4 m por píxel) se ve borrosa.

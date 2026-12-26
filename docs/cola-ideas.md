@@ -105,3 +105,12 @@ Orden: primero se cierra la tanda A, después la B. Marcar `[x]` solo con la pru
 - [x] Riscos que se escalan, secretos, y paracaídas o ala delta desde cualquier sitio alto.
 - [x] Deportivo japonés (Zaeta 3.0 Biturbo).
 - [ ] Oírlo y conducirlo en el Honor y el Pixel de verdad.
+
+## Tanda J (26-12-2026, app 0.8)
+
+- [x] Manos de verdad al apuntar, en primera y tercera persona.
+- [x] Calidad Ultra para ordenador.
+- [x] Física de ordenador: mobiliario que vuela, piezas de coche, vuelcos y onda expansiva.
+- [x] Encargo para Gemini con Unreal y Blender (`docs/gemini-unreal.md`).
+- [ ] Medir Ultra en un ordenador con tarjeta gráfica.
+- [ ] Versión de Unreal, fase 0: hace falta el ordenador.
