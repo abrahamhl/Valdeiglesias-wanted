@@ -1,22 +1,9 @@
 // Armas: modelos con forma de arma, cuatro nuevas (fusil, precisión, granadas y cócteles), disparar desde el coche o la lancha y que
 // los demás también disparen. Los daños, la munición y la rueda siguen siendo los del juego.
 import { Molde } from './molde.js';
+import { FORMAS } from './armas.js';
 const T = window.THREE, lim = (v, a, b) => Math.max(a, Math.min(b, v)), gira = (a) => Math.atan2(Math.sin(a), Math.cos(a));
-const N = '#17191c', G = '#3b4046', C = '#8a8f96', M = '#5a3a22';
-// cada arma mira a +z, con la empuñadura en el origen
-const HACE = {
-  porra: (m) => m.barra([0, 0, -.08], [0, 0, .52], .02, N, 10).tubo(0, 0, .02, .013, .013, .1, N, 0, 0, Math.PI / 2), navaja: (m) => m.caja(0, -.014, -.06, .018, .028, .12, M).caja(0, -.012, .11, .004, .022, .13, C).caja(0, -.012, .055, .02, .026, .012, C),
-  bate: (m) => { m.pon(new T.LatheGeometry([[.02, 0], [.022, .02], [.014, .04], [.015, .28], [.03, .58], [.034, .8], [.026, .86], [0, .87]].map((q) => new T.Vector2(...q)), 14).rotateX(Math.PI / 2), '#b98a52', 0, 0, -.12); m.barra([0, 0, -.1], [0, 0, .12], .0165, N, 10); },
-  machete: (m) => { m.caja(0, -.02, -.06, .022, .036, .14, N); m.caja(0, -.018, .28, .004, .055, .46, C); m.caja(0, .005, .5, .004, .035, .06, C, 0, .4); },
-  taser: (m) => { m.caja(0, -.1, 0, .032, .12, .045, N, 0, -.16); m.caja(0, .0, .055, .038, .06, .17, '#e2b714'); m.caja(0, .006, .145, .034, .045, .02, N); },
-  pistola: (m) => { m.caja(0, -.1, -.004, .028, .115, .044, N, 0, -.2); m.caja(0, .018, .06, .028, .034, .19, G); m.caja(0, -.002, .05, .026, .022, .16, N); m.tubo(0, .036, .155, .007, .007, .012, N, 0, Math.PI / 2); m.caja(0, .052, -.02, .008, .008, .008, C); m.caja(0, .052, .145, .005, .008, .006, C); m.caja(0, -.03, .042, .006, .026, .05, N); },
-  revolver: (m) => { m.caja(0, -.1, -.01, .026, .11, .04, M, 0, -.3); m.caja(0, .0, .03, .024, .05, .1, C); m.tubo(0, .024, .0, .024, .024, .055, C, 0, Math.PI / 2, 0, 12); m.tubo(0, .034, .06, .011, .011, .17, C, 0, Math.PI / 2); m.caja(0, .045, .15, .006, .012, .16, C); m.caja(0, .04, -.03, .008, .024, .012, C, 0, -.4); },
-  escopeta: (m) => { m.caja(0, -.06, -.24, .034, .085, .26, M, 0, .14); m.caja(0, -.015, -.02, .038, .062, .2, G); m.tubo(0, .03, .08, .012, .012, .56, N, 0, Math.PI / 2); m.tubo(0, .002, .08, .011, .011, .44, N, 0, Math.PI / 2); m.caja(0, -.018, .29, .042, .042, .16, M); m.caja(0, -.08, -.06, .026, .08, .034, M, 0, -.35); },
-  subfusil: (m) => { m.caja(0, -.012, .04, .04, .062, .24, N); m.caja(0, -.11, -.012, .028, .11, .04, N, 0, -.2); m.caja(0, -.17, .085, .022, .17, .034, G, 0, .1); m.tubo(0, .02, .16, .013, .013, .1, G, 0, Math.PI / 2); m.caja(0, .05, .02, .014, .016, .13, G); m.barra([-.014, .01, -.08], [-.014, .01, -.26], .006, G); m.barra([.014, .01, -.08], [.014, .01, -.26], .006, G); m.caja(0, -.05, -.265, .04, .075, .012, N); },
-  fusil: (m) => { m.caja(0, -.05, -.24, .034, .1, .19, N, 0, .06); m.caja(0, -.02, -.1, .03, .05, .12, G); m.caja(0, -.02, .05, .042, .066, .24, G); m.caja(0, -.11, -.012, .028, .105, .04, N, 0, -.25); m.caja(0, -.17, .1, .026, .16, .05, N, 0, .24); m.caja(0, -.005, .3, .046, .056, .27, '#4a3a22'); m.tubo(0, .022, .43, .01, .01, .2, N, 0, Math.PI / 2); m.tubo(0, .022, .6, .015, .015, .055, N, 0, Math.PI / 2); m.caja(0, .046, .06, .02, .012, .3, N); m.caja(0, .058, .05, .03, .036, .07, N); m.caja(0, .046, .42, .008, .04, .01, N); },
-  precision: (m) => { m.caja(0, -.06, -.26, .038, .105, .25, M, 0, .08); m.caja(0, -.02, .06, .04, .056, .42, M); m.caja(0, -.1, -.03, .03, .09, .04, M, 0, -.4); m.tubo(0, .03, .12, .013, .01, .68, N, 0, Math.PI / 2); m.tubo(0, .03, .78, .017, .017, .07, N, 0, Math.PI / 2); m.tubo(0, .085, -.08, .017, .017, .26, N, 0, Math.PI / 2, 0, 12); m.tubo(0, .085, .16, .026, .026, .07, N, 0, Math.PI / 2, 0, 12); m.caja(0, .045, .0, .012, .03, .02, N); m.caja(0, .045, .1, .012, .03, .02, N); m.barra([0, .03, -.02], [.06, .02, -.03], .006, C); },
-  granada: (m) => { m.bola(0, 0, .02, .042, '#46552f', 1.2); m.tubo(0, .045, .02, .016, .014, .03, C); m.caja(.012, .02, .045, .012, .055, .006, C); }, molotov: (m) => { m.pon(new T.LatheGeometry([[0, 0], [.036, 0], [.037, .13], [.014, .18], [.013, .24], [0, .24]].map((q) => new T.Vector2(...q)), 14), '#3c5a2c', 0, -.1, .02); m.caja(0, .13, .02, .02, .07, .016, '#e8dcc0', .4, .3); },
-};
+const HACE = FORMAS;
 const NUEVAS = {
   fusil: { n: 'Fusil', gun: 1, dmg: 42, ammo: 1, cd: .115, range: 85, cone: .12, ic: 'crosshair' }, precision: { n: 'Rifle de precisión', gun: 1, dmg: 190, ammo: 3, cd: 1.3, range: 260, cone: .035, ic: 'crosshair' },
   granada: { n: 'Granadas', lanza: 1, cd: .9, ic: 'bomb' }, molotov: { n: 'Cócteles', lanza: 1, cd: .9, ic: 'flame' },
@@ -37,7 +24,7 @@ export function creaArsenal(g, op) {
   function acierta(q, que) { marca = .13; cruz.classList.add('da'); const so = window.__next?.sonido; if (que === 'c') { so?.arma?.('chapa' + (1 + (Math.random() * 2 | 0)), .5, .9 + Math.random() * .4, q.x, q.z); g.puff(g.sparkMat, q.x, q.y, q.z, op.directo ? 3 : 7, { s0: .06, s1: .16, vy0: 1, vy1: 4, life: .3, spread: 3.5 }); } else so?.arma?.('impacto' + (1 + (Math.random() * 2 | 0)), .55, .8 + Math.random() * .3, q.x, q.z); }
   /** El jugador acaba de disparar a pie. da: { x, y, z, que: 'p' persona o 'c' coche }, o null si ha dado al aire. */
   function fuego(k, da, fin) {
-    const vi = window.__next?.vista, bo = vi?.boca; 
+    const vi = window.__next?.vista, bo = vi?.boca ?? window.__next?.porte?.boca; 
     const p = g.player, yaw = g.camS.yaw, s = Math.sin(yaw), c = Math.cos(yaw), y = p.y + 1.38; if (bo) VP.copy(bo); else if (g.handMesh) { g.handMesh.updateWorldMatrix(true, false); VP.set(0, .02, k === 'fusil' || k === 'escopeta' || k === 'precision' ? .72 : .24).applyMatrix4(g.handMesh.matrixWorld); } else VP.set(p.x + s * .6, y, p.z + c * .6);
     fogonazo(VP.x, VP.y, VP.z, k === 'escopeta' || k === 'precision' ? 1.15 : k === 'revolver' ? .85 : .6); if (k !== 'escopeta' && k !== 'revolver') casquillo(VP.x - s * .3, VP.y + .05, VP.z - c * .3, yaw); const f = PEGA[k] ?? .015; rec = f; sube += f; vi?.tira(k); g.camS.yaw += (Math.random() - .5) * f * .7; g.sacude(.1 + f * 7);
     if (da) { acierta(da, da.que); return; } if (g.S.inside) return; // si no da a nadie, la bala acaba en algún sitio: polvo, chispa y a veces un rebote

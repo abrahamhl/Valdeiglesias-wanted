@@ -129,7 +129,7 @@ float nxVinilo(vec3 p,float t){ float x=abs(p.x),z=p.z/nxDi.z,y=p.y/nxDi.y;
 
   function anima(c, F, cam, dt, noche, bollo) {
     const me = c.mesh, u = F.mat.userData.u, d = me.visible ? L.copy(me.position).distanceTo(cam.position) : 1e9; if (d > 260) return;
-    const dentro1 = c === g.player.car && window.__next?.vista?.primera; if (dentro1) interior(F.n); const q = dentro1 && F.e.geos.cerca ? 'cerca' : tactil ? (d < (op.directo ? 13 : 32) ? 'medio' : 'lejos') : op.nivel === 'alto' ? (d < (F.nivel === 'cerca' ? 30 : 26) ? 'cerca' : d < 75 ? 'medio' : 'lejos') : d < (c === g.player.car ? 34 : F.nivel === 'cerca' ? 15 : 13) ? 'cerca' : d < 45 ? 'medio' : 'lejos';
+    const dentro1 = c === g.player.car && window.__next?.vista?.primera; if (dentro1) interior(F.n); const q = dentro1 && F.e.geos.cerca ? 'cerca' : tactil ? (d < (op.directo ? 13 : 32) ? 'medio' : 'lejos') : op.nivel === 'alto' || op.ultra ? (d < (F.nivel === 'cerca' ? 30 : 26) ? 'cerca' : d < 75 ? 'medio' : 'lejos') : d < (c === g.player.car ? 34 : F.nivel === 'cerca' ? 15 : 13) ? 'cerca' : d < 45 ? 'medio' : 'lejos';
     if (!bollo && F.nivel !== q) { F.nivel = q; me.geometry = F.e.geos[q]; }
     const cerca = me.geometry === F.e.geos.cerca || (bollo && F.nivel === 'cerca');
     if (cerca && !F.vid) { F.vid = new T.Mesh(F.e.geos.cristal, material(F.e, F.look[1], true)); F.vid.material.userData.u.nxMov = u.nxMov; F.vid.material.userData.u.nxLuz = u.nxLuz; F.vid.material.userData.u.nxRu = u.nxRu; F.vid.material.userData.u.nxRo = u.nxRo; F.vid.material.opacity = F.tinte ?? .5; F.vid.renderOrder = 2; me.add(F.vid); }

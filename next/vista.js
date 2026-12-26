@@ -1,7 +1,8 @@
 // Desde dónde se mira. Al apuntar o disparar, la cámara se pega al hombro; con el rifle de precisión se mira por la mira, y la primera
 // persona está siempre a mano (C, o el ojo en el móvil): a pie, al volante, en los juegos de tiros, en el ring, volando y en el monopatín.
 // Aquí se decide también a qué da la bala: a lo que hay en el centro de la pantalla, con más daño en la cabeza.
-import { Molde } from './molde.js';
+import { GESTOS, gestoDe, moldea } from './manos.js';
+import { ALZA } from './armas.js';
 import { alcanza } from './punteria.js';
 const T = globalThis.window?.THREE, lim = (v, a, b) => Math.max(a, Math.min(b, v)), gira = (a) => Math.atan2(Math.sin(a), Math.cos(a));
 /** Orden del botón de cámara: detrás, primera persona, lejos y desde arriba. */
@@ -17,7 +18,7 @@ export function rayoCaja(O, D, c, w, h, a) {
   for (let i = 0; i < 3; i++) { if (Math.abs(d[i]) < 1e-9) { if (o[i] < lo[i] || o[i] > hi[i]) return Infinity; continue; } let u = (lo[i] - o[i]) / d[i], v = (hi[i] - o[i]) / d[i]; if (u > v) [u, v] = [v, u]; t0 = Math.max(t0, u); t1 = Math.min(t1, v); if (t0 > t1) return Infinity; }
   return t0;
 }
-export function creaVista(g, op, { arsenal, prog, choca, tapa, gatillo }) {
+export function creaVista(g, op, { arsenal, prog, choca, tapa, gatillo, gente }) {
   const p = g.player, S = g.S, D = document, tac = D.body.classList.contains('touch'), O = new T.Vector3(), F = new T.Vector3(), P0 = new T.Vector3(), Q0 = new T.Quaternion(), V = new T.Vector3(), Q = new T.Quaternion(), E = new T.Euler(0, 0, 0, 'YXZ');
   let modo = '', k = 0, desde = 9, golpe = 0, paso = 0, near0 = 0, repon = [], arma = null, armaK = '', manos = null, puesto = false, dist = 1.55, baja = 0;
   const st = D.createElement('style'); st.textContent = `#nxOj{position:fixed;right:max(12px,env(safe-area-inset-right));top:50%;width:46px;height:46px;border-radius:50%;border:2px solid #fff8;background:#0009;color:#fff;z-index:6;display:none;padding:9px;touch-action:none}#nxOj svg{width:100%;height:100%;display:block}#nxOj.on{background:#ffd23f;color:#000;border-color:#ffd23f}body.touch #nxOj.ve{display:block}
@@ -33,13 +34,18 @@ body.nxMi #mira49,body.nxMi #nxOj,body.nxMi #radarw,body.nxMi #nxQue,body.nxMi #
   function sinCabeza() { const b = p.g.userData.sk?.on && p.g.userData.sk.bones?.head; if (b) { const e = b.scale.x; b.scale.setScalar(.001); repon.push(() => b.scale.setScalar(e)); } else oculta(p.g); }
   function cerca(cam, n = .08) { near0 ||= cam.near; cam.near = n; }
   /** Las manos y el arma que llevas, pegadas a la vista. */
+  // con el ojo en la mira, la culata queda pegada a la cara y fuera de la vista: se quita para no verla cortada por dentro
+  const sinCulata = {}, recorte = (k, G) => sinCulata[k] ??= (() => { const P = G.attributes.position, L = []; for (let i = 0; i < P.count; i += 3) if (Math.max(P.getZ(i), P.getZ(i + 1), P.getZ(i + 2)) > -.12) L.push(i, i + 1, i + 2); const q = new T.BufferGeometry(); for (const a in G.attributes) { const A = G.attributes[a], n = A.itemSize, v = new Float32Array(L.length * n); L.forEach((j, i) => { for (let c = 0; c < n; c++) v[i * n + c] = A.getComponent(j, c); }); q.setAttribute(a, new T.BufferAttribute(v, n)); } return q; })();
+  const GM = {}; let acero = null, piel = null, manosK = '';
   function empuna(cam, apunta, dt) {
-    const eq = S.eq, G = arsenal.forma(eq) ?? NADA, puno = G === NADA, cuerpo = puno || !arsenal.W[eq]?.gun; if (!arma) { arma = new T.Mesh(G, g.matCar); arma.userData.nxP = true; arma.frustumCulled = false; manos = new T.Mesh(new T.BufferGeometry(), g.matCar); arma.add(manos); g.scene.add(arma); }
-    if (armaK !== eq + (p.g.userData.look?.[0] ?? '')) { armaK = eq + (p.g.userData.look?.[0] ?? ''); arma.geometry = G; const larga = /fusil|escopeta|precision/.test(eq), L = p.g.userData.look ?? [], tela = '#1d1f24', piel = L[1] ?? '#c98e68', m = new Molde(), mano = (x, y, z, i = 1) => { m.bola(x, y, z, .04, piel, 1.05); for (let d = 0; d < 4; d++) m.barra([x - .03 * i, y + .028 - d * .019, z + .022], [x + .026 * i, y + .03 - d * .019, z + .034], .0115, piel, 8); m.barra([x - .03 * i, y + .02, z - .02], [x - .012 * i, y + .046, z + .03], .0125, piel, 8); };
-      if (puno) { mano(.02, 0, .02); m.barra([.03, -.02, -.02], [.07, -.1, -.24], .042, piel, 10); m.barra([.07, -.1, -.24], [.13, -.3, -.6], .058, tela, 10); mano(-.36, -.02, .05, -1); m.barra([-.37, -.04, .01], [-.41, -.12, -.21], .042, piel, 10); m.barra([-.41, -.12, -.21], [-.48, -.32, -.57], .058, tela, 10); } else { mano(0, -.08, -.015); m.barra([.012, -.1, -.05], [.05, -.24, -.3], .04, piel, 10); m.barra([.05, -.24, -.3], [.13, -.42, -.62], .058, tela, 10); const z = larga ? .3 : .02, y = larga ? -.06 : -.1, x = larga ? 0 : -.035; if (arsenal.W[eq]?.gun) mano(x, y, z, -1); if (arsenal.W[eq]?.gun) m.barra([x - .02, y - .03, z - .04], [-.14, -.24, z - .26], .04, piel, 10); if (arsenal.W[eq]?.gun) m.barra([-.14, -.24, z - .26], [-.27, -.44, z - .56], .058, tela, 10); }
-      manos.geometry.dispose(); manos.geometry = m.hecho(); }
-    baja += ((apunta ? 0 : 1) - baja) * Math.min(1, dt * 12); const v = Math.min(1, Math.hypot(p.vx, p.vz) / 6), corto = /pistola|revolver|taser/.test(eq), vert = innerWidth < innerHeight, pega = cuerpo ? Math.sin(Math.min(1, Math.max(0, (p.punchT ?? 0) / .3)) * Math.PI) : 0, lado = (vert ? .1 : .17) * baja, hondo = (corto || cuerpo ? .5 : apunta ? .7 : .54) - golpe * .07 + pega * .28, alto = -.092 - baja * (cuerpo ? .12 : .085) + golpe * .018 + pega * .08; if (puno && desde > 2.5) { arma.visible = false; return; }
-    arma.visible = true; arma.quaternion.copy(cam.quaternion).multiply(Q.setFromEuler(E.set(-golpe * .13 + (puno ? 0 : pega * .9), Math.PI - (cuerpo ? pega * .35 : 0), 0))); arma.position.copy(cam.position).add(V.set(lado + Math.cos(paso * .5) * .012 * v * baja, alto + Math.abs(Math.sin(paso * .5)) * .014 * v * baja, -hondo).applyQuaternion(cam.quaternion)); puesto = true;
+    const eq = S.eq, G = arsenal.forma(eq) ?? NADA, W = arsenal.W[eq], puno = G === NADA, cuerpo = puno || !W?.gun, gesto = gestoDe(eq, W), mango = gesto === 'mango';
+    if (!arma) { acero = op.directo ? g.matCar : Object.assign(g.matCar.clone(), { metalness: .5, roughness: .42, envMapIntensity: .9 }); arma = new T.Mesh(G, acero); manos = new T.Mesh(NADA, g.matCar); for (const o of [arma, manos]) { o.userData.nxP = true; o.frustumCulled = false; o.receiveShadow = !op.directo; } arma.add(manos); g.scene.add(arma); }
+    if (acero !== g.matCar && acero.envMap !== g.matCar.envMap) { acero.envMap = g.matCar.envMap; acero.needsUpdate = true; }
+    arma.geometry = baja < .6 && gesto === 'larga' ? recorte(eq, G) : G; const quien = gente.prota, mod = gente.modelo(quien), K = quien + gesto; // las manos son las de quien llevas; si aún se están bajando, sale solo el arma
+    if (mod && manosK !== K) { manosK = K; manos.geometry = GM[K] ??= moldea(mod.root, GESTOS[gesto]) ?? NADA; if (piel?.userData.de !== quien) { let b = null; mod.root.traverse((o) => { if (o.isSkinnedMesh && /^body/.test(o.name)) b = o.material; }); piel?.dispose(); piel = b.clone(); piel.userData.de = quien; manos.material = piel; } }
+    manos.visible = !!mod; manos.quaternion.setFromEuler(E.set(mango ? .95 : 0, 0, 0)); // porras y machetes van con la punta hacia arriba; la mano no se inclina con ellos
+    baja += ((apunta ? 0 : 1) - baja) * Math.min(1, dt * 12); const v = Math.min(1, Math.hypot(p.vx, p.vz) / 6), corto = /pistola|revolver|taser/.test(eq), vert = innerWidth < innerHeight, pega = cuerpo ? Math.sin(Math.min(1, Math.max(0, (p.punchT ?? 0) / .3)) * Math.PI) : 0, lado = (vert ? .1 : .17) * baja, hondo = (corto || cuerpo ? .5 : .3 + .11 * baja) - golpe * .05 + pega * .28, alto = -(cuerpo ? .092 : ALZA[eq] ?? .06) * (1 - baja) - baja * (puno ? .165 : cuerpo ? .212 : corto ? .177 : .16) + golpe * .018 + pega * .08; if (puno && desde > 2.5) { arma.visible = false; return; }
+    arma.visible = true; arma.quaternion.copy(cam.quaternion).multiply(Q.setFromEuler(E.set(-golpe * .13 + (puno ? 0 : pega * .9) - (mango ? .95 : 0), Math.PI - (cuerpo ? pega * .35 : 0), 0))); arma.position.copy(cam.position).add(V.set(lado + Math.cos(paso * .5) * .012 * v * baja, alto + Math.abs(Math.sin(paso * .5)) * .014 * v * baja, -hondo).applyQuaternion(cam.quaternion)); puesto = true;
   }
   /** Mira desde un punto con un giro; fov en vertical para pantalla apaisada. */
   function ojos(cam, x, y, z, yaw, pit = 0, rol = 0, fov = 66) { cam.position.set(x, y, z); cam.quaternion.setFromEuler(E.set(pit, yaw + Math.PI, rol)); const a = innerWidth / innerHeight; cam.fov = a >= 1 ? fov : Math.min(88, fov * 1.24); cerca(cam); cam.updateProjectionMatrix(); cam.updateMatrixWorld(); fija(cam); }
