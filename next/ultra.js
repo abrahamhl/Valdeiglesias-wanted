@@ -1,7 +1,6 @@
 // Calidad Ultra, solo para ordenadores con buena gráfica. Cuatro cosas que ya hacen los juegos grandes, escritas para este:
 // luz que rebota de unas superficies a otras, sombra fina de contacto hacia el sol, aire con volumen que el sol atraviesa, y un
 // antialias que junta varios fotogramas. Todo sale del color, la profundidad y el mapa de sombras que el juego ya pinta.
-const T = globalThis.window?.THREE;
 /** Punto n (desde 1) de la serie de Halton en la base b: reparte las muestras sin repetirlas. */
 export function halton(n, b) { let f = 1, r = 0; while (n > 0) { f /= b; r += f * (n % b); n = Math.floor(n / b); } return r; }
 

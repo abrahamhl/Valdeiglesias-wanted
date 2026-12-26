@@ -76,7 +76,12 @@ export function creaDetalle(g, op, tejados) {
     for (const k in tipos) { const t = tipos[k]; for (const [q, L] of t.c) t.c.set(q, new Float32Array(L)); const mat = t.luz ? new T.MeshBasicMaterial({ color: 0xffffff, side: T.DoubleSide }) : new T.MeshLambertMaterial({ vertexColors: true, side: t.doble ? T.DoubleSide : T.FrontSide }); t.m = new T.InstancedMesh(t.g, mat, t.max); t.m.count = 0; t.m.frustumCulled = false; t.m.castShadow = t.sombra !== false; t.m.receiveShadow = !t.luz; t.m.raycast = () => {}; grupo.add(t.m); }
     viejas = g.scene.children.filter((o) => o.userData.nx === 'farola'); g.scene.add(grupo); return hecho = true;
   }
-  return { grupo, prepara, get ajuar() { return ajuar; }, get n() { return Object.fromEntries(Object.entries(tipos).map(([k, t]) => [k, t.m?.count])); },
+  const cerca = (x, z, r, f) => { for (let u = Math.floor((x - r) / CEL); u <= Math.floor((x + r) / CEL); u++) for (let v = Math.floor((z - r) / CEL); v <= Math.floor((z + r) / CEL); v++) for (const k in tipos) { if (tipos[k].fijo) continue; const L = tipos[k].c.get(u + ',' + v); if (L?.subarray) for (let j = 0; j < L.length; j += 16) if (L[j + 15] && Math.hypot(L[j + 12] - x, L[j + 14] - z) < r) f(k, L, j, L[j + 12], L[j + 14]); } };
+  for (const k of ['bordillo', 'cristal', 'tapa', 'bajante', 'cable', 'contador', 'antena']) tipos[k].fijo = true;
+  return { grupo, prepara, tipos, /** Recorre los muebles a menos de r metros: f(tipo, matrices, posición en la lista, x, z). */ cerca,
+    /** El de ese tipo que está ahí: [matrices, posición]. */
+    busca(k, x, z, r) { const L = tipos[k].c.get(Math.floor(x / CEL) + ',' + Math.floor(z / CEL)); if (L) for (let j = 0; j < L.length; j += 16) if (L[j + 15] && Math.hypot(L[j + 12] - x, L[j + 14] - z) < r) return [L, j]; return null; },
+    refresca() { cx = 1e9; }, get ajuar() { return ajuar; }, get n() { return Object.fromEntries(Object.entries(tipos).map(([k, t]) => [k, t.m?.count])); },
     antes(cam, noche) {
       if (!hecho && !prepara(5)) return; grupo.visible = op.pueblo && !g.S.inside; for (const o of viejas) if (grupo.visible) { o.userData.nxV = o.visible; o.visible = false; } if (!grupo.visible) return;
       tipos.cristal.m.material.color.setRGB(.75 + noche * 5, .72 + noche * 3.2, .62 + noche * 1.3); const x = cam.position.x, z = cam.position.z; if (Math.hypot(x - cx, z - cz) < 7 && nv === op.nivel + op.vista) return; cx = x; cz = z; nv = op.nivel + op.vista; const kr = (op.directo ? .42 : op.nivel === 'bajo' ? .55 : op.nivel === 'medio' ? .75 : 1) * op.vista;
