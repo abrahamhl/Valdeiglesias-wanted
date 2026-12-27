@@ -116,7 +116,11 @@ Web: https://valdeiglesias.saiid.es (Vercel) y https://ismaelhaddioui-pixel.gith
     de coches con formas distintas creaba basura en memoria); `edgePos()` devuelve siempre la misma lista (léela en el momento);
     el HUD de vida y velocidad solo se escribe si cambia y el sonido del motor se ajusta 20 veces por segundo (`HUDC`). Noche algo más clara solo en el juego normal (la de Next la lleva Next).
     Para medir: `node scripts/perf-juego.mjs [--next] [--movil] [--perfil] [--lineas]` (con `--raiz=otra/copia` compara antes y después).
-  - No hay bloque 24. Si añades uno nuevo, el siguiente es el **52**: crea `buildBlock52()` (llámalo en `boot()`) y `updBlock52(dt)` (llámalo en `update(dt)`).
+    52 casino en BET SMV: sala nueva de 18 × 12 m (`buildBetSMV`: moqueta, madera, arañas, mesas, tragaperras instanciadas, barra);
+    ruleta con plenos, semiplenos, calles, cuadros y seisenas además de docenas, columnas y sencillas (claves `g{pago}:{números}`, `grupo52`),
+    historial y «doblar»; blackjack con crupier (`BJ52`, paga 3 a 2) y tragaperras (`SL52`, devuelve de media un 84 %).
+    En todos los interiores la cámara no se sale de las paredes ni corta el techo (amplía `updCamera`). El 51 lo usa el PR #54 (optimización).
+  - No hay bloque 24. Si añades uno nuevo, el siguiente es el **53**: crea `buildBlock53()` (llámalo en `boot()`) y `updBlock53(dt)` (llámalo en `update(dt)`).
 - Lo nuevo va mejor en un bloque o función nueva, en vez de reescribir lo que ya hay.
 - Piezas útiles:
   - `mk(id, lat, lon, ...)` / `placeDoor(...)`: poner una puerta o local en el mapa.

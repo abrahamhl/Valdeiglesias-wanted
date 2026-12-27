@@ -3504,7 +3504,7 @@ function update(dt) {
   updBrawlers(dt); updChars(dt); updPickups(dt); updBall(dt); updFire(dt); updDayNight(dt); updNightCrew(dt); updPhone(dt); updChecks(dt);
   if (S.inside) updInterior(dt);
   for (let i = tracers.length - 1; i >= 0; i--) { const t2 = tracers[i]; t2.t -= dt; if (t2.t <= 0) { scene.remove(t2.o); tracers.splice(i, 1); } }
-  updMission(dt); updBlock4(dt); updBlock5(dt); updBlock6(dt); updBlock7(dt); updBlock8(dt); updKnees(); updBlock9(dt); updBlock10(); updBlock11(dt); updBlock12(dt); updBlock13(dt); updBlock14(dt); updPerf(dt); updBlock16(dt); updBlock17(dt); updBlock21(dt); updBlock22(dt); updBlock23(dt); updBlock25(dt); updBlock26(dt); updBlock27(dt); updBlock29(dt); updBlock30(dt); updBlock31(dt); updBlock32(dt); updBlock33(dt); updBlock34(dt); updBlock35(dt); updBlock36(dt); updBlock37(dt); updBlock38(dt); updBlock39(dt); updBlock40(dt); updBlock41(dt); updBlock42(dt); updBlock43(dt); updBlock45(dt); updBlock47(dt); updBlock48(dt); updBlock49(dt); updBlock50(dt); updBlock51(dt);
+  updMission(dt); updBlock4(dt); updBlock5(dt); updBlock6(dt); updBlock7(dt); updBlock8(dt); updKnees(); updBlock9(dt); updBlock10(); updBlock11(dt); updBlock12(dt); updBlock13(dt); updBlock14(dt); updPerf(dt); updBlock16(dt); updBlock17(dt); updBlock21(dt); updBlock22(dt); updBlock23(dt); updBlock25(dt); updBlock26(dt); updBlock27(dt); updBlock29(dt); updBlock30(dt); updBlock31(dt); updBlock32(dt); updBlock33(dt); updBlock34(dt); updBlock35(dt); updBlock36(dt); updBlock37(dt); updBlock38(dt); updBlock39(dt); updBlock40(dt); updBlock41(dt); updBlock42(dt); updBlock43(dt); updBlock45(dt); updBlock47(dt); updBlock48(dt); updBlock49(dt); updBlock50(dt); updBlock51(dt); updBlock52(dt);
   routeTimer -= dt;
   if (customRoute) { customRoute.t -= dt; if (customRoute.t <= 0 || Math.hypot(player.x - customRoute.x, player.z - customRoute.z) < (player.car ? 16 : 10)) { if (customRoute.user) hint('Has llegado a tu destino', 2); customRoute = null; } }
   const t = gpsGoal();
@@ -8135,31 +8135,87 @@ function resolveBets() {
 // ---------- el local BET SMV ----------
 function buildBetSMV() {
   const C = POI.corredera; if (!C) return;
-  const R = roomShell('betsmv', 29, 14, 10, '#0f3d2a', '#1b1b1b', '#0b0b0b'), G = R.G, ox = R.ox, oz = R.oz, y = IY;
-  for (let i = 0; i < 14; i++) for (let j = 0; j < 10; j++) if ((i + j) % 2) G.box(ox - 6.5 + i, y + .004, oz - 4.5 + j, .5, .004, .5, 1, 0, col('#123d2b'));
-  // ruleta
-  G.box(ox - 4, y, oz - 1.5, 1.3, .8, .8, 1, 0, col('#3e2716'), col('#0b6e3a')); const wh = new THREE.Mesh(new THREE.CylinderGeometry(.42, .42, .08, 24), new THREE.MeshLambertMaterial({ color: 0x5a2e14 })); wh.position.set(ox - 4.8, y + .85, oz - 1.5); scene.add(wh);
-  const wt = new THREE.Mesh(new THREE.CylinderGeometry(.3, .3, .09, 24), new THREE.MeshBasicMaterial({ color: 0xc62828 })); wt.position.copy(wh.position); scene.add(wt); BET.wheel = wh;
-  // póker
-  const pk = new THREE.Mesh(new THREE.CylinderGeometry(1.05, 1.05, .08, 24), new THREE.MeshLambertMaterial({ color: 0x0b6e3a })); pk.position.set(ox + 3.6, y + .78, oz + 1.2); scene.add(pk);
-  G.box(ox + 3.6, y, oz + 1.2, .25, .74, .25, 1, 0, col('#3e2716'));
-  // pantallas de caballos y de deportes
-  wallSign('CARRERAS EN DIRECTO\nRelámpago de Gredos 2.2 · El Muro 3.5 · Torito Bravo 4.0', ox - 3, y + 2.3, oz - 4.96, 0, 4.4, 1.3, '#fff', '#0d3b1e');
-  const ms = matchesFor(S.dayN || 0).slice(0, 3).map(m => `${m.super ? '' : ''}${m.a} – ${m.b}  ${m.o.join(' / ')}`).join('\n');
-  wallSign('APUESTAS DEPORTIVAS\n' + ms, ox + 3, y + 2.3, oz - 4.96, 0, 4.6, 1.5, '#ffe066', '#111');
-  wallSign('BET SMV', ox, y + 3.05, oz - 4.96, 0, 2.4, .5, '#111', '#ffd23f');
-  for (let i = 0; i < 3; i++) G.box(ox + 5.6, y, oz - 3 + i * 1.3, .35, 1.4, .45, 1, 0, col('#222'), col('#ffd23f')); // terminales
-  finishRoom(R); for (const x of [-4, 0, 4]) glow(ox + x, y + 3.38, oz, 2, .25, 0xfff2c0);
-  for (const [z, c] of [[-4.96, 0xffd23f], [4.96, 0x2fe7ff]]) { const n = new THREE.Mesh(new THREE.PlaneGeometry(13.8, .07), new THREE.MeshBasicMaterial({ color: c })); n.position.set(ox, y + 3.18, oz + z); if (z > 0) n.rotation.y = Math.PI; scene.add(n); }
+  // sala de casino de 18 × 12 m: moqueta, madera y dorado; casi todo en una sola malla (G) y lo que se repite, instanciado
+  const R = roomShell('betsmv', 29, 18, 12, '#5a1c24', '#5a1620', '#24140c', true), G = R.G, ox = R.ox, oz = R.oz, y = IY;
+  const carpet = (() => { const cv = document.createElement('canvas'); cv.width = cv.height = 128; const g = cv.getContext('2d'); g.fillStyle = '#6a1a24'; g.fillRect(0, 0, 128, 128);
+    g.strokeStyle = '#8a6a1c'; g.lineWidth = 2; g.beginPath(); g.moveTo(64, 8); g.lineTo(120, 64); g.lineTo(64, 120); g.lineTo(8, 64); g.closePath(); g.stroke();
+    g.fillStyle = '#2b0a10'; g.beginPath(); g.arc(64, 64, 12, 0, 7); g.fill(); g.fillStyle = '#a8832a'; for (const [a, b] of [[0, 0], [128, 0], [0, 128], [128, 128], [64, 64]]) { g.beginPath(); g.arc(a, b, 3.5, 0, 7); g.fill(); }
+    const t = new THREE.CanvasTexture(cv); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = 4; return new THREE.MeshLambertMaterial({ map: t }); })();
+  const madera = col('#2a1610'), oro = col('#c9a227'), tapete = col('#0b6e3a');
+  // zócalo de madera con filo dorado en las cuatro paredes
+  for (const [x, z, hw, hd] of [[ox, oz - 5.97, 9, .03], [ox, oz + 5.97, 9, .03], [ox - 8.97, oz, .03, 6], [ox + 8.97, oz, .03, 6]]) { G.box(x, y, z, hw, 1.05, hd, 1, 0, madera); G.box(x, y + 1.05, z, hw + .01, .05, hd + .01, 1, 0, oro); G.box(x, y + 3.25, z, hw + .01, .06, hd + .01, 1, 0, oro); }
+  // ruleta (mismo sitio que siempre: el crupier del bloque 48 se pone detrás)
+  G.box(ox - 4, y, oz - 1.5, 1.3, .78, .8, 1, 0, madera, madera); G.box(ox - 4, y + .78, oz - 1.5, 1.34, .04, .84, 1, 0, oro, tapete);
+  addBld({ x: ox - 4, z: oz - 1.5, hw: 1.3, hd: .8, c: 1, s: 0, top: y + .82 });
+  const tab = (() => { const cv = document.createElement('canvas'); cv.width = 512; cv.height = 256; const g = cv.getContext('2d'); g.fillStyle = '#0b6e3a'; g.fillRect(0, 0, 512, 256);
+    g.strokeStyle = '#f2e6b8'; g.lineWidth = 2; g.font = 'bold 20px sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle';
+    g.fillStyle = '#1b8a3a'; g.fillRect(4, 4, 34, 180); g.strokeRect(4, 4, 34, 180); g.fillStyle = '#fff'; g.fillText('0', 21, 94);
+    for (let c = 0; c < 12; c++) for (let r = 0; r < 3; r++) { const n = c * 3 + 3 - r, x = 40 + c * 37, yy = 4 + r * 60; g.fillStyle = ROJOS.has(n) ? '#b71c1c' : '#111'; g.fillRect(x, yy, 36, 59); g.strokeRect(x, yy, 36, 59); g.fillStyle = '#fff'; g.fillText(n, x + 18, yy + 30); }
+    for (let i = 0; i < 3; i++) { g.strokeRect(40 + i * 148, 186, 148, 32); g.fillStyle = '#fff'; g.fillText(['1ª 12', '2ª 12', '3ª 12'][i], 114 + i * 148, 202); }
+    ['1-18', 'PAR', 'ROJO', 'NEGRO', 'IMPAR', '19-36'].forEach((t, i) => { g.strokeRect(40 + i * 74, 220, 74, 32); g.fillStyle = t === 'ROJO' ? '#ef5350' : '#fff'; g.fillText(t, 77 + i * 74, 236); });
+    const t = new THREE.CanvasTexture(cv); t.anisotropy = 4; return t; })();
+  const lay = new THREE.Mesh(new THREE.PlaneGeometry(1.75, .9), new THREE.MeshLambertMaterial({ map: tab })); lay.rotation.x = -Math.PI / 2; lay.position.set(ox - 3.35, y + .823, oz - 1.5); scene.add(lay);
+  const rueda = new THREE.Group(); rueda.position.set(ox - 4.85, y + .82, oz - 1.5); scene.add(rueda);
+  const aro = new THREE.Mesh(new THREE.CylinderGeometry(.5, .54, .1, 28), new THREE.MeshLambertMaterial({ color: 0x4a2410 })); aro.position.y = .05; rueda.add(aro);
+  const dt = (() => { const cv = document.createElement('canvas'); cv.width = cv.height = 256; const g = cv.getContext('2d'), a0 = Math.PI * 2 / 37; g.translate(128, 128);
+    for (let i = 0; i < 37; i++) { const v = WHEEL48[i]; g.fillStyle = v === 0 ? '#1b8a3a' : ROJOS.has(v) ? '#c62828' : '#111'; g.beginPath(); g.moveTo(0, 0); g.arc(0, 0, 126, i * a0, (i + 1) * a0); g.closePath(); g.fill();
+      g.save(); g.rotate((i + .5) * a0 + Math.PI / 2); g.fillStyle = '#fff'; g.font = 'bold 13px sans-serif'; g.textAlign = 'center'; g.fillText(v, 0, -108); g.restore(); }
+    g.fillStyle = '#c9a227'; g.beginPath(); g.arc(0, 0, 70, 0, 7); g.fill(); g.fillStyle = '#7a5a12'; g.beginPath(); g.arc(0, 0, 16, 0, 7); g.fill();
+    const t = new THREE.CanvasTexture(cv); return t; })();
+  const disco = new THREE.Mesh(new THREE.CircleGeometry(.46, 37), new THREE.MeshLambertMaterial({ map: dt })); disco.rotation.x = -Math.PI / 2; disco.position.y = .105; rueda.add(disco);
+  const cruz = new THREE.Mesh(new THREE.BoxGeometry(.36, .04, .03), new THREE.MeshLambertMaterial({ color: 0xe6c35c })); cruz.position.y = .13; rueda.add(cruz); const cruz2 = cruz.clone(); cruz2.rotation.y = Math.PI / 2; rueda.add(cruz2);
+  BET.wheel = rueda;
+  // póker: mesa ovalada con sillas
+  G.box(ox + 3.6, y, oz + 1.2, .28, .72, .28, 1, 0, madera);
+  const pk = new THREE.Mesh(new THREE.CylinderGeometry(1.05, 1.05, .08, 28), new THREE.MeshLambertMaterial({ color: 0x0b6e3a })); pk.scale.x = 1.35; pk.position.set(ox + 3.6, y + .78, oz + 1.2); scene.add(pk);
+  const pkR = new THREE.Mesh(new THREE.TorusGeometry(1.05, .06, 6, 28), new THREE.MeshLambertMaterial({ color: 0x3e2716 })); pkR.rotation.x = Math.PI / 2; pkR.scale.set(1.35, 1, 1); pkR.position.set(ox + 3.6, y + .82, oz + 1.2); scene.add(pkR);
+  addBld({ x: ox + 3.6, z: oz + 1.2, hw: 1.35, hd: 1, c: 1, s: 0, top: y + .82 });
+  const silla = (x, z, a) => { G.box(x, y, z, .22, .45, .22, Math.cos(a), Math.sin(a), madera, col('#6a1520')); G.box(x - Math.sin(a) * .2, y + .45, z + Math.cos(a) * .2, .22, .5, .04, Math.cos(a), Math.sin(a), col('#6a1520')); };
+  for (const [dx, dz] of [[-1.8, 0], [1.8, 0], [-.8, 1.2], [.8, 1.2]]) silla(ox + 3.6 + dx, oz + 1.2 + dz, Math.atan2(-dx, dz));
+  // blackjack: media luna, el crupier de espaldas a la pared
+  G.box(ox + 3.4, y, oz - 3.9, .3, .72, .25, 1, 0, madera);
+  const bj = new THREE.Mesh(new THREE.CylinderGeometry(1.15, 1.15, .08, 24, 1, false, -Math.PI / 2, Math.PI), new THREE.MeshLambertMaterial({ color: 0x0b6e3a, side: THREE.DoubleSide })); bj.position.set(ox + 3.4, y + .78, oz - 4.3); scene.add(bj);
+  addBld({ x: ox + 3.4, z: oz - 3.8, hw: 1.15, hd: .6, c: 1, s: 0, top: y + .82 });
+  for (const a of [-.9, 0, .9]) silla(ox + 3.4 + Math.sin(a) * 1.5, oz - 4.3 + Math.cos(a) * 1.5, a + Math.PI);
+  // tragaperras en la pared de la izquierda: cuerpos en G, pantallas y luces instanciadas (2 órdenes de dibujo para todas)
+  const NS = 6, slotsZ = i => oz - 1.2 + i * 1.05;
+  for (let i = 0; i < NS; i++) { const z = slotsZ(i); G.box(ox - 8.55, y, z, .38, 1.55, .42, 1, 0, col('#7a1020'), oro); G.box(ox - 8.2, y + .78, z, .08, .06, .36, 1, 0, oro); silla(ox - 7.5, z, -Math.PI / 2); }
+  const sc = (() => { const cv = document.createElement('canvas'); cv.width = 128; cv.height = 256; const g = cv.getContext('2d'); g.fillStyle = '#fff8e1'; g.fillRect(0, 0, 128, 256);
+    g.font = 'bold 26px sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; const sim = ['7', 'BAR', '★', '♦', 'JAKI', '♣', '7', '★'];
+    for (let c = 0; c < 3; c++) for (let r = 0; r < 8; r++) { const s = sim[(r + c * 3) % sim.length]; g.fillStyle = s === '7' ? '#c62828' : s === 'JAKI' ? '#6a1b9a' : '#111'; g.font = `bold ${s.length > 2 ? 14 : 26}px sans-serif`; g.fillText(s, 22 + c * 42, 16 + r * 32); }
+    g.fillStyle = '#c9a227'; g.fillRect(42, 0, 2, 256); g.fillRect(84, 0, 2, 256);
+    const t = new THREE.CanvasTexture(cv); t.wrapT = THREE.RepeatWrapping; t.repeat.set(1, .375); return t; })();
+  const pan = new THREE.InstancedMesh(new THREE.PlaneGeometry(.56, .42), new THREE.MeshBasicMaterial({ map: sc }), NS), luz = new THREE.InstancedMesh(new THREE.BoxGeometry(.12, .12, .6), new THREE.MeshBasicMaterial({ color: 0xffd23f }), NS), M = new THREE.Matrix4(), Q = new THREE.Quaternion().setFromEuler(new THREE.Euler(0, Math.PI / 2, 0)), V = new THREE.Vector3(), U = new THREE.Vector3(1, 1, 1);
+  for (let i = 0; i < NS; i++) { pan.setMatrixAt(i, M.compose(V.set(ox - 8.165, y + 1.15, slotsZ(i)), Q, U)); luz.setMatrixAt(i, M.compose(V.set(ox - 8.55, y + 1.62, slotsZ(i)), Q, U)); }
+  pan.computeBoundingSphere(); luz.computeBoundingSphere(); scene.add(pan, luz); BET.slotTex = sc;
+  // barra con botellas al fondo a la derecha
+  G.box(ox + 6.6, y, oz + 4.4, 1.9, 1.05, .35, 1, 0, madera, col('#1a0d08')); G.box(ox + 6.6, y + 1.05, oz + 4.4, 1.95, .04, .4, 1, 0, oro);
+  addBld({ x: ox + 6.6, z: oz + 4.4, hw: 1.9, hd: .35, c: 1, s: 0, top: y + 1.1 });
+  G.box(ox + 8.75, y + 1.2, oz + 3.6, .2, .04, 1.6, 1, 0, madera); G.box(ox + 8.75, y + 1.75, oz + 3.6, .2, .04, 1.6, 1, 0, madera);
+  for (let i = 0; i < 14; i++) G.box(ox + 8.75, y + 1.24 + (i % 2) * .55, oz + 2.2 + (i >> 1) * .4, .05, .3, .05, 1, 0, col(['#2e7d32', '#6d4c41', '#c9a227', '#1565c0', '#b71c1c'][i % 5]));
+  // pantallas de caballos y de deportes y el rótulo
+  wallSign('CARRERAS EN DIRECTO\nRelámpago de Gredos 2.2 · El Muro 3.5 · Torito Bravo 4.0', ox - 3.4, y + 2.2, oz - 5.94, 0, 4.4, 1.3, '#fff', '#0d3b1e');
+  const ms = matchesFor(S.dayN || 0).slice(0, 3).map(m => `${m.a} – ${m.b}  ${m.o.join(' / ')}`).join('\n');
+  wallSign('APUESTAS DEPORTIVAS\n' + ms, ox + 5.8, y + 2.25, oz - 5.94, 0, 4, 1.4, '#ffe066', '#111');
+  wallSign('CASINO · BET SMV', ox + 1.2, y + 2.95, oz - 5.94, 0, 3.2, .5, '#111', '#ffd23f');
+  wallSign('TRAGAPERRAS', ox - 8.94, y + 2.35, oz + 1.4, Math.PI / 2, 2.6, .45, '#ffd23f', '#3a0610');
+  for (let i = 0; i < 3; i++) G.box(ox + 8.4, y, oz - 4.6 + i * 1.2, .35, 1.4, .4, 1, 0, col('#222'), col('#ffd23f')); // terminales de apuestas
+  finishRoom(R, carpet);
+  // lámparas: tres arañas (plano que brilla + aro dorado) y las líneas de neón de siempre
+  for (const x of [-4.5, 0, 4.5]) { glow(ox + x, y + 3.38, oz - .5, 1.6, 1.6, 0xfff0c8); }
+  const aros = new THREE.InstancedMesh(new THREE.TorusGeometry(.75, .04, 5, 20), new THREE.MeshBasicMaterial({ color: 0xc9a227 }), 3), Q2 = new THREE.Quaternion().setFromEuler(new THREE.Euler(Math.PI / 2, 0, 0));
+  [-4.5, 0, 4.5].forEach((x, i) => aros.setMatrixAt(i, M.compose(V.set(ox + x, y + 3.2, oz - .5), Q2, U))); aros.computeBoundingSphere(); scene.add(aros);
+  for (const [z, c] of [[-5.94, 0xffd23f], [5.94, 0x2fe7ff]]) { const n = new THREE.Mesh(new THREE.PlaneGeometry(17.8, .07), new THREE.MeshBasicMaterial({ color: c })); n.position.set(ox, y + 3.36, oz + z); if (z > 0) n.rotation.y = Math.PI; scene.add(n); }
   DOORS.push({ room: 'betsmv', x: ox - 4, z: oz - .4, r: 1.6, label: 'Ruleta', short: 'RULETA', act: ruletaDlg });
-  DOORS.push({ room: 'betsmv', x: ox - 3, z: oz - 3.6, r: 1.8, label: 'Carreras de caballos', short: 'CABALLOS', act: caballosDlg });
-  DOORS.push({ room: 'betsmv', x: ox + 3.6, z: oz + 2.6, r: 1.6, label: 'Sala de póker (contra Igli)', short: 'PÓKER', act: pokerDlg });
-  DOORS.push({ room: 'betsmv', x: ox + 4.8, z: oz - 1.7, r: 1.8, label: 'Apuestas deportivas', short: 'APOSTAR', act: sportsBets });
-  roomNPC('betsmv', ox + 3.6, oz + .1, 0, ['#6a1b9a', '#d9a066', '#263238', '#111'], 'Igli').talk = pokerDlg;
-  roomNPC('betsmv', ox - 4, oz - 2.4, 0, ['#111', '#e0ac83', '#111', '#2b1d14'], 'Crupier').talk = ruletaDlg;
-  for (const [x, z] of [[-2.6, -1.2], [-5.2, -.6], [5, -3.4], [4.6, 2.2], [2.3, 1.4], [-1.5, -3.6]]) roomNPC('betsmv', ox + x, oz + z, Math.random() * 6.28, [pickM(SHIRTS), pickM(SKINS), pickM(PANTS), pickM(['#111', '#bbb', '#2b1d14'])], null);
-  ROOM_NAMES.betsmv = 'BET SMV · Casa de apuestas';
-  placeDoor('betsmv', C.x + 4, C.z + 38, 'Entrar en BET SMV (casa de apuestas)', 'ENTRAR', () => enterRoom('betsmv'), 'BET SMV', 'rgba(15,61,42,.95)');
+  DOORS.push({ room: 'betsmv', x: ox - 3.4, z: oz - 4.6, r: 1.8, label: 'Carreras de caballos', short: 'CABALLOS', act: caballosDlg });
+  DOORS.push({ room: 'betsmv', x: ox + 3.6, z: oz + 2.8, r: 1.6, label: 'Sala de póker (contra Igli)', short: 'PÓKER', act: pokerDlg });
+  DOORS.push({ room: 'betsmv', x: ox + 7.6, z: oz - 3.4, r: 1.8, label: 'Apuestas deportivas', short: 'APOSTAR', act: sportsBets });
+  roomNPC('betsmv', ox + 3.6, oz + .05, 0, ['#6a1b9a', '#d9a066', '#263238', '#111'], 'Igli').talk = pokerDlg;
+  // la gente: en las tragaperras, en las mesas y en la barra (el crupier de la ruleta lo pone el bloque 48; el de blackjack, el 52)
+  for (const [x, z, a] of [[-7.5, -.15, -Math.PI / 2], [-7.5, 1.95, -Math.PI / 2], [-7.5, 3.0, -Math.PI / 2], [-2.4, -.4, 3.4], [-5.6, -.4, 2.8], [2.0, 1.2, 1.57], [5.2, 1.2, -1.57], [5.6, 3.6, 0], [7.2, 3.6, 0], [-1, 3.5, 2]]) roomNPC('betsmv', ox + x, oz + z, a, [pickM(SHIRTS), pickM(SKINS), pickM(PANTS), pickM(['#111', '#bbb', '#2b1d14'])], null);
+  roomNPC('betsmv', ox + 6.6, oz + 5.2, Math.PI, ['#ffffff', '#c68642', '#111111', '#111'], 'Camarero').talk = () => openDlg({ name: 'Camarero', text: pickM(['¿Qué le pongo? Aquí se gana con la cabeza fría.', 'La casa siempre gana… menos cuando no.', 'Si le sale el pleno, la ronda es suya.']), opts: [['Nada, gracias', closeDlg]] });
+  ROOM_NAMES.betsmv = 'BET SMV · Casino';
+  placeDoor('betsmv', C.x + 4, C.z + 38, 'Entrar en BET SMV (casino y apuestas)', 'ENTRAR', () => enterRoom('betsmv'), 'BET SMV', 'rgba(15,61,42,.95)');
   HOURS.betsmv = { n: 'BET SMV', w: sch(ALLD, [[10, 26]]), t: 'todos los días 10:00–2:00' };
   POI.d_betsmv = { id: 'd_betsmv', name: 'BET SMV', x: DOORS_POS.betsmv.x, z: DOORS_POS.betsmv.z, kind: 'shop', rp: DOORS_POS.betsmv };
 }
@@ -14278,8 +14334,8 @@ function casUI48() {
   $('cX48').onclick = casClose48;
   return el;
 }
-function casOpen48(kind) { const el = casUI48(); CAS48.on = true; el.classList.add('on'); if (document.pointerLockElement) document.exitPointerLock(); closeDlg(); if (kind === 'ruleta') ruletaUI48(); else pokerUI48(); }
-function casClose48() { if (CAS48.spinning) return; CAS48.on = false; $('cas48').classList.remove('on'); save(); relockSoon(); }
+function casOpen48(kind) { const el = casUI48(); CAS48.on = true; el.classList.add('on'); if (document.pointerLockElement) document.exitPointerLock(); closeDlg(); CAS48.kind = kind; if (kind === 'ruleta') ruletaUI48(); else if (kind === 'blackjack') bjUI52(); else if (kind === 'slots') slotsUI52(); else pokerUI48(); }
+function casClose48() { if (CAS48.spinning || SL52.gira) return; CAS48.on = false; $('cas48').classList.remove('on'); save(); relockSoon(); }
 function say48(t, anim) { const s = $('csp48'); if (s) s.textContent = t; const c = $('crp48'); if (c && anim) { c.classList.remove('go', 'deal'); void c.offsetWidth; c.classList.add(anim); } if (CAS48.crp) CAS48.crp.anim = 1.6; }
 // --- ruleta ---
 const RB48 = { col1: n => n % 3 === 1, col2: n => n % 3 === 2, col3: n => n && n % 3 === 0, d1: n => n >= 1 && n <= 12, d2: n => n >= 13 && n <= 24, d3: n => n >= 25, lo: n => n >= 1 && n <= 18, hi: n => n >= 19, par: n => n && n % 2 === 0, imp: n => n % 2 === 1, rojo: n => ROJOS.has(n), negro: n => n && !ROJOS.has(n) };
@@ -14293,7 +14349,8 @@ function ruletaUI48() {
   $('cBody48').innerHTML = `<div class="rw48"><canvas id="rwC48" width="460" height="460"></canvas><div class="tp48" id="tp48" style="grid-template-columns:repeat(14,1fr)">${grid}${out.map(([k, t], i) => `<button class="o" data-b="${k}" style="grid-row:${i < 3 ? 4 : 5};grid-column:${i < 3 ? 2 + i * 4 : 2 + (i - 3) * 2} / span ${i < 3 ? 4 : 2}">${t}</button>`).join('')}</div></div>
   <div class="ct48"><span>Ficha:</span>${[1, 5, 10, 25, 100].map(v => `<button data-c="${v}" class="${v === CAS48.chip ? 'on' : ''}">${v} €</button>`).join('')}<button id="rClr48">Quitar fichas</button><button id="rRep48">Repetir</button><button id="rSpin48" class="big">¡GIRAR!</button><span id="rTot48"></span></div>`;
   for (const b of $('cBody48').querySelectorAll('[data-c]')) b.onclick = () => { CAS48.chip = +b.dataset.c; for (const x of $('cBody48').querySelectorAll('[data-c]')) x.classList.toggle('on', x === b); };
-  for (const b of $('tp48').querySelectorAll('[data-b]')) b.onclick = () => { if (CAS48.spinning) return; const k = b.dataset.b; if (rTotal48() + CAS48.chip > S.money) return say48('No le llega para esa ficha, caballero.'); CAS48.bets[k] = (CAS48.bets[k] || 0) + CAS48.chip; if (S.snd) beep(1200, .03, 'square', .04); rPaint48(); };
+  for (const b of $('tp48').querySelectorAll('[data-b]')) b.onclick = () => rClick52(b.dataset.b);
+  rExtra52();
   $('rClr48').onclick = () => { if (!CAS48.spinning) { CAS48.bets = {}; rPaint48(); } };
   $('rRep48').onclick = () => { if (!CAS48.spinning && CAS48.last) { const t = Object.values(CAS48.last).reduce((a, b) => a + b, 0); if (t > S.money) return say48('No le llega para repetir.'); CAS48.bets = Object.assign({}, CAS48.last); rPaint48(); } };
   $('rSpin48').onclick = rSpin48;
@@ -14301,6 +14358,7 @@ function ruletaUI48() {
 }
 function rTotal48() { return Object.values(CAS48.bets).reduce((a, b) => a + b, 0); }
 function rPaint48() {
+  rGrupos52();
   for (const b of $('tp48').querySelectorAll('[data-b]')) { const v = CAS48.bets[b.dataset.b]; let ch = b.querySelector('b.ch'); if (v) { if (!ch) { ch = document.createElement('b'); ch.className = 'ch'; b.appendChild(ch); } ch.textContent = v; } else if (ch) ch.remove(); }
   $('rTot48').textContent = `Apostado: ${rTotal48()} € · Tienes ${Math.floor(S.money)} €`;
 }
@@ -14329,7 +14387,8 @@ function rSpin48() {
     if (S.snd && Math.random() < .25 * (1 - t)) beep(1800 + Math.random() * 400, .01, 'square', .02);
     if (t < 1) return requestAnimationFrame(tick);
     CAS48.spinning = false; rDraw48(wEnd, { a: bEnd, r: 155 });
-    let win = 0; for (const [k, v] of Object.entries(CAS48.bets)) { if (k[0] === 'n') { if (+k.slice(1) === res) win += v * 36; } else if (RB48[k](res)) win += v * RPAY48[k]; }
+    let win = 0; for (const [k, v] of Object.entries(CAS48.bets)) { if (k[0] === 'n') { if (+k.slice(1) === res) win += v * 36; } else if (k[0] === 'g') { const g = grupo52(k); if (g.nums.includes(res)) win += v * g.pay; } else if (RB48[k](res)) win += v * RPAY48[k]; }
+    CAS48.hist = [res, ...(CAS48.hist || [])].slice(0, 16); rHist52();
     const col = res === 0 ? 'verde' : ROJOS.has(res) ? 'rojo' : 'negro';
     say48(`¡${res}, ${col}${res ? ', ' + (res % 2 ? 'impar' : 'par') : ''}! ` + (win ? `Paga ${win} €. ¡Enhorabuena!` : pickM(['La banca gana.', 'Mala suerte, caballero.', 'Hoy la ruleta no le quiere.'])), 'deal');
     if (win) { payWin(win); if (win >= 300) { S.fame = (S.fame || 0) + 10; banner('¡GRAN PREMIO!', `${win} € en la ruleta`, 3); } } else save();
@@ -14766,6 +14825,158 @@ function updBlock51(dt) {
   const dentro = !!S.inside; if (dentro !== podaDentro51) { podaDentro51 = dentro; if (dentro) podaTodas51(); }
   updPoda51(dt);
 }
+// =====================================================================
+//  BLOQUE 52 · Casino completo en BET SMV: la ruleta admite todas las apuestas de mesa (plenos, semiplenos, calles, cuadros,
+//  seisenas, docenas, columnas y sencillas), con historial de números, «doblar» y el crupier de siempre; mesa de blackjack con su
+//  crupier (paga 3 a 2) y una fila de tragaperras. La sala (buildBetSMV) es nueva: moqueta, madera, arañas y mesas de verdad,
+//  casi todo en una sola malla y lo repetido instanciado, para que en el móvil cueste poco.
+// =====================================================================
+// --- ruleta: apuestas a grupos de números. La clave lleva el pago y los números: «g18:17-20» es un semipleno al 17 y al 20 ---
+const RMODOS52 = [['pleno', 'Pleno', '35:1'], ['semi', 'Semipleno', '17:1'], ['calle', 'Calle', '11:1'], ['cuadro', 'Cuadro', '8:1'], ['seisena', 'Seisena', '5:1']];
+const RNOM52 = { 36: 'Pleno', 18: 'Semipleno', 12: 'Calle', 9: 'Cuadro', 6: 'Seisena' };
+function grupo52(k) { const [p, l] = k.slice(1).split(':'); return { pay: +p, nums: l.split('-').map(Number) }; }
+const rCol52 = n => Math.ceil(n / 3), rFila52 = n => (n - 1) % 3, rNum52 = (c, f) => (c - 1) * 3 + f + 1;
+function rVecinos52(a) { // con quién puede ir en semipleno
+  if (a === 0) return [1, 2, 3]; const v = [a - 3, a + 3].filter(n => n >= 1 && n <= 36);
+  for (const n of [a - 1, a + 1]) if (n >= 1 && n <= 36 && rCol52(n) === rCol52(a)) v.push(n); if (a <= 3) v.push(0); return v;
+}
+function rDiag52(a) { const v = []; for (const dc of [-1, 1]) for (const df of [-1, 1]) { const c = rCol52(a) + dc, f = rFila52(a) + df; if (c >= 1 && c <= 12 && f >= 0 && f <= 2) v.push(rNum52(c, f)); } return v; }
+function rApuesta52(k, txt) {
+  if (CAS48.spinning) return; if (rTotal48() + CAS48.chip > S.money) return say48('No le llega para esa ficha, caballero.');
+  CAS48.bets[k] = (CAS48.bets[k] || 0) + CAS48.chip; if (S.snd) beep(1200, .03, 'square', .04); if (txt) say48(txt); rPaint48();
+}
+function rGrupoK52(pay, nums) { return `g${pay}:${[...nums].sort((a, b) => a - b).join('-')}`; }
+function rClick52(k) {
+  if (CAS48.spinning) return; const modo = CAS48.modo || 'pleno';
+  if (k[0] !== 'n' || modo === 'pleno') { CAS48.sel = null; return rApuesta52(k); }
+  const n = +k.slice(1);
+  if (modo === 'calle') { if (!n) return say48('El cero va solo, en semipleno o en el cuadro del 0 al 3.'); const c = rCol52(n), l = [rNum52(c, 0), rNum52(c, 1), rNum52(c, 2)]; return rApuesta52(rGrupoK52(12, l), `Calle ${l.join('-')}: paga 11 a 1.`); }
+  if (modo === 'seisena') { if (!n) return say48('La seisena es de dos calles seguidas: toque un número.'); const c = Math.min(11, rCol52(n)), l = [0, 1, 2].flatMap(f => [rNum52(c, f), rNum52(c + 1, f)]); return rApuesta52(rGrupoK52(6, l), `Seisena del ${Math.min(...l)} al ${Math.max(...l)}: paga 5 a 1.`); }
+  if (modo === 'cuadro' && n === 0) return rApuesta52(rGrupoK52(9, [0, 1, 2, 3]), 'Cuadro 0-1-2-3: paga 8 a 1.');
+  const sel = CAS48.sel, cand = sel == null ? [] : modo === 'semi' ? rVecinos52(sel) : rDiag52(sel);
+  if (sel != null && cand.includes(n)) {
+    CAS48.sel = null;
+    if (modo === 'semi') return rApuesta52(rGrupoK52(18, [sel, n]), `Semipleno ${Math.min(sel, n)}-${Math.max(sel, n)}: paga 17 a 1.`);
+    const l = [sel, n, rNum52(rCol52(sel), rFila52(n)), rNum52(rCol52(n), rFila52(sel))]; return rApuesta52(rGrupoK52(9, l), `Cuadro ${[...l].sort((a, b) => a - b).join('-')}: paga 8 a 1.`);
+  }
+  CAS48.sel = n; say48(modo === 'semi' ? `Semipleno con el ${n}: toque el número de al lado.` : `Cuadro desde el ${n}: toque el número en diagonal.`); rPaint48();
+}
+function rGrupos52() {
+  const tp = $('tp48'); if (!tp) return; const cub = new Set(), sel = CAS48.sel, modo = CAS48.modo || 'pleno', cand = new Set(sel == null ? [] : modo === 'semi' ? rVecinos52(sel) : rDiag52(sel));
+  const L = []; for (const [k, v] of Object.entries(CAS48.bets)) if (k[0] === 'g') { const g = grupo52(k); g.nums.forEach(n => cub.add(n)); L.push(`<button data-q="${k}">${RNOM52[g.pay] || ''} ${g.nums.join('-')} · ${v} € ✕</button>`); }
+  for (const b of tp.querySelectorAll('[data-b^="n"]')) { const n = +b.dataset.b.slice(1); b.classList.toggle('cv52', cub.has(n)); b.classList.toggle('sel52', n === sel); b.classList.toggle('cand52', cand.has(n)); }
+  const g = $('rG52'); if (g) { g.innerHTML = L.join(''); for (const b of g.querySelectorAll('[data-q]')) b.onclick = () => { if (!CAS48.spinning) { delete CAS48.bets[b.dataset.q]; rPaint48(); } }; }
+}
+function rHist52() {
+  const h = $('rH52'); if (!h) return; const H = CAS48.hist || [];
+  h.innerHTML = H.length ? H.map((n, i) => `<i class="${n === 0 ? 'z' : ROJOS.has(n) ? 'r' : 'n'}${i ? '' : ' u'}">${n}</i>`).join('') : '<span>Aún no ha salido ningún número</span>';
+}
+function rExtra52() {
+  const tp = $('tp48'); if (!tp || $('rM52')) return; CAS48.sel = null;
+  const bar = document.createElement('div'); bar.className = 'rm52'; bar.id = 'rM52';
+  bar.innerHTML = RMODOS52.map(([k, t, p]) => `<button data-m="${k}" class="${(CAS48.modo || 'pleno') === k ? 'on' : ''}">${t}<small>${p}</small></button>`).join('') + '<div class="rh52" id="rH52"></div>';
+  tp.parentNode.parentNode.insertBefore(bar, tp.parentNode);
+  for (const b of bar.querySelectorAll('[data-m]')) b.onclick = () => { CAS48.modo = b.dataset.m; CAS48.sel = null; for (const x of bar.querySelectorAll('[data-m]')) x.classList.toggle('on', x === b); say48({ pleno: 'Pleno: toque un número (paga 35 a 1).', semi: 'Semipleno: toque dos números pegados (paga 17 a 1).', calle: 'Calle: toque un número y va a sus tres (paga 11 a 1).', cuadro: 'Cuadro: toque dos números en diagonal (paga 8 a 1).', seisena: 'Seisena: toque un número y va a su calle y la siguiente (paga 5 a 1).' }[CAS48.modo]); rPaint48(); };
+  const lst = document.createElement('div'); lst.className = 'rg52'; lst.id = 'rG52'; tp.parentNode.parentNode.insertBefore(lst, tp.parentNode.nextSibling);
+  const rep = $('rRep48'); if (rep) { const d = document.createElement('button'); d.id = 'rDob52'; d.textContent = 'Doblar'; rep.after(d); d.onclick = () => { if (CAS48.spinning) return; const t = rTotal48(); if (!t) return say48('Primero ponga alguna ficha.'); if (t * 2 > S.money) return say48('No le llega para doblar.'); for (const k in CAS48.bets) CAS48.bets[k] *= 2; rPaint48(); }; }
+  rHist52(); rPaint48();
+}
+// --- blackjack contra el crupier: pide hasta 16 y se planta con 17; el blackjack paga 3 a 2 ---
+const BJ52 = { st: 'bet', me: [], cr: [], ap: 0 };
+function bjVal52(h) { let t = 0, a = 0; for (const c of h) { if (c.r === 12) { a++; t += 11; } else t += c.r >= 8 ? 10 : c.r + 2; } while (t > 21 && a) { t -= 10; a--; } return t; }
+function bjUI52() {
+  BJ52.st = 'bet'; BJ52.me = []; BJ52.cr = [];
+  say48(`Blackjack. Gana quien más se acerque a 21 sin pasarse. El blackjack paga 3 a 2 y yo me planto con 17. Apuesta: ${CAS48.chip} €.`);
+  $('cBody48').innerHTML = `<div style="text-align:center">Crupier <b id="bjCt52"></b></div><div class="cards48" id="bjC52"></div><div style="text-align:center">Usted <b id="bjMt52"></b></div><div class="cards48" id="bjM52"></div><div class="ct48" id="bjK52" style="justify-content:center"></div>`;
+  bjCtl52([[`Repartir (${CAS48.chip} €)`, bjDeal52], ...[5, 10, 25, 100].map(v => [`Apuesta ${v} €`, () => { CAS48.chip = v; bjUI52(); }])]);
+}
+function bjCtl52(list) { $('bjK52').innerHTML = list.map((x, i) => `<button data-k="${i}" class="${i === 0 ? 'big' : ''}">${x[0]}</button>`).join(''); for (const b of $('bjK52').querySelectorAll('button')) b.onclick = () => list[+b.dataset.k][1](); }
+function bjShow52(tapada, anim) {
+  $('bjM52').innerHTML = BJ52.me.map((c, i) => cardHTML48(c, i, false, anim ? 'in' : '')).join('');
+  $('bjC52').innerHTML = BJ52.cr.map((c, i) => cardHTML48(c, i, tapada && i === 1, !tapada && i === 1 ? 'flip' : anim ? 'in' : '')).join('');
+  $('bjMt52').textContent = BJ52.me.length ? `(${bjVal52(BJ52.me)})` : ''; $('bjCt52').textContent = BJ52.cr.length ? (tapada ? `(${bjVal52([BJ52.cr[0]])} + ?)` : `(${bjVal52(BJ52.cr)})`) : '';
+}
+function bjDeal52() {
+  const b = CAS48.chip; if (S.money < b) return say48('No le llega para esa apuesta.');
+  S.money -= b; updMoney(); BJ52.ap = b; BJ52.mazo = deck(); BJ52.me = [BJ52.mazo.pop(), BJ52.mazo.pop()]; BJ52.cr = [BJ52.mazo.pop(), BJ52.mazo.pop()]; BJ52.st = 'juega';
+  if (CAS48.crp52) CAS48.crp52.anim = 1.6; bjShow52(true, true);
+  const yo = bjVal52(BJ52.me) === 21, el = bjVal52(BJ52.cr) === 21;
+  if (yo || el) return bjFin52(yo && el ? 0 : yo ? 2.5 : -1, yo && el ? 'Los dos con blackjack: empate.' : yo ? '¡BLACKJACK! Se paga 3 a 2.' : 'Blackjack de la banca.');
+  say48('¿Carta o se planta?', 'deal'); bjOpc52();
+}
+function bjOpc52() { const l = [['Carta', bjCarta52], ['Me planto', bjPlanta52]]; if (BJ52.me.length === 2 && S.money >= BJ52.ap) l.push([`Doblar (+${BJ52.ap} €)`, bjDobla52]); bjCtl52(l); }
+function bjCarta52() { BJ52.me.push(BJ52.mazo.pop()); bjShow52(true); const v = bjVal52(BJ52.me); if (v > 21) return bjFin52(-1, `Se ha pasado: ${v}.`); if (v === 21) return bjPlanta52(); say48(`Lleva ${v}. ¿Otra?`, 'deal'); bjOpc52(); }
+function bjDobla52() { S.money -= BJ52.ap; updMoney(); BJ52.ap *= 2; BJ52.me.push(BJ52.mazo.pop()); bjShow52(true); const v = bjVal52(BJ52.me); if (v > 21) return bjFin52(-1, `Dobla y se pasa: ${v}.`); bjPlanta52(); }
+function bjPlanta52() {
+  BJ52.st = 'crupier'; bjCtl52([]); const paso = () => { // el crupier saca carta a carta, para que se vea
+    bjShow52(false); const v = bjVal52(BJ52.cr);
+    if (v < 17) { BJ52.cr.push(BJ52.mazo.pop()); say48('Carta para la banca…', 'deal'); return setTimeout(paso, 650); }
+    const m = bjVal52(BJ52.me); if (v > 21) return bjFin52(2, `La banca se pasa con ${v}. ¡Gana usted!`);
+    bjFin52(m > v ? 2 : m === v ? 1 : -1, m > v ? `${m} contra ${v}: ¡gana usted!` : m === v ? `${m} y ${v}: empate, recupera su apuesta.` : `${v} contra ${m}: gana la banca.`);
+  }; setTimeout(paso, 450);
+}
+function bjFin52(k, txt) { // k: lo que se devuelve por euro apostado (2.5 blackjack, 2 gana, 1 empate, 0 o -1 pierde)
+  BJ52.st = 'fin'; bjShow52(false); const cobra = k > 0 ? Math.round(BJ52.ap * k) : 0;
+  say48(txt + (k > 1 ? ` Cobra ${cobra} €.` : ''), 'deal'); if (cobra) payWin(cobra); else save();
+  if (k >= 2.5 && BJ52.ap >= 100) S.fame = (S.fame || 0) + 6;
+  bjCtl52([[`Otra mano (${CAS48.chip} €)`, bjDeal52], ['Cambiar apuesta', bjUI52], ['Levantarse', casClose48]]);
+}
+// --- tragaperras: tres rodillos; los símbolos raros pagan más (la máquina devuelve de media algo menos de lo que se juega) ---
+const SL52 = { sim: ['7', 'JAKI', 'BAR', '★', '♦', '♣'], peso: [1, 2, 3, 4, 5, 6], paga: { '7': 50, JAKI: 30, BAR: 20, '★': 12, '♦': 8, '♣': 5 }, gira: false, ap: 5 };
+function slTira52() { let r = Math.random() * 21; for (let i = 0; i < 6; i++) { r -= SL52.peso[i]; if (r < 0) return SL52.sim[i]; } return '♣'; }
+function slPremio52(t) { if (t[0] === t[1] && t[1] === t[2]) return SL52.paga[t[0]]; if (t[0] === t[1]) return 2; if (t.includes('7')) return 1; return 0; }
+function slotsUI52() {
+  say48('Tragaperras. Tres iguales: 7 paga 50, JAKI 30, BAR 20, ★ 12, ♦ 8, ♣ 5. Dos primeras iguales: x2. Un 7 suelto: recupera.');
+  $('cBody48').innerHTML = `<div class="sl52"><div class="rd52"><b id="sl0">7</b><b id="sl1">7</b><b id="sl2">7</b></div><div id="slR52" class="slr52">Elija la apuesta y tire de la palanca</div></div>
+  <div class="ct48" style="justify-content:center"><span>Apuesta:</span>${[1, 5, 10, 25].map(v => `<button data-s="${v}" class="${v === SL52.ap ? 'on' : ''}">${v} €</button>`).join('')}<button id="slT52" class="big">TIRAR</button></div>`;
+  for (const b of $('cBody48').querySelectorAll('[data-s]')) b.onclick = () => { if (SL52.gira) return; SL52.ap = +b.dataset.s; for (const x of $('cBody48').querySelectorAll('[data-s]')) x.classList.toggle('on', x === b); };
+  $('slT52').onclick = slGira52;
+}
+function slGira52() {
+  if (SL52.gira) return; const ap = SL52.ap; if (S.money < ap) return say48('No le llega para esa apuesta.');
+  S.money -= ap; updMoney(); SL52.gira = true; const fin = [slTira52(), slTira52(), slTira52()], t0 = performance.now(), para = [900, 1350, 1800];
+  $('slR52').textContent = '…'; let ult = 0;
+  const paso = now => {
+    const t = now - t0;
+    if (now - ult > 70) { ult = now; for (let i = 0; i < 3; i++) if (t < para[i]) $('sl' + i).textContent = SL52.sim[Math.floor(Math.random() * 6)]; if (S.snd) beep(900 + Math.random() * 300, .01, 'square', .02); }
+    for (let i = 0; i < 3; i++) if (t >= para[i] && $('sl' + i).dataset.f !== '1') { $('sl' + i).textContent = fin[i]; $('sl' + i).dataset.f = '1'; if (S.snd) beep(500, .05, 'square', .05); }
+    if (t < para[2] + 60) return requestAnimationFrame(paso);
+    for (let i = 0; i < 3; i++) delete $('sl' + i).dataset.f;
+    SL52.gira = false; const x = slPremio52(fin), gana = ap * x;
+    $('slR52').textContent = gana ? `¡Premio! ${gana} €` : 'Sin premio'; say48(gana ? (x >= 20 ? '¡Menudo premio! La máquina está que arde.' : `Paga ${gana} €.`) : pickM(['Casi…', 'Otra vez será.', 'La próxima es la buena.']), gana ? 'deal' : null);
+    if (gana) { payWin(gana); if (x >= 30) { S.fame = (S.fame || 0) + 8; banner('¡PREMIO GORDO!', `${gana} € en la tragaperras`, 3); } } else save();
+  };
+  requestAnimationFrame(paso);
+}
+function buildBlock52() {
+  const R = ROOMS.betsmv; if (!R) return;
+  const st = document.createElement('style');
+  st.textContent = `.rm52{display:flex;gap:5px;flex-wrap:wrap;align-items:center;margin:0 0 6px}.rm52 button{background:#0b4d2b;color:#fff;border:1px solid #c9a227;border-radius:9px;padding:5px 9px;font:700 13px inherit;font-family:inherit;display:flex;flex-direction:column;align-items:center;line-height:1.1}.rm52 button small{font-size:10px;color:#ffd23f}.rm52 button.on{background:#c9a227;color:#111}.rm52 button.on small{color:#111}
+  .rh52{display:flex;gap:3px;margin-left:auto;flex-wrap:wrap;max-width:46%}.rh52 i{font-style:normal;font:700 11px inherit;font-family:inherit;min-width:20px;height:20px;line-height:20px;text-align:center;border-radius:50%;background:#111;border:1px solid #c9a227}.rh52 i.r{background:#b71c1c}.rh52 i.z{background:#1b8a3a}.rh52 i.u{outline:2px solid #ffd23f;transform:scale(1.15)}.rh52 span{font-size:11px;opacity:.75}
+  .tp48 button.cv52{box-shadow:inset 0 0 0 2px #ffd23f}.tp48 button.sel52{box-shadow:inset 0 0 0 3px #fff;filter:brightness(1.35)}.tp48 button.cand52{animation:cand52 .8s infinite alternate}@keyframes cand52{to{filter:brightness(1.6)}}
+  .rg52{display:flex;gap:4px;flex-wrap:wrap;margin-top:6px}.rg52 button{background:#ffd23f;color:#111;border:none;border-radius:8px;padding:4px 8px;font:700 12px inherit;font-family:inherit}
+  .sl52{background:linear-gradient(#7a1020,#3a0610);border:3px solid #c9a227;border-radius:16px;padding:14px;margin:8px auto;max-width:420px;text-align:center}.rd52{display:flex;gap:8px;justify-content:center}.rd52 b{width:96px;height:96px;background:#fff8e1;color:#111;border-radius:10px;display:flex;align-items:center;justify-content:center;font:900 34px inherit;font-family:inherit;box-shadow:inset 0 6px 12px #0006}.slr52{margin-top:10px;font-size:18px;color:#ffd23f}
+  @media (max-height:480px){#cas48 .cb48{padding:6px 8px}#cas48 .ch48{margin-bottom:3px}#cas48 .crp48{transform:scale(.72);margin:-8px -6px}#cas48 .sp48{font-size:12px;padding:4px 8px}#cas48 .ch48 button{padding:5px 10px}
+    #cas48 .rw48 canvas{width:150px;height:150px}#cas48 .tp48 button{padding:3px 0;font-size:11px}#cas48 .rm52 button{padding:2px 7px;font-size:12px}#cas48 .rm52{margin-bottom:3px}#cas48 .ct48{margin-top:4px}#cas48 .ct48 button{padding:5px 9px;font-size:12px}
+    #cas48 .rd52 b{width:76px;height:76px;font-size:28px}#cas48 .cards48{min-height:78px;margin:4px 0}#cas48 .card48{width:50px;height:72px;font-size:16px}}`;
+  document.head.appendChild(st);
+  // en todos los interiores, la cámara no se sale de las paredes (antes, pegado a una pared, se veía el cielo por detrás)
+  const oCam = updCamera; updCamera = dt => {
+    oCam(dt); const Rm = S.inside && !cine && !window.__next?.vista?.activa ? ROOMS[S.inside] : null; if (!Rm || !Rm.w) return; // con la cámara nueva de Next (vista), manda Next
+    const p = camera.position, hw = Rm.w / 2 - .3, hd = Rm.d / 2 - .3, x = clamp(p.x, Rm.ox - hw, Rm.ox + hw), z = clamp(p.z, Rm.oz - hd, Rm.oz + hd);
+    const y = Math.min(p.y, IY + 3.05); // y lejos del techo, que la cámara no lo corte en las esquinas
+    if (x !== p.x || z !== p.z || y !== p.y) { p.x = camS.x = x; p.z = camS.z = z; p.y = camS.y = y; camera.lookAt(camS.tx, camS.ty + .15, camS.tz); }
+  };
+  const c = roomNPC('betsmv', R.ox + 3.4, R.oz - 5.25, 0, ['#ffffff', '#c68642', '#111111', '#111'], 'Crupier'); c.talk = () => casOpen48('blackjack'); CAS48.crp52 = c;
+  DOORS.push({ room: 'betsmv', x: R.ox + 3.4, z: R.oz - 2.7, r: 1.4, label: 'Mesa de blackjack', short: 'BLACKJACK', act: () => casOpen48('blackjack') });
+  DOORS.push({ room: 'betsmv', x: R.ox - 7.4, z: R.oz + 1.4, r: 2.4, label: 'Tragaperras', short: 'TRAGAPERRAS', act: () => casOpen48('slots') });
+  if (window.__game) Object.assign(window.__game, { BJ52, SL52, bjVal52, slPremio52, grupo52, rClick52 });
+}
+function updBlock52(dt) {
+  if (S.inside !== 'betsmv') return;
+  if (BET.slotTex) BET.slotTex.offset.y = (BET.slotTex.offset.y + dt * .9) % 1; // las pantallas de las tragaperras giran
+  const c = CAS48.crp52; if (c && c.anim > 0) { c.anim -= dt; c.g.rotation.y = Math.sin(c.anim * 10) * .25; }
+}
 const PERF = { u: 0, r: 0, x: 0, n: 0 };
 function loop(t) {
   requestAnimationFrame(loop);
@@ -14819,7 +15030,7 @@ async function boot() {
     { const r2 = spawnPoint(60, 160); if (r2) { startOnEdge(furti, r2.s, true, Math.min(r2.t, r2.s.len - .1)); const [x, z, y] = edgePos(furti); furti.x = x; furti.z = z; furti.yaw = y; } }
     const prc = { x: (POI.ayto.x + POI.iglesia.x) / 2, z: (POI.ayto.z + POI.iglesia.z) / 2 };
     for (const [p, gc] of [[prc, false], [POI.corredera, true], [{ x: POI.castillo.x, z: POI.castillo.z + 26 }, true]]) { const q = roadPointNear(p), b = newCop(q.x, q.z, gc); b.patrol = true; b.st = 'patrol'; }
-    spawnPelayosGang(); buildProps(); buildStoryMarker(); buildBlock7(); buildBlock8(); buildBlock9(); buildBlock10(); buildBlock13(); buildBlock11(); buildBlock16(); buildBlock17(); buildBlock18(); buildBlock21(); buildBlock22(); buildBlock23(); buildBlock25(); buildBlock26(); buildBlock27(); buildBlock28(); buildBlock29(); buildBlock31(); buildBlock32(); buildBlock33(); buildBlock34(); buildBlock35(); buildBlock36(); buildBlock37(); buildBlock38(); buildBlock39(); buildBlock40(); buildBlock41(); buildBlock42(); buildBlock43(); buildBlock44(); buildBlock45(); buildBlock46(); buildBlock47(); buildBlock48(); buildBlock49(); buildBlock50(); buildBlock51(); wireTouch12(); wireMap14(); hookPerf(); buildNight(); buildNightCrew(); buildChecks(); updDayNight(0); updWeapHUD(); updHandMesh(); if (S.quests.wisimis === 1) spawnWisimis();
+    spawnPelayosGang(); buildProps(); buildStoryMarker(); buildBlock7(); buildBlock8(); buildBlock9(); buildBlock10(); buildBlock13(); buildBlock11(); buildBlock16(); buildBlock17(); buildBlock18(); buildBlock21(); buildBlock22(); buildBlock23(); buildBlock25(); buildBlock26(); buildBlock27(); buildBlock28(); buildBlock29(); buildBlock31(); buildBlock32(); buildBlock33(); buildBlock34(); buildBlock35(); buildBlock36(); buildBlock37(); buildBlock38(); buildBlock39(); buildBlock40(); buildBlock41(); buildBlock42(); buildBlock43(); buildBlock44(); buildBlock45(); buildBlock46(); buildBlock47(); buildBlock48(); buildBlock49(); buildBlock50(); buildBlock51(); buildBlock52(); wireTouch12(); wireMap14(); hookPerf(); buildNight(); buildNightCrew(); buildChecks(); updDayNight(0); updWeapHUD(); updHandMesh(); if (S.quests.wisimis === 1) spawnWisimis();
     fixDoors(); // con las casas del Catastro, ninguna puerta puede quedar dentro de una pared
     for (let i = 0; i < 6; i++) populate();
     updMoney(); setWanted(0); applyQuality();
