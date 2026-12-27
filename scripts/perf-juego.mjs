@@ -1,5 +1,6 @@
 // Mide cuánto trabaja el procesador en cada fotograma del juego (index.html + game.js) andando y conduciendo.
-// Uso: node scripts/perf-juego.mjs [--movil] [--perfil] [--raiz=/otra/copia/del/repo]
+// Uso: node scripts/perf-juego.mjs [--movil] [--perfil] [--lineas] [--next] [--raiz=/otra/copia/del/repo]
+//   --lineas  (con --perfil) qué líneas de game.js gastan más tiempo · --next  mide next.html en vez de index.html
 //   --perfil  dice qué funciones gastan más y cuáles crean más basura en memoria
 //   --raiz    mide otra copia del repo, para comparar antes y después
 // Opcional: CHROMIUM=/ruta/al/chromium para usar otro navegador.
@@ -8,7 +9,7 @@ import { resolve } from 'node:path';
 import { servir, REPO } from './servidor.mjs';
 
 const arg = (n) => process.argv.find((a) => a.startsWith(`--${n}=`))?.slice(n.length + 3);
-const movil = process.argv.includes('--movil'), perfil = process.argv.includes('--perfil');
+const movil = process.argv.includes('--movil'), perfil = process.argv.includes('--perfil'), lineas = process.argv.includes('--lineas'), pagina = process.argv.includes('--next') ? 'next.html' : 'index.html';
 const { base, server } = await servir(resolve(arg('raiz') ?? REPO));
 const browser = await chromium.launch({
   executablePath: process.env.CHROMIUM || undefined,
@@ -25,10 +26,10 @@ await page.addInitScript(() => {
   for (const f of ['drawElements', 'drawArrays', 'drawElementsInstanced', 'drawArraysInstanced']) WebGL2RenderingContext.prototype[f] = () => { };
 });
 const t0 = Date.now();
-await page.goto(base + 'index.html');
+await page.goto(base + pagina);
 await page.waitForFunction(() => window.__game && document.getElementById('go') && !document.getElementById('go').disabled);
 const carga = Date.now() - t0;
-await page.evaluate(() => document.getElementById('go').click());
+await page.evaluate((nx) => { if (nx) window.__game.S.chap = 1; document.getElementById('go').click(); }, pagina === 'next.html'); // en Next, sin la historia del principio
 await page.waitForTimeout(3000);
 await page.evaluate(() => document.getElementById('cineSkip')?.click());
 await page.waitForTimeout(4000);
@@ -52,6 +53,10 @@ async function medir(etiqueta, segundos) {
   for (const id of profile.samples) { const k = nombre(byId.get(id).callFrame); self.set(k, (self.get(k) ?? 0) + 1); }
   console.log('  Tiempo propio:');
   for (const [k, c] of [...self].sort((a, b) => b[1] - a[1]).slice(0, 30)) console.log(`  ${(100 * c / profile.samples.length).toFixed(1).padStart(5)} %  ${k}`);
+  if (lineas) { // líneas de game.js que más tiempo propio gastan (positionTicks)
+    const L = new Map(); for (const n of profile.nodes) if (n.callFrame.url.endsWith('game.js') && n.positionTicks) for (const p of n.positionTicks) { const k = `${n.callFrame.functionName || '(anónima)'} game.js:${p.line}`; L.set(k, (L.get(k) ?? 0) + p.ticks); }
+    console.log('  Líneas de game.js:'); for (const [k, c] of [...L].sort((a, b) => b[1] - a[1]).slice(0, 25)) console.log(`  ${(100 * c / profile.samples.length).toFixed(1).padStart(5)} %  ${k}`);
+  }
   const { profile: heap } = await cdp.send('HeapProfiler.stopSampling'), mem = new Map(); let total = 0;
   (function suma(n) { const k = nombre(n.callFrame); mem.set(k, (mem.get(k) ?? 0) + n.selfSize); total += n.selfSize; n.children.forEach(suma); })(heap.head);
   console.log(`  Memoria creada: ${(total / m.n / 1024).toFixed(0)} KB por fotograma`);
