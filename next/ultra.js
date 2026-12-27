@@ -8,19 +8,20 @@ export const PASES = (COMUN) => ({
   // rgb: luz que llega rebotada de lo que se ve alrededor; a: cuánto cielo se ve desde el punto
   rebote: `${COMUN} uniform float cua; void main(){ float d = texture2D(tPro, u).r; if (d >= 1.) { gl_FragColor = vec4(0., 0., 0., 1.); return; }
     vec3 p = vista(u, d), n = texture2D(tNor, u).xyz; p += n * (.012 - p.z * .0014); float g = ign(gl_FragCoord.xy + cua * 5.588238), a0 = g * 6.2832, oc = 0.; vec3 gi = vec3(0.);
-    float R = 3.2, rp = min(R * P[1][1] * .5 / -p.z, .34);
-    for (int i = 0; i < 20; i++) { float k = (float(i) + fract(g * 7.31)) / 20., a = a0 + float(i) * 2.39996; vec2 o = vec2(cos(a) * px.x / px.y, sin(a)) * rp * k * k; vec2 q = u + o; if (q.x < 0. || q.x > 1. || q.y < 0. || q.y > 1.) continue;
-      float dq = texture2D(tPro, q).r; if (dq >= 1.) continue; vec3 v = vista(q, dq) - p; float l = length(v) + 1e-4; v /= l; float co = max(0., dot(n, v) - .06), ce = smoothstep(R * 1.3, R * .15, l); oc += co * smoothstep(1.7, .2, l);
-      float da = max(0., dot(texture2D(tNor, q).xyz, -v)); gi += min(texture2D(tCol, q).rgb, vec3(4.)) * co * (.15 + .85 * da) * ce; }
-    gl_FragColor = vec4(gi / 20. * 3.4, clamp(1. - oc / 20. * 2.7, 0., 1.)); }`,
+    int N = kRtx > .5 ? 28 : 20; float fN = float(N), R = mix(3.2, 4.5, kRtx), rp = min(R * P[1][1] * .5 / -p.z, mix(.34, .42, kRtx));
+    for (int i = 0; i < 28; i++) { if (i >= N) break; float k = (float(i) + fract(g * 7.31)) / fN, a = a0 + float(i) * 2.39996; vec2 o = vec2(cos(a) * px.x / px.y, sin(a)) * rp * k * k; vec2 q = u + o; if (q.x < 0. || q.x > 1. || q.y < 0. || q.y > 1.) continue;
+      float dq = texture2D(tPro, q).r; if (dq >= 1.) continue; vec3 v = vista(q, dq) - p; float l = length(v) + 1e-4; v /= l; float co = max(0., dot(n, v) - .06), ce = smoothstep(R * 1.35, R * .14, l); oc += co * smoothstep(mix(1.7, 2.2, kRtx), .2, l);
+      float da = max(0., dot(texture2D(tNor, q).xyz, -v)); gi += min(texture2D(tCol, q).rgb, vec3(5.)) * co * (.15 + .85 * da) * ce; }
+    gl_FragColor = vec4(gi / fN * mix(3.4, 4.1, kRtx), clamp(1. - oc / fN * mix(2.7, 2.95, kRtx), 0., 1.)); }`,
   reboteBlur: `${COMUN} uniform sampler2D tA; uniform vec2 dir; void main(){ vec4 s = texture2D(tA, u); float w = 1., z = vistaEn(u).z; vec3 n = texture2D(tNor, u).xyz;
     for (int i = -4; i <= 4; i++) { if (i == 0) continue; vec2 q = u + dir * float(i); float k = exp(-abs(vistaEn(q).z - z) / (.05 - z * .02)) * pow(max(0., dot(n, texture2D(tNor, q).xyz)), 8.) * (1. - abs(float(i)) * .16); s += texture2D(tA, q) * k; w += k; } gl_FragColor = s / w; }`,
   // r: sombra corta hacia el sol (rejas, macetas, bordillos: lo que el mapa de sombras no llega a dibujar); g: luz del aire
   sol: `${COMUN} uniform highp sampler2DShadow tSom; uniform mat4 mSom; uniform vec3 solVi, solV; uniform float cua, aireK, conSom, lejos;
     float som(vec3 w){ vec4 s = mSom * vec4(w, 1.); vec3 q = s.xyz / s.w; if (conSom < .5 || q.x < .002 || q.x > .998 || q.y < .002 || q.y > .998 || q.z > 1.) return 1.; return texture(tSom, vec3(q.xy, q.z - .0009)); }
     void main(){ float d = texture2D(tPro, u).r, g = ign(gl_FragCoord.xy + cua * 5.588238), so = 0.; bool ci = d >= 1.; vec3 p = vista(u, ci ? .9999 : d);
-      if (!ci && -p.z < 60.) { vec3 n = texture2D(tNor, u).xyz; if (dot(n, solVi) > .02) { float L = .35 + -p.z * .02, t; vec3 b = p + n * (.012 - p.z * .0012); for (int i = 0; i < 14; i++) { t = L * (float(i) + g) / 14.; vec3 s = b + solVi * t; vec4 k = P * vec4(s, 1.); vec2 q = k.xy / k.w * .5 + .5; if (q.x < 0. || q.x > 1. || q.y < 0. || q.y > 1.) break; float df = vistaEn(q).z - s.z; if (df > .012 - s.z * .0008 && df < .16 - s.z * .008) { so = 1. - t / L * .6; break; } } so *= smoothstep(60., 35., -p.z); } }
-      float ai = 0.; if (aireK > 0.) { vec3 w = (iV * vec4(p, 1.)).xyz, o = iV[3].xyz, v = w - o; float D = min(ci ? 1e4 : length(v), lejos); v = normalize(v); float mu = dot(v, solV), G = .62, f = (1. - G * G) / pow(1. + G * G - 2. * G * mu, 1.5) * .08 + .02; for (int i = 0; i < 26; i++) { float t = (float(i) + g) / 26.; t *= t; ai += som(o + v * D * t) * 2. * (float(i) + g) / 26.; } ai = ai / 26. * f * (1. - exp(-D * .03)); }
+      float sMax = mix(60., 92., kRtx);
+      if (!ci && -p.z < sMax) { vec3 n = texture2D(tNor, u).xyz; if (dot(n, solVi) > .02) { int sN = kRtx > .5 ? 18 : 14; float L = .38 + -p.z * .022, t; vec3 b = p + n * (.012 - p.z * .0012); for (int i = 0; i < 18; i++) { if (i >= sN) break; t = L * (float(i) + g) / float(sN); vec3 s = b + solVi * t; vec4 k = P * vec4(s, 1.); vec2 q = k.xy / k.w * .5 + .5; if (q.x < 0. || q.x > 1. || q.y < 0. || q.y > 1.) break; float df = vistaEn(q).z - s.z; if (df > .012 - s.z * .0008 && df < .16 - s.z * .008) { so = 1. - t / L * .6; break; } } so *= smoothstep(sMax, sMax * .58, -p.z); } }
+      float ai = 0.; if (aireK > 0.) { int aN = kRtx > .5 ? 36 : 26; float faN = float(aN); vec3 w = (iV * vec4(p, 1.)).xyz, o = iV[3].xyz, v = w - o; float D = min(ci ? 1e4 : length(v), lejos); v = normalize(v); float mu = dot(v, solV), G = .64, f = (1. - G * G) / pow(1. + G * G - 2. * G * mu, 1.5) * .085 + .02; for (int i = 0; i < 36; i++) { if (i >= aN) break; float t = (float(i) + g) / faN; t *= t; ai += som(o + v * D * t) * 2. * (float(i) + g) / faN; } ai = ai / faN * f * (1. - exp(-D * .03)); }
       gl_FragColor = vec4(so, ai * aireK, -p.z, 1.); }`,
   solBlur: `${COMUN} uniform sampler2D tA; void main(){ vec4 c = texture2D(tA, u), s = c; float w = 1.; for (int i = -2; i <= 2; i++) for (int j = -2; j <= 2; j++) { if (i == 0 && j == 0) continue; vec4 q = texture2D(tA, u + vec2(float(i), float(j)) * px * 1.5); float k = exp(-abs(q.b - c.b) / (.04 * c.b + .06)) * exp(-float(i * i + j * j) * .22); s += q * k; w += k; } gl_FragColor = vec4(mix(c.r, s.r / w, .7), s.g / w, c.b, 1.); }`,
   // junta este fotograma (movido una fracción de píxel) con los anteriores, siguiendo el movimiento de la cámara
@@ -39,12 +40,12 @@ export const PASES = (COMUN) => ({
 /** Rugosidad de cada tipo de superficie: 0 es un espejo y 1, tiza. */
 export const RUGOSO = { adoquin: .42, asfalto: .58, losa: .5, teja: .68, silleria: .72, suelo: .92, arriba: .8, bajo: .8, tienda: .72 };
 /** Profundidad del relieve, en metros. */
-const HONDO = { adoquin: .035, silleria: .05, teja: .05 };
+const HONDO = { adoquin: .038, silleria: .052, teja: .052, losa: .022 };
 export const RELIEVE = `
 // se avanza por la textura en la dirección de la mirada hasta chocar con el fondo de la junta (lo oscuro es lo hondo)
 vec2 nxPom(sampler2D t, vec2 a, vec3 me, vec3 X, vec3 Y, vec3 N, float metros, float hondo){
-  vec3 V = normalize(vNx - cameraPosition); float dist = distance(cameraPosition, vNx), k = smoothstep(16., 7., dist); if (k <= 0.) return a; vec3 d = vec3(dot(V, X), dot(V, Y), max(-dot(V, N), .12)); vec2 gx = dFdx(a), gy = dFdy(a), paso = d.xy / d.z * hondo * k / metros / 14.; float h = 0., l = nxL(me) * 1.35, p = 0., pa = 0.; vec2 q = a;
-  for (int i = 0; i < 14; i++) { p = 1. - clamp(nxL(textureGrad(t, q, gx, gy).rgb) / l, 0., 1.); if (h >= p) break; pa = p - h; q += paso; h += 1. / 14.; } float so = max(h - p, 0.); return q - paso * so / max(so + pa, 1e-3); }`;
+  vec3 V = normalize(vNx - cameraPosition); float dist = distance(cameraPosition, vNx), k = smoothstep(24., 9., dist); if (k <= 0.) return a; vec3 d = vec3(dot(V, X), dot(V, Y), max(-dot(V, N), .12)); vec2 gx = dFdx(a), gy = dFdy(a), paso = d.xy / d.z * hondo * k / metros / 16.; float h = 0., l = nxL(me) * 1.35, p = 0., pa = 0.; vec2 q = a;
+  for (int i = 0; i < 16; i++) { p = 1. - clamp(nxL(textureGrad(t, q, gx, gy).rgb) / l, 0., 1.); if (h >= p) break; pa = p - h; q += paso; h += 1. / 16.; } float so = max(h - p, 0.); return q - paso * so / max(so + pa, 1e-3); }`;
 /** Brillo GGX del sol (con su sombra, que ya viene en la luz directa) y del cielo. */
 export const brillo = (tipo) => `{ vec3 vN = normalize(normal), vV = normalize(vViewPosition), dif = max(diffuseColor.rgb, vec3(.004)); float rug = ${(RUGOSO[tipo] ?? .8).toFixed(2)}, al = rug * rug, nv = clamp(dot(vN, vV), .02, 1.); float cla = 1. + .5 * (.5 - clamp(nxL(dif) * 3., 0., 1.));
   #if NUM_DIR_LIGHTS > 0
@@ -54,11 +55,12 @@ export const brillo = (tipo) => `{ vec3 vN = normalize(normal), vV = normalize(v
   vec3 rW = inverseTransformDirection(reflect(-vV, vN), viewMatrix); float Fa = .04 + (max(1. - rug, .04) - .04) * pow(1. - nv, 5.); vec3 cR = mix(cieloA, cieloB, clamp(rW.y * 1.5, 0., 1.)); cR = mix(vec3(nxL(cR)), cR, .45); outgoingLight += cR * smoothstep(-.1, .35, rW.y) * Fa * (1. - rug * .7) * .55 * (1. - nxV); }`;
 /** Mete el relieve en el código de un tipo de superficie. */
 export function conRelieve(tipo, s) {
-  const h = HONDO[tipo]; if (!h) return s; const m = { adoquin: ['vec2 a = q / 2.;', 2], silleria: ['/ 2.2; vec3 m', 2.2], teja: ['/ 2.5;\n', 2.5] }[tipo], pom = `a = nxPom(tMc, a, mMc, X, Y, nxN, ${m[1].toFixed(1)}, ${h});`;
+  const h = HONDO[tipo]; if (!h) return s; const m = { adoquin: ['vec2 a = q / 2.;', 2], losa: ['vec2 a = q / 2.6,', 2.6], silleria: ['/ 2.2; vec3 m', 2.2], teja: ['/ 2.5;\n', 2.5] }[tipo], pom = `a = nxPom(tMc, a, mMc, X, Y, nxN, ${m[1].toFixed(1)}, ${h});`;
+  if (tipo === 'losa') return s.replace('vec3 m = texture2D(tMc, a).rgb', pom + ' vec3 m = texture2D(tMc, a).rgb');
   return tipo === 'silleria' ? s.replace(m[0], '/ 2.2; ' + pom + ' vec3 m') : s.replace(m[0], m[0] + ' ' + pom + '\n');
 }
 /** Lo que Ultra añade al juntar la imagen. */
 export const compone = (F) => F
   .replace('uniform sampler2D tAO,', 'uniform sampler2D tSol, tGI, tAO,')
-  .replace('c *= mix(1., texture2D(tAO, u).r, kAO * smoothstep(160., 60., dist));', 'vec4 gi = texture2D(tGI, u); vec2 so = texture2D(tSol, u).rg; float le = smoothstep(160., 60., dist); c *= mix(1., gi.a, .9 * le) * (1. - .5 * so.r * smoothstep(.05, .4, lum(c)) * (1. - noche)); c += alb * gi.rgb * le;')
+  .replace('c *= mix(1., texture2D(tAO, u).r, kAO * smoothstep(160., 60., dist));', 'vec4 gi = texture2D(tGI, u); vec2 so = texture2D(tSol, u).rg; float le = smoothstep(mix(160., 220., kRtx), 60., dist); c *= mix(1., gi.a, .9 * le) * (1. - .52 * so.r * smoothstep(.05, .4, lum(c)) * (1. - noche)); c += alb * gi.rgb * le;')
   .replace('float sano =', 'c += solC * texture2D(tSol, u).g; float sano =');

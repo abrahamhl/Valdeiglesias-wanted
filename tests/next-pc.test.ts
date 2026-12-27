@@ -7,7 +7,11 @@ const { halton, RUGOSO, conRelieve } = await import('../next/ultra.js');
 // @ts-expect-error módulo de JavaScript sin tipos
 const { frenazo, zona, MUEBLES } = await import('../next/solidos.js');
 // @ts-expect-error módulo de JavaScript sin tipos
-const { creaLuces } = await import('../next/luces.js');
+const { creaLuces, MAX_L, MAX_F } = await import('../next/luces.js');
+// @ts-expect-error módulo de JavaScript sin tipos
+const { clase } = await import('../next/equipo.js');
+// @ts-expect-error módulo de JavaScript sin tipos
+const { NIVELES } = await import('../next/panel.js');
 
 describe('Ultra', () => {
   it('reparte las muestras del antialias por todo el píxel', () => {
@@ -15,7 +19,20 @@ describe('Ultra', () => {
     for (const [x, y] of L) { expect(x).toBeGreaterThan(0); expect(x).toBeLessThan(1); expect(y).toBeGreaterThan(0); expect(y).toBeLessThan(1); }
     expect(new Set(L.map((p) => p.join())).size).toBe(16); expect(L.reduce((s, p) => s + p[0], 0) / 16).toBeCloseTo(.5, 1);
   });
-  it('solo da relieve a lo que lo tiene', () => { expect(conRelieve('asfalto', 'x')).toBe('x'); expect(conRelieve('adoquin', 'vec2 a = q / 2.; y')).toContain('nxPom'); for (const k in RUGOSO) expect(RUGOSO[k]).toBeLessThanOrEqual(1); });
+  it('solo da relieve a lo que lo tiene', () => {
+    expect(conRelieve('asfalto', 'x')).toBe('x');
+    expect(conRelieve('adoquin', 'vec2 a = q / 2.; y')).toContain('nxPom');
+    expect(conRelieve('losa', 'vec2 a = q / 2.6, j = q; vec3 m = texture2D(tMc, a).rgb')).toContain('nxPom');
+    for (const k in RUGOSO) expect(RUGOSO[k]).toBeLessThanOrEqual(1);
+  });
+  it('detecta una RTX 3060 en perfil RTX y sube luces, reflejos y MSAA', () => {
+    expect(clase('ANGLE (NVIDIA, NVIDIA GeForce RTX 3060 Direct3D11 vs_5_0 ps_5_0)', 8, false)).toBe('rtx');
+    expect(clase('AMD Radeon RX 7800 XT', 8, false)).toBe('rtx');
+    expect(clase('NVIDIA GeForce GTX 1080', 8, false)).toBe('ultra');
+    expect(NIVELES.rtx).toMatchObject({ ultra: true, rtx: true, msaa: 4, pasos: 64, directo: false, ligero: false });
+    expect(MAX_L).toBeGreaterThanOrEqual(32);
+    expect(MAX_F).toBeGreaterThanOrEqual(10);
+  });
 });
 describe('Choques', () => {
   it('cuanto más pesa lo que te llevas, más frenas, pero nunca vas hacia atrás', () => { expect(frenazo(20, 4)).toBeGreaterThan(19.9); expect(frenazo(20, 130)).toBeLessThan(frenazo(20, 20)); expect(frenazo(20, 5000)).toBeGreaterThan(0); });

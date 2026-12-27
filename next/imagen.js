@@ -8,7 +8,7 @@ const T = window.THREE;
 const VS = 'varying vec2 u; void main(){ u = uv; gl_Position = vec4(position.xy, 0., 1.); }';
 const COMUN = `
 precision highp float; varying vec2 u;
-uniform sampler2D tCol, tPro, tNor; uniform mat4 iP, P, iV; uniform vec2 px; uniform float tie, mojado, lluvia;
+uniform sampler2D tCol, tPro, tNor; uniform mat4 iP, P, iV; uniform vec2 px; uniform float tie, mojado, lluvia, kRtx;
 vec3 vista(vec2 q, float d){ vec4 p = iP * vec4(vec3(q, d) * 2. - 1., 1.); return p.xyz / p.w; }
 vec3 vistaEn(vec2 q){ return vista(q, texture2D(tPro, q).r); }
 float ign(vec2 p){ return fract(52.9829189 * fract(dot(p, vec2(.06711056, .00583715)))); }
@@ -35,50 +35,54 @@ const F = {
   aoBlur: `${COMUN} uniform sampler2D tA; uniform vec2 dir; void main(){ vec2 c = texture2D(tA, u).rg; float s = c.r, w = 1.;
     for (int i = -3; i <= 3; i++) { if (i == 0) continue; vec2 q = texture2D(tA, u + dir * float(i)).rg; float k = exp(-abs(q.g - c.g) / (.04 * c.g + .05)) * (1. - abs(float(i)) * .2); s += q.r * k; w += k; } gl_FragColor = vec4(s / w, c.g, 0., 1.); }`,
   reflejo: `${COMUN} uniform vec3 cieloA, cieloB; uniform int pasos;
-  void main(){ gl_FragColor = vec4(0.); float d = texture2D(tPro, u).r; if (d >= 1.) return; vec3 p = vista(u, d), n = texture2D(tNor, u).xyz, w = (iV * vec4(p, 1.)).xyz, nw = mat3(iV) * n;
-    float a = agua(w, nw, texture2D(tCol, u).rgb); if (a < .02 || -p.z > 140.) return;
-    // el agua alisa el suelo; la rugosidad del asfalto y las gotas lo mueven un poco
+  void main(){ gl_FragColor = vec4(0.); float d = texture2D(tPro, u).r; if (d >= 1.) return; vec3 p = vista(u, d), n = texture2D(tNor, u).xyz, w = (iV * vec4(p, 1.)).xyz, nw = mat3(iV) * n, col0 = texture2D(tCol, u).rgb;
+    float aWet = agua(w, nw, col0), aDry = kRtx * smoothstep(.92, .99, nw.y) * smoothstep(.32, .05, lum(col0)) * .24, a = max(aWet, aDry), maxD = mix(140., 220., kRtx);
+    if (a < .02 || -p.z > maxD) return;
+    // el agua alisa el suelo; la rugosidad del asfalto y las ondas de gotas de lluvia lo mueven
     vec2 rz = vec2(ruido(w.xz * 9.), ruido(w.xz * 9. + 40.)) - .5, on = vec2(sin(ruido(w.xz * 7. + tie) * 18. + tie * 9.), cos(ruido(w.xz * 7. - tie + 9.) * 18. - tie * 8.)) * lluvia * .02;
-    vec3 m = normalize(mix(nw, vec3(0, 1, 0), .8) + vec3(rz.x, 0, rz.y) * mix(.07, .012, a) + vec3(on.x, 0, on.y)); n = normalize((vec4(m, 0.) * iV).xyz);
-    vec3 r = reflect(normalize(p), n), rw = mat3(iV) * r; float t = .15, pt = 0., paso = .22, j = ign(gl_FragCoord.xy); t += paso * j; vec3 c = vec3(0.); float si = 0.; vec2 q = u;
-    for (int i = 0; i < 48; i++) { if (i >= pasos) break; vec3 s = p + r * t; if (s.z > -.3) break; vec4 k = P * vec4(s, 1.); q = k.xy / k.w * .5 + .5; if (q.x < 0. || q.x > 1. || q.y < 0. || q.y > 1.) break;
+    if (lluvia > .05 && aWet > .12 && kRtx > .5) { vec2 cel = floor(w.xz * 1.4), cf = fract(w.xz * 1.4) - .5; float ph = fract(tie * 1.35 + h2(cel) * 6.28), rd = length(cf); float ring = sin((rd - ph * .65) * 38.) * exp(-abs(rd - ph * .65) * 18.) * (1. - ph); on += normalize(cf + 1e-4) * ring * .038 * lluvia * aWet; }
+    vec3 m = normalize(mix(nw, vec3(0, 1, 0), mix(.55, .85, aWet)) + vec3(rz.x, 0, rz.y) * mix(.08, .01, aWet) + vec3(on.x, 0, on.y)); n = normalize((vec4(m, 0.) * iV).xyz);
+    vec3 r = reflect(normalize(p), n), rw = mat3(iV) * r; float t = .15, pt = 0., paso = .2, j = ign(gl_FragCoord.xy); t += paso * j; vec3 c = vec3(0.); float si = 0.; vec2 q = u;
+    for (int i = 0; i < 64; i++) { if (i >= pasos) break; vec3 s = p + r * t; if (s.z > -.3) break; vec4 k = P * vec4(s, 1.); q = k.xy / k.w * .5 + .5; if (q.x < 0. || q.x > 1. || q.y < 0. || q.y > 1.) break;
       float z = vistaEn(q).z, df = z - s.z; if (df > .02 && df < .5 + paso * 1.6) { float A = pt, B = t; for (int e = 0; e < 5; e++) { float M = (A + B) * .5; vec3 v = p + r * M; vec4 y = P * vec4(v, 1.); q = y.xy / y.w * .5 + .5; if (vistaEn(q).z > v.z) B = M; else A = M; }
-        c = min(texture2D(tCol, q).rgb, vec3(12.)); si = smoothstep(0., .08, q.x) * smoothstep(1., .92, q.x) * smoothstep(1., .9, q.y); break; } pt = t; t += paso; paso *= 1.13; }
+        c = min(texture2D(tCol, q).rgb, vec3(14.)); si = smoothstep(0., .08, q.x) * smoothstep(1., .92, q.x) * smoothstep(1., .9, q.y); break; } pt = t; t += paso; paso *= mix(1.13, 1.09, kRtx); }
     vec3 ci = mix(cieloA, cieloB, clamp(rw.y * 1.6, 0., 1.)) * .75; c = mix(ci, c, si);
-    float fr = .05 + .95 * pow(1. - clamp(dot(-normalize(p), n), 0., 1.), 4.); float f = clamp(fr * 1.25 + .06, 0., .94) * a * smoothstep(140., 90., -p.z); gl_FragColor = vec4(c, f); }`,
+    float fr = .05 + .95 * pow(1. - clamp(dot(-normalize(p), n), 0., 1.), 4.); float f = clamp(fr * 1.28 + .06, 0., .95) * a * smoothstep(maxD, maxD * .64, -p.z); gl_FragColor = vec4(c, f); }`,
   refBlur: `${COMUN} uniform sampler2D tA; void main(){ vec4 s = vec4(0.); float w = 0., z = vistaEn(u).z; for (int i = -4; i <= 4; i++) for (int j = -1; j <= 1; j++) { vec2 q = u + vec2(float(j) * 1.2, float(i) * 1.5) * px * 2.; vec4 c = texture2D(tA, q); float k = exp(-abs(float(i)) * .28 - abs(float(j)) * .5) * step(.001, c.a); k *= exp(-abs(vistaEn(q).z - z) / (1. - z * .12)); s += c * k; w += k; }
     vec4 c0 = texture2D(tA, u); gl_FragColor = w > 0. && c0.a > .001 ? vec4(s.rgb / w, c0.a) : vec4(0.); }`,
   rayos: `${COMUN} uniform vec2 sol; void main(){ vec2 d = (sol - u) / 28. * .9; vec2 q = u + d * ign(gl_FragCoord.xy); float s = 0., k = 1.; for (int i = 0; i < 28; i++) { if (q.x > 0. && q.x < 1. && q.y > 0. && q.y < 1.) s += step(1., texture2D(tPro, q).r) * k * smoothstep(.75, .0, distance(q * vec2(px.y / px.x, 1.), sol * vec2(px.y / px.x, 1.))); k *= .955; q += d; } gl_FragColor = vec4(s / 15., 0., 0., 1.); }`,
   compone: `${COMUN} uniform sampler2D tAO, tRef, tRay; uniform vec3 solV, solC, brumaC; uniform float kAO, kRay, bruma, suelo, noche; uniform int nL, nF; uniform vec4 lP[${MAX_L}], lC[${MAX_L}], fP[${MAX_F}]; uniform vec3 fD[${MAX_F}];
-  void main(){ vec3 c = texture2D(tCol, u).rgb; float d = texture2D(tPro, u).r; bool ci = d >= 1.; vec3 p = vista(u, ci ? .9999 : d), w = (iV * vec4(p, 1.)).xyz, o = iV[3].xyz, v = w - o; float dist = ci ? 1400. : length(v); v = normalize(v); vec3 luz = vec3(0.), aire = vec3(0.);
+  void main(){ vec3 c = texture2D(tCol, u).rgb; float d = texture2D(tPro, u).r; bool ci = d >= 1.; vec3 p = vista(u, ci ? .9999 : d), w = (iV * vec4(p, 1.)).xyz, o = iV[3].xyz, v = w - o; float dist = ci ? 1400. : length(v); v = normalize(v); vec3 luz = vec3(0.), espec = vec3(0.), aire = vec3(0.);
     if (!ci) { vec3 n = mat3(iV) * texture2D(tNor, u).xyz; float a = agua(w, n, c); vec4 r = texture2D(tRef, u);
       vec3 alb = min(c * 2.2, vec3(.85)); c *= mix(1., texture2D(tAO, u).r, kAO * smoothstep(160., 60., dist));
       #if LUCES
-      if (dist < 110.) { for (int i = 0; i < ${MAX_L}; i++) { if (i >= nL) break; vec3 l = lP[i].xyz - w; float e = length(l); if (e > lP[i].w) continue; l /= e; float k = 1. - e / lP[i].w; float cono = mix(1., smoothstep(-.05, .6, l.y), lC[i].w); luz += lC[i].rgb * (max(dot(n, l), 0.) * .9 + .1) * k * k * cono / (1. + e * e * .035); }
-        for (int i = 0; i < ${MAX_F}; i++) { if (i >= nF) break; vec3 l = fP[i].xyz - w; float e = length(l); if (e > 26.) continue; l /= e; float k = 1. - e / 26.; luz += vec3(3.2, 2.9, 2.3) * fP[i].w * smoothstep(.86, .97, dot(-l, normalize(fD[i]))) * (max(dot(n, l), 0.) * .8 + .2) * k * k; }
-        c += alb * luz * .5; }
+      if (dist < mix(110., 165., kRtx)) { float spP = mix(22., 96., a), spK = mix(.08 * kRtx, .88, a);
+        for (int i = 0; i < ${MAX_L}; i++) { if (i >= nL) break; vec3 l = lP[i].xyz - w; float e = length(l); if (e > lP[i].w) continue; l /= e; float k = 1. - e / lP[i].w; float cono = mix(1., smoothstep(-.05, .6, l.y), lC[i].w); float att = k * k * cono / (1. + e * e * .035); luz += lC[i].rgb * (max(dot(n, l), 0.) * .9 + .1) * att; vec3 hV = normalize(l - v); espec += lC[i].rgb * pow(max(dot(n, hV), 0.), spP) * att * spK; }
+        for (int i = 0; i < ${MAX_F}; i++) { if (i >= nF) break; vec3 l = fP[i].xyz - w; float e = length(l); if (e > 34.) continue; l /= e; float k = 1. - e / 34.; float haz = smoothstep(.85, .97, dot(-l, normalize(fD[i]))) * k * k; luz += vec3(3.2, 2.9, 2.3) * fP[i].w * haz * (max(dot(n, l), 0.) * .8 + .2); vec3 hV = normalize(l - v); espec += vec3(3.6, 3.2, 2.6) * fP[i].w * haz * pow(max(dot(n, hV), 0.), spP) * spK; }
+        c += alb * luz * .5 + espec * .36; }
       #endif
       c *= 1. - .42 * a; c = mix(c, r.rgb, r.a); }
     #if LUCES
     // halo de cada luz en el aire húmedo: integral exacta de 1/d² a lo largo de la mirada
     for (int i = 0; i < ${MAX_L}; i++) { if (i >= nL) break; vec3 q = lP[i].xyz - o; float b = dot(q, v), h = sqrt(max(dot(q, q) - b * b, .02)); aire += lC[i].rgb * (atan((dist - b) / h) + atan(b / h)) / h * smoothstep(lP[i].w * .7, 0., h); }
-    c += aire * (.004 + .016 * bruma);
+    c += aire * (.004 + .018 * bruma) * mix(1., 1.22, kRtx);
     #endif
     float alt = max(v.y, -.35), hf = 1. - exp(-dist * .0035 * bruma * exp(-max(0., mix(o.y, w.y, .5) - suelo) * .06)); if (!ci) hf = .74 * (1. - exp(-hf / .74)); // el valle se vela, no se borra
     float s = pow(max(dot(v, solV), 0.), 10.);
-    c = mix(c, brumaC + solC * s * .5, ci ? hf * smoothstep(.3, 0., alt) * .7 : hf); c += solC * texture2D(tRay, u).r * kRay * (.25 + .75 * pow(max(dot(v, solV), 0.), 3.)); float sano = c.r + c.g + c.b; if (!(sano > -1e3 && sano < 1e5)) c = brumaC; gl_FragColor = vec4(max(c, 0.), 1.); }`, // un píxel no válido se quedaría para siempre en la exposición
+    c = mix(c, brumaC + solC * s * .55, ci ? hf * smoothstep(.3, 0., alt) * .7 : hf); c += solC * texture2D(tRay, u).r * kRay * (.25 + .75 * pow(max(dot(v, solV), 0.), 3.)); float sano = c.r + c.g + c.b; if (!(sano > -1e3 && sano < 1e5)) c = brumaC; gl_FragColor = vec4(max(c, 0.), 1.); }`, // un píxel no válido se quedaría para siempre en la exposición
   baja: `${COMUN} uniform sampler2D tA; uniform vec2 pa; uniform float umbral; void main(){ vec3 c = (texture2D(tA, u + pa * vec2(-1, -1)).rgb + texture2D(tA, u + pa * vec2(1, -1)).rgb + texture2D(tA, u + pa * vec2(-1, 1)).rgb + texture2D(tA, u + pa).rgb) * .25; c = min(c, vec3(20.)); if (umbral > 0.) { float l = lum(c); c *= max(l - umbral, 0.) / (l + 1e-4); } gl_FragColor = vec4(c, 1.); }`,
   sube: `${COMUN} uniform sampler2D tA; uniform vec2 pa; void main(){ vec3 c = texture2D(tA, u).rgb * 4.; c += (texture2D(tA, u + vec2(pa.x, 0)).rgb + texture2D(tA, u - vec2(pa.x, 0)).rgb + texture2D(tA, u + vec2(0, pa.y)).rgb + texture2D(tA, u - vec2(0, pa.y)).rgb) * 2.; c += texture2D(tA, u + pa).rgb + texture2D(tA, u - pa).rgb + texture2D(tA, u + pa * vec2(1, -1)).rgb + texture2D(tA, u + pa * vec2(-1, 1)).rgb; gl_FragColor = vec4(c / 16., 1.); }`,
   ojo: `${COMUN} uniform sampler2D tA, tB; uniform float k, clave; void main(){ float s = 0.; for (int i = 0; i < 6; i++) for (int j = 0; j < 6; j++) s += log(lum(texture2D(tA, (vec2(i, j) + .5) / 6.).rgb) + .004); if (!(s > -1e3 && s < 1e3)) s = 36. * log(clave); float e = clamp(pow(clave / exp(s / 36.), .4), .72, 1.45), a = texture2D(tB, vec2(.5)).r; gl_FragColor = vec4(a > .5 && a < 2. ? mix(a, e, k) : e, 0., 0., 1.); }`,
   final: `${COMUN} uniform sampler2D tA, tBri, tOjo; uniform mat4 ant; uniform vec3 yo; uniform float kMov, kBri, kExp, kCine, corte, mudo, kUl;
   void main(){ if (u.x < corte) { gl_FragColor = vec4(texture2D(tCol, u).rgb, 1.); } else {
-      vec3 c = texture2D(tA, u).rgb; vec3 bl = (texture2D(tA, u + vec2(px.x, 0)).rgb + texture2D(tA, u - vec2(px.x, 0)).rgb + texture2D(tA, u + vec2(0, px.y)).rgb + texture2D(tA, u - vec2(0, px.y)).rgb) * .25; c = max(c + clamp((c - bl) * .3, -.1, .1), 0.);
+      vec3 c = texture2D(tA, u).rgb; vec3 bl = (texture2D(tA, u + vec2(px.x, 0)).rgb + texture2D(tA, u - vec2(px.x, 0)).rgb + texture2D(tA, u + vec2(0, px.y)).rgb + texture2D(tA, u - vec2(0, px.y)).rgb) * .25; float sh = mix(.3, .52, kRtx); c = max(c + clamp((c - bl) * sh, -.13, .13), 0.);
       if (kMov > 0.) { vec3 w = (iV * vec4(vistaEn(u), 1.)).xyz; vec4 q = ant * vec4(w, 1.); vec2 ve = q.w > 0. ? (u - (q.xy / q.w * .5 + .5)) * kMov : vec2(0.); ve *= smoothstep(2.2, 4., distance(w, yo)); float l = length(ve); if (l > .035) ve *= .035 / l;
-        if (l > .0012) { float j = ign(gl_FragCoord.xy) - .5; vec3 s = c; for (int i = 1; i < 9; i++) s += texture2D(tA, u + ve * ((float(i) + j) / 8. - .5)).rgb; c = s / 9.; } }
-      c += texture2D(tBri, u).rgb * kBri; c *= mix(1., texture2D(tOjo, vec2(.5)).r, kExp); gl_FragColor = vec4(c, 1.); }
+        if (l > .0012) { float j = ign(gl_FragCoord.xy) - .5; vec3 s = c; for (int i = 1; i < 9; i++) s += texture2D(tA, u + ve * ((float(i) + j) / 8. - .5)).rgb; c = s / 9.; if (kRtx > .5 && l > .006) { vec2 ca = (u - .5) * min(.0035, l * .16); c.r = mix(c.r, texture2D(tA, u + ca).r, .45); c.b = mix(c.b, texture2D(tA, u - ca).b, .45); } } }
+      vec3 bri = texture2D(tBri, u).rgb; if (kRtx > .5) { vec3 ana = (texture2D(tBri, u + vec2(px.x * 5., 0)).rgb + texture2D(tBri, u - vec2(px.x * 5., 0)).rgb + texture2D(tBri, u + vec2(px.x * 12., 0)).rgb + texture2D(tBri, u - vec2(px.x * 12., 0)).rgb) * .25; bri += max(ana - vec3(.25), vec3(0.)) * vec3(.85, .92, 1.15) * .32; }
+      c += bri * kBri; c *= mix(1., texture2D(tOjo, vec2(.5)).r, kExp); gl_FragColor = vec4(c, 1.); }
     #include <tonemapping_fragment>
     #include <colorspace_fragment>
-    if (u.x >= corte) { vec3 c = gl_FragColor.rgb; float l = lum(c); vec3 g = mix(vec3(l), c, .95 + .13 * kUl); g = mix(g, g * g * (3. - 2. * g), .42 + .2 * kUl); g *= mix(vec3(.95, 1., 1.03), vec3(1.035, 1., .94), smoothstep(.15, .75, l)); vec2 e = u - .5; g *= 1. - dot(e, e) * .42; g += (h2(gl_FragCoord.xy + fract(tie) * 91.) - .5) * .014; gl_FragColor.rgb = mix(c, g, kCine); }
+    if (u.x >= corte) { vec3 c = gl_FragColor.rgb; float l = lum(c); vec3 g = mix(vec3(l), c, .95 + .13 * kUl + .04 * kRtx); g = mix(g, g * g * (3. - 2. * g), .42 + .2 * kUl + .06 * kRtx); g *= mix(vec3(.95, 1., 1.03), vec3(1.035, 1., .94), smoothstep(.15, .75, l)); vec2 e = u - .5; g *= 1. - dot(e, e) * .42; g += (h2(gl_FragCoord.xy + fract(tie) * 91.) - .5) * .014; gl_FragColor.rgb = mix(c, g, kCine); }
     if (corte > 0. && corte < 1. && abs(u.x - corte) < px.x * 1.5) gl_FragColor.rgb = vec3(1., .82, .25); }`,
 };
 
@@ -92,7 +96,7 @@ Object.assign(F, PASES(COMUN), { componeU: compone(F.compone) });
 export function creaImagen(g, op, luces) {
   const r = g.renderer, pinta = r.render.bind(r), geo = new T.PlaneGeometry(2, 2), cam0 = new T.Camera(), esc = new T.Scene(), malla = new T.Mesh(geo); malla.frustumCulled = false; esc.add(malla);
   r.info.autoReset = false;
-  const U = { tCol: { value: null }, tPro: { value: null }, tNor: { value: null }, iP: { value: new T.Matrix4() }, P: { value: new T.Matrix4() }, iV: { value: new T.Matrix4() }, px: { value: new T.Vector2() }, tie: { value: 0 }, mojado: { value: 0 }, lluvia: { value: 0 } };
+  const U = { tCol: { value: null }, tPro: { value: null }, tNor: { value: null }, iP: { value: new T.Matrix4() }, P: { value: new T.Matrix4() }, iV: { value: new T.Matrix4() }, px: { value: new T.Vector2() }, tie: { value: 0 }, mojado: { value: 0 }, lluvia: { value: 0 }, kRtx: { value: 0 } };
   const v = (value) => ({ value });
   const mat = (k, mas = {}, extra = {}) => new T.ShaderMaterial({ name: 'next-' + k, vertexShader: VS, fragmentShader: F[k], uniforms: { ...U, ...mas }, depthTest: false, depthWrite: false, ...extra });
   const M = {
@@ -118,7 +122,7 @@ export function creaImagen(g, op, luces) {
   const pasa = (m, destino) => { malla.material = m; r.setRenderTarget(destino); pinta(esc, cam0); };
 
   function prepara() {
-    r.getDrawingBufferSize(tam); const k = tam.x + 'x' + tam.y + '|' + op.msaa + (op.ligero ? 'L' : '') + (op.ultra ? 'U' : ''); if (k === clave) return; clave = k; limpia4();
+    r.getDrawingBufferSize(tam); const k = tam.x + 'x' + tam.y + '|' + op.msaa + (op.ligero ? 'L' : '') + (op.ultra ? 'U' : '') + (op.rtx ? 'R' : ''); if (k === clave) return; clave = k; limpia4();
     if (R) { R.pro.dispose(); for (const x of [R.esc, R.nor, R.ao, R.ao2, R.ref, R.ref2, R.ray, R.com, ...R.bri]) x.dispose(); }
     const w = tam.x, h = tam.y, L = op.ligero, x1 = (n) => L ? 1 : n, pro = new T.DepthTexture(w, h, T.UnsignedIntType);
     R = { pro, esc: rt(w, h, { depthBuffer: true, depthTexture: pro, samples: op.msaa }), nor: rt(w, h, { minFilter: T.NearestFilter, magFilter: T.NearestFilter }), ao: rt(x1(w / 2), x1(h / 2)), ao2: rt(x1(w / 2), x1(h / 2)), ref: rt(w / 2, h / 2), ref2: rt(w / 2, h / 2), ray: rt(x1(w / 4), x1(h / 4)), com: rt(x1(w), x1(h)), bri: [] };
@@ -144,10 +148,10 @@ export function creaImagen(g, op, luces) {
       try {
         r.setRenderTarget(R.esc); try { pinta(scene, cam); } finally { if (cielo) { g.sun.intensity = sI; cielo.intensity = hI; } }
         r.autoClear = false;
-        U.tCol.value = R.esc.texture; U.tPro.value = R.pro; U.tNor.value = R.nor.texture; U.P.value.copy(cam.projectionMatrix); U.iP.value.copy(cam.projectionMatrixInverse); U.iV.value.copy(cam.matrixWorld); U.tie.value = performance.now() / 1000 % 600; U.mojado.value = op.reflejos ? mojado : 0; U.lluvia.value = S.rain && !dentro ? 1 : 0;
-        if (!L || mojado > .01 || luces.n || luces.nf) pasa(M.normal, R.nor);
+        U.tCol.value = R.esc.texture; U.tPro.value = R.pro; U.tNor.value = R.nor.texture; U.P.value.copy(cam.projectionMatrix); U.iP.value.copy(cam.projectionMatrixInverse); U.iV.value.copy(cam.matrixWorld); U.tie.value = performance.now() / 1000 % 600; U.mojado.value = op.reflejos ? mojado : 0; U.lluvia.value = S.rain && !dentro ? 1 : 0; U.kRtx.value = op.rtx ? 1 : 0;
+        if (!L || mojado > .01 || op.rtx || luces.n || luces.nf) pasa(M.normal, R.nor);
         if (op.oclusion && !X4) { pasa(M.ao, R.ao); for (const [de, ha, x, y] of [[R.ao, R.ao2, 1, 0], [R.ao2, R.ao, 0, 1]]) { M.aoBlur.uniforms.tA.value = de.texture; M.aoBlur.uniforms.dir.value.set(x * 2 / tam.x, y * 2 / tam.y); pasa(M.aoBlur, ha); } }
-        const sk = scene.userData.sky.material.uniforms, conRef = op.reflejos && mojado > .02;
+        const sk = scene.userData.sky.material.uniforms, conRef = op.reflejos && !dentro && (mojado > .02 || op.rtx);
         if (conRef) { const m = M.reflejo.uniforms; m.cieloA.value.copy(sk.mid.value); m.cieloB.value.copy(sk.top.value); m.pasos.value = op.pasos; pasa(M.reflejo, R.ref); M.refBlur.uniforms.tA.value = R.ref.texture; pasa(M.refBlur, R.ref2); }
         const sol = a.copy(g.sun.position).sub(g.sun.target.position).normalize(); C.solV.value.copy(sol);
         const mira = sol.dot(cam.getWorldDirection(dirV)), sp = spV.copy(sol).multiplyScalar(1000).add(cam.position).project(cam); let kRay = 0;
@@ -159,7 +163,7 @@ export function creaImagen(g, op, luces) {
         if (X4) { // rebote y sol, juntarlo todo y sumar los fotogramas anteriores
           X4.rebote.uniforms.cua.value = X4.sol.uniforms.cua.value = cua; pasa(X4.rebote, H[2]); for (const [de, ha, x, y] of [[H[2], H[3], 1, 0], [H[3], H[2], 0, 1]]) { X4.reboteBlur.uniforms.tA.value = de.texture; X4.reboteBlur.uniforms.dir.value.set(x * 2 / tam.x, y * 2 / tam.y); pasa(X4.reboteBlur, ha); }
           const sm = g.sun.shadow, mapa = r.shadowMap.enabled && !dentro ? sm.map?.depthTexture : null, conSol = !dentro && !!mapa?.compareFunction;
-          if (conSol) { const s = X4.sol.uniforms, dia = (1 - noche) * (S.rain ? .25 : 1); s.tSom.value = mapa; s.conSom.value = 1; s.mSom.value.copy(sm.matrix); s.solVi.value.copy(sol).transformDirection(cam.matrixWorldInverse); s.aireK.value = op.bruma ? dia * (.55 + C.bruma.value * 1.2) : 0; pasa(X4.sol, H[4]); X4.solBlur.uniforms.tA.value = H[4].texture; pasa(X4.solBlur, H[5]); }
+          if (conSol) { const s = X4.sol.uniforms, dia = (1 - noche) * (S.rain ? .25 : 1); s.tSom.value = mapa; s.conSom.value = 1; s.mSom.value.copy(sm.matrix); s.solVi.value.copy(sol).transformDirection(cam.matrixWorldInverse); s.lejos.value = op.rtx ? 145 : 80; s.aireK.value = op.bruma ? dia * (.58 + C.bruma.value * 1.25) : 0; pasa(X4.sol, H[4]); X4.solBlur.uniforms.tA.value = H[4].texture; pasa(X4.solBlur, H[5]); }
           const m = X4.componeU; if (m.defines.LUCES !== def) { m.defines.LUCES = def; m.needsUpdate = true; } m.uniforms.tGI.value = H[2].texture; m.uniforms.tSol.value = conSol ? H[5].texture : neg; C.kRay.value *= .5; pasa(m, R.com);
           const j = X4.junta.uniforms; j.tA.value = R.com.texture; j.tH.value = H[0].texture; j.ant.value.copy(antVP); j.vale.value = hayH && hayAnt && cam.position.distanceTo(antPos) < 6 ? 1 : 0; j.cerca.value = window.__next?.vista?.modo === 'primera' ? 1.15 : 0; pasa(X4.junta, H[1]); [H[0], H[1]] = [H[1], H[0]]; hayH = true;
         }
@@ -170,7 +174,7 @@ export function creaImagen(g, op, luces) {
       if (op.brillo) for (let i = B.length - 1; i > 0; i--) { M.sube.uniforms.tA.value = B[i].texture; M.sube.uniforms.pa.value.set(1 / B[i].width, 1 / B[i].height); pasa(M.sube, B[i - 1]); }
       const f = M.final.uniforms; f.tA.value = final4.texture; f.tBri.value = op.brillo ? B[0].texture : neg; f.tOjo.value = ojos[0].texture; f.ant.value.copy(antVP); f.yo.value.set(g.player.x, C.suelo.value + 1, g.player.z); if (g.player.car) f.yo.value.y += .2;
       if (cam.position.distanceTo(antPos) > 6) hayAnt = false; antPos.copy(cam.position);
-      f.kMov.value = op.movimiento && hayAnt && dt > 0 ? Math.min(1, .011 / Math.max(dt, .004)) : 0; f.kUl.value = X4 ? 1 : 0; f.kBri.value = (.022 + .02 * noche) * (X4 ? 1.5 : 1); f.kExp.value = op.exposicion ? 1 : 0; f.kCine.value = op.cine ? 1 : 0; f.corte.value = op.corte;
+      f.kMov.value = op.movimiento && hayAnt && dt > 0 ? Math.min(1, .011 / Math.max(dt, .004)) : 0; f.kUl.value = X4 ? 1 : 0; f.kBri.value = (.022 + .02 * noche) * (X4 ? 1.55 : 1); f.kExp.value = op.exposicion ? 1 : 0; f.kCine.value = op.cine ? 1 : 0; f.corte.value = op.corte;
       pasa(L ? M.ligero : M.final, null); antVP.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse); hayAnt = true; r.autoClear = auto;
     },
   };

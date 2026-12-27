@@ -7,7 +7,8 @@ float nube(vec2 p){ float a = texture2D(tRu, p * .021).r, b = texture2D(tRu, p *
 void main(){ vec3 d = normalize(vp); float h = d.y; vec3 c = h > 0. ? mix(mid, top, smoothstep(0., .55, h)) : mix(mid, bot, smoothstep(0., -.15, h));
   if (kNx > .5) {
     float ms = max(dot(d, solD), 0.), dia = 1. - noche; vec3 gris = vec3(dot(mix(mid, top, .4), vec3(.33))); c = mix(c, gris * .85, smoothstep(.55, 1., cubre) * .8);
-    c += solC * (pow(ms, 6.) * .07 + pow(ms, 40.) * .12) * (1. - smoothstep(.6, 1., cubre)) * (.25 + .75 * dia);
+    c += solC * (pow(ms, 5.) * .1 + pow(ms, 40.) * .16) * (1. - smoothstep(.6, 1., cubre)) * (.25 + .75 * dia);
+    if (noche > .35 && h > .05) { vec2 sp = floor(d.xz / (h + .35) * 190.); float r0 = fract(sin(dot(sp, vec2(127.1, 311.7))) * 43758.5453); float st = smoothstep(.9935, .999, r0) * (.65 + .35 * sin(tie * 2.4 + r0 * 80.)); c += vec3(.85, .9, 1.) * st * smoothstep(.35, .85, noche) * (1. - smoothstep(.3, .8, cubre)) * smoothstep(.05, .25, h) * .9; }
     if (h > .015) {
       // bóveda curva: hacia el horizonte se apilan sin estirarse
       float bo = sqrt(h * h * 25. + 11.) - h * 5.; vec2 p = d.xz * bo * 17. + vec2(tie * .035, tie * .011), s = solD.xz / (abs(solD.y) + .25) * .9; p += (texture2D(tRu, p * .034).ba - .5) * 3.; float u = mix(.6, .3, cubre), n = nube(p), k = smoothstep(u, u + .16, n);
