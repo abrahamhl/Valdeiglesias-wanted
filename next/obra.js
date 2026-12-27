@@ -19,8 +19,11 @@ export const COSAS = {
   radiocasete: ['Radiocasete', 90, .8, .4, 'Música', 1, '', 'musica'], altavoz: ['Torre de altavoces', 700, 1, .8, 'Música', 2, '', 'musica'], dj: ['Cabina de DJ', 2600, 2.4, 1, 'Música', 5, '', 'musica'],
   plaza: ['Plaza de garaje', 900, 2.9, 5.4, 'Coches', 1, 'f', 'coche'], cochera: ['Cochera con techo', 3800, 3.6, 6, 'Coches', 4, 'f', 'coche'], herramientas: ['Banco de taller', 1500, 1.8, .7, 'Coches', 2, '', 'taller'],
   bancal: ['Bancal de cultivo', 240, 3, 2.4, 'Campo', 1, 'f', 'cultivo'], riego: ['Riego por goteo', 1200, 1.2, 1.2, 'Campo', 4, 'f'], barril: ['Barril de vino', 210, .9, .9, 'Campo', 2, ''],
+  trofeo: ['Copa de San Martín', 650, .8, .8, 'VIP', 1, '', 'brindar', 30], neon: ['Cartel neón Wanted', 1100, 2.2, .4, 'VIP', 1, '', 'tele', 60], recreativa: ['Máquina recreativa', 1400, .9, .9, 'VIP', 2, 'd', 'jugar', 90], barra: ['Barra de bar con neón', 2200, 2.6, 1.1, 'VIP', 2, '', 'brindar', 130], billar: ['Mesa de billar', 2800, 2.5, 1.5, 'VIP', 3, 'd', 'jugar', 180], bola: ['Foco de discoteca', 1800, 1.2, 1.2, 'VIP', 3, '', 'musica', 220], toro: ['Toro dorado del ruedo', 4500, 1.8, 1.2, 'VIP', 4, 'f', 'brindar', 320],
 };
-export const PESTANAS = ['Obra', 'Patio', 'Casa', 'Coches', 'Música', 'Campo'];
+export const PESTANAS = ['Obra', 'Patio', 'Casa', 'Coches', 'Música', 'Campo', 'VIP'];
+/** Próxima decoración VIP bloqueada por fichas, o null si ya están todas abiertas. */
+export const siguienteDeco = (fichas = 0) => Object.entries(COSAS).filter(([, c]) => (c[8] ?? 0) > fichas).sort((a, b) => a[1][8] - b[1][8])[0] ?? null;
 /** Cultivos: horas de juego hasta recoger, lo que cuesta sembrar y lo que se saca vendiendo (o lo que se guarda en la mochila). */
 export const CULTIVOS = { tomate: { n: 'Tomates', h: 10, cuesta: 15, da: 90 }, vina: { n: 'Garnacha', h: 30, cuesta: 60, da: 380 }, maria: { n: 'María', h: 20, cuesta: 40, da: 0, item: 'maria', un: 8 } };
 

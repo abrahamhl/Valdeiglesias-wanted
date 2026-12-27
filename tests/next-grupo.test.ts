@@ -76,4 +76,28 @@ describe('Juegos, voz, promotora y mapa', async () => {
     expect(al.puestoObra(50)).toBe(1); expect(al.puestoObra(500)).toBe(4); expect(al.vuelo(100)).toBe(0); expect(al.vuelo(900, 0)).toBeGreaterThan(al.vuelo(900, 1000));
     expect(re.quien('Papi: «¡Aquí!»')).toBe('Papi'); expect(re.quien('Has llegado a tu destino')).toBeNull(); expect(de.llano('  Estación  de Robledo!')).toBe('estacion de robledo');
   });
+  it('racha cooperativa, fichas de sala, skins y decoración VIP', async () => {
+    const { readFileSync } = await import('node:fs');
+    const lista = JSON.parse(readFileSync('next/gente/lista.json', 'utf8'));
+    const [pj, ob] = await Promise.all([m('personaje'), m('obra')]);
+    expect(gr.bonoRacha(0)).toBe(1);
+    expect(gr.bonoRacha(3)).toBeCloseTo(1.3, 6);
+    expect(gr.bonoRacha(20)).toBe(1.5);
+    expect(gr.fichasDe({ gano: false, conAmigos: false, enSala: false, racha: 0 })).toBe(15);
+    expect(gr.fichasDe({ gano: false, conAmigos: false, enSala: true, racha: 0 })).toBe(20);
+    expect(gr.fichasDe({ gano: true, conAmigos: true, enSala: true, racha: 5 })).toBeGreaterThan(gr.fichasDe({ gano: true, conAmigos: false, enSala: false, racha: 0 }));
+    expect(pj.GENTE.length).toBeLessThanOrEqual(36);
+    for (const q of pj.GENTE) expect(lista[q[0]], q[0]).toBeTruthy();
+    const nx0 = { coop: { pts: 0, skins: [] as string[] } };
+    expect(pj.desbloqueado(pj.GENTE[0], nx0)).toBe(true);
+    const sig = pj.siguienteSkin(nx0);
+    expect(sig).toBeTruthy();
+    expect(pj.desbloqueado(sig, nx0)).toBe(false);
+    expect(pj.desbloqueado(sig, { coop: { pts: sig[3].fichas, skins: [] } })).toBe(true);
+    expect(pj.desbloqueado(sig, { coop: { pts: 0, skins: [sig[0]] } })).toBe(true);
+    expect(ob.PESTANAS).toContain('VIP');
+    expect(ob.siguienteDeco(0)?.[0]).toBe('trofeo');
+    expect(ob.siguienteDeco(9999)).toBeNull();
+  });
 });
+
