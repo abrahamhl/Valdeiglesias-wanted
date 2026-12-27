@@ -28,6 +28,8 @@ Misiones, partida guardada y controles son los de siempre. **O** abre los ajuste
 | `sonido.js` | Ambiente según hora y sitio, campanadas, pasos, motor con seis marchas, coches que pasan y música suave al andar |
 | `ladera.js`, `skate.js`, `mandos.js`, `ajenos.js` | Traje de alas, bola gigante, monopatín y skatepark; sus botones, y cómo se ven en los amigos |
 | `app/` | Manifiesto y service worker para instalarlo, también en iPhone (`docs/iphone.md`) |
+| `subidas.js` | Cola de fotos y mallas hacia la gráfica: unas pocas por fotograma (`PRESUPUESTO`), para que girar una esquina no dé un tirón. En la portada se adelanta casi todo |
+| `tactil.js` | Mandos del móvil: sitio de cada botón a pie, en coche, en avión, en helicóptero y en ala delta (tablas del principio), pedales en los que se desliza el dedo, joystick como palanca de vuelo y correr al estirarlo |
 | `hud.js` | Iconos translúcidos en los botones y datos que solo salen cuando cambian |
 | `vista.js` | Desde dónde se mira: al hombro al apuntar, mira del rifle de precisión y primera persona en todo (tecla C o botón del ojo). También a qué da la bala (`rayo`) |
 | `../presenta/` | Página de presentación con descargas. Ver el final de este documento |

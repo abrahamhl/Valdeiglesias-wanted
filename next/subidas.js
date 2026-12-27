@@ -15,13 +15,13 @@ export function vacia(cola, tope, sube, reloj = () => performance.now()) {
   return n;
 }
 
-export function creaSubidas(g, op, pinta) {
-  const r = g.renderer, crudas = [], fotos = [], mallas = [], vistas = new WeakSet(), esperan = new WeakSet();
+export function creaSubidas(g, pinta) {
+  const r = g.renderer, tactil = document.body.classList.contains('touch'), crudas = [], fotos = [], mallas = [], vistas = new WeakSet(), esperan = new WeakSet();
   const de = Object.getOwnPropertyDescriptor(T.Texture.prototype, 'needsUpdate'), ya = (t) => de.set.call(t, true);
   // Solo se retrasan las fotos que llegan de la red (nadie las espera en el acto); los carteles pintados aquí suben como siempre
   const deRed = (t) => { const i = t.image; return !!i && (i instanceof HTMLImageElement || (globalThis.ImageBitmap && i instanceof ImageBitmap) || t.userData.enCola) && i.width * i.height >= 65536; };
   if (de?.set) Object.defineProperty(T.Texture.prototype, 'needsUpdate', { ...de, set(v) {
-    if (v !== true || this.version > 0 || this.isRenderTargetTexture || !deRed(this)) return de.set.call(this, v);
+    if (v !== true || this.version > 0 || this.isRenderTargetTexture || !deRed(this)) { de.set.call(this, v); return; }
     if (esperan.has(this)) return; esperan.add(this); crudas.push({ t: this, mb: pesa(this.image.width, this.image.height), nueva: true });
   } });
 
@@ -54,6 +54,6 @@ export function creaSubidas(g, op, pinta) {
       return new Promise((ok) => { const mira = () => { for (const t of L) if (t.version > 0) L.delete(t); if (!L.size || performance.now() > fin) ok(); else setTimeout(mira, 60); }; mira(); });
     },
     /** Una vez por fotograma. Las fotos van antes: se echan de menos más que una casa lejana. */
-    antes(jugando) { const tope = !jugando ? PRESUPUESTO.portada : op.recorta ? PRESUPUESTO.movil : PRESUPUESTO.juego; abre(); if (!vacia(fotos, tope, sube) && mallas.length) vacia(mallas, tope, sube); },
+    antes(jugando) { const tope = !jugando ? PRESUPUESTO.portada : tactil ? PRESUPUESTO.movil : PRESUPUESTO.juego; abre(); if (!vacia(fotos, tope, sube) && mallas.length) vacia(mallas, tope, sube); },
   };
 }

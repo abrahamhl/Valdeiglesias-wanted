@@ -15,18 +15,31 @@ export function dibuja(px, L, fondo) {
 }
 const PAL = ['#d8451f', '#1f6f7c', '#c8962a', '#6a2f73', '#2d6a43', '#a81f3f', '#2b4f8c', '#8a5a2a'], h0 = (s) => { let h = 7; for (const c of s) h = (h * 31 + c.charCodeAt(0)) | 0; return Math.abs(h); };
 
+// El dibujo se hace fuera del hilo del juego: 80.000 puntos por varias pasadas eran un tirón de 100 ms cada vez que hablaba alguien nuevo.
+let obrero = null, turno = 0; const espera = new Map();
+function dibujaFuera(px, L) {
+  if (obrero === null) try {
+    const u = URL.createObjectURL(new Blob([`const f=${dibuja};onmessage=(e)=>{const o=f(e.data.px,e.data.L);postMessage({n:e.data.n,o},[o.buffer]);}`], { type: 'text/javascript' })); obrero = new Worker(u);
+    obrero.onmessage = (e) => { espera.get(e.data.n)?.ok(e.data.o); espera.delete(e.data.n); }; obrero.onerror = () => { obrero = false; for (const q of espera.values()) q.ok(dibuja(q.px, q.L)); espera.clear(); };
+  } catch { obrero = false; }
+  if (!obrero) return Promise.resolve(dibuja(px, L)); return new Promise((ok) => { espera.set(++turno, { ok, px, L }); obrero.postMessage({ n: turno, px, L }); });
+}
+
 export function creaRetratos(g, op, { gente, extra }) {
-  const cache = new Map(), falta = new Map(), st = D.createElement('style'), A = D.createElement('img'), B = D.createElement('img'); let t = 0, ha = '', hb = ''; A.id = 'nxRd'; B.id = 'nxRh'; A.alt = B.alt = '';
+  const cache = new Map(), haciendo = new Set(), falta = new Map(), st = D.createElement('style'), A = D.createElement('img'), B = D.createElement('img'); let t = 0, ha = '', hb = ''; A.id = 'nxRd'; B.id = 'nxRh'; A.alt = B.alt = '';
   st.textContent = '#nxRd{position:absolute;bottom:100%;left:max(6px,calc(50vw - 480px));height:min(40vh,300px);aspect-ratio:1;margin-bottom:-52px;display:none;pointer-events:none;z-index:-1;-webkit-mask:linear-gradient(#000 78%,#0000);mask:linear-gradient(#000 78%,#0000)}#nxRd.on{display:block}#nxRh{position:fixed;z-index:8;width:78px;height:78px;object-fit:cover;border:3px solid #000;transform:skewX(-5deg);display:none;pointer-events:none}#nxRh.on{display:block}@media(max-width:560px){#nxRd{height:27vh}#nxRh{width:60px;height:60px}}body.cine #nxRh,body:has(.gta.on) #nxRh{display:none}'; D.head.append(st); D.getElementById('dlg').append(A); D.body.append(B);
   let esc = null, cam = null, rt = null; const LADO = op.directo ? 200 : 288;
-  /** Dibuja a un avatar. Devuelve la imagen o null si el modelo aún se está descargando (se puede volver a pedir). */
+  /** Dibuja a un avatar. Devuelve la imagen o null si aún no está (se puede volver a pedir): el modelo se descarga y el dibujo tarda unos fotogramas. */
   function pinta(av, color, limpio = false) {
-    const k = av + color + limpio; if (cache.has(k)) return cache.get(k); const M = gente.modelo(av); if (!M) return null; let lista = true; M.root.traverse((o) => { if (o.isSkinnedMesh && o.material.map && !(o.material.map.image?.width > 0)) lista = false; }); if (!lista) return null;
+    const k = av + color + limpio; if (cache.has(k)) return cache.get(k); if (haciendo.size) return null; const M = gente.modelo(av); if (!M) return null; let lista = true; M.root.traverse((o) => { if (o.isSkinnedMesh && o.material.map && !(o.material.map.image?.width > 0)) lista = false; }); if (!lista) return null;
     if (!esc) { esc = new T.Scene(); esc.add(new T.AmbientLight('#cfd8ff', .85)); const a = new T.DirectionalLight('#fff0d8', 3.4), b = new T.DirectionalLight('#7fa8ff', 1.5); a.position.set(2, 2.4, 3); b.position.set(-3, 1, -1.5); esc.add(a, b); cam = new T.PerspectiveCamera(24, 1, .05, 12); rt = new T.WebGLRenderTarget(LADO, LADO, { samples: 0 }); }
     const root = T.SkeletonUtils.clone(M.root), mx = new T.AnimationMixer(root); mx.clipAction(M.porNombre.Idle).play(); mx.update(.4); let ca = null, cu = null; const mats = []; root.traverse((o) => { if (o.isSkinnedMesh) { const m = o.material, n = new T.MeshLambertMaterial({ map: m.map, alphaTest: m.alphaTest, side: m.side }); mats.push(n); o.material = n; o.frustumCulled = false; } if (/^head$/i.test(o.name)) ca = o; if (/^neck/i.test(o.name) && !cu) cu = o; });
     if (ca) ca.scale.setScalar(1.24); root.rotation.y = -.42; esc.add(root); root.updateMatrixWorld(true); const v = new T.Vector3(); (ca ?? root).getWorldPosition(v); cam.position.set(v.x, v.y + .1, v.z + 1.62); cam.lookAt(v.x, v.y + .035, v.z); const r = g.renderer, tm = r.toneMapping, an = r.getRenderTarget(), cc = r.getClearColor(new T.Color()), ca2 = r.getClearAlpha(), sm = r.shadowMap.enabled, au = r.autoClear;
-    const px = new Uint8Array(LADO * LADO * 4); try { r.toneMapping = 0; r.autoClear = true; r.setClearColor(0, 0); r.setRenderTarget(rt); r.clear(); r.render(esc, cam); r.readRenderTargetPixels(rt, 0, 0, LADO, LADO, px); } finally { r.setRenderTarget(an); r.toneMapping = tm; r.setClearColor(cc, ca2); r.shadowMap.enabled = sm; r.autoClear = au; } esc.remove(root); root.traverse((o) => { if (o.isSkinnedMesh) o.skeleton.dispose(); }); for (const m of mats) m.dispose();
-    const c = D.createElement('canvas'), x = c.getContext('2d'); c.width = c.height = LADO; if (!limpio) { x.fillStyle = color; x.fillRect(0, 0, LADO, LADO); x.fillStyle = '#0003'; for (let i = -4; i < 12; i++) { x.save(); x.translate(i * LADO / 8, 0); x.transform(1, 0, -.35, 1, 0, 0); x.fillRect(0, 0, LADO / 18, LADO); x.restore(); } } const e = D.createElement('canvas'); e.width = e.height = LADO; e.getContext('2d').putImageData(new ImageData(dibuja(px, LADO), LADO, LADO), 0, 0); x.drawImage(e, 0, 0); const u = c.toDataURL('image/webp', .86); cache.set(k, u); return u;
+    const px = new Uint8Array(LADO * LADO * 4); let lee; try { r.toneMapping = 0; r.autoClear = true; r.setClearColor(0, 0); r.setRenderTarget(rt); r.clear(); r.render(esc, cam); lee = r.readRenderTargetPixelsAsync(rt, 0, 0, LADO, LADO, px); } finally { r.setRenderTarget(an); r.toneMapping = tm; r.setClearColor(cc, ca2); r.shadowMap.enabled = sm; r.autoClear = au; } esc.remove(root); root.traverse((o) => { if (o.isSkinnedMesh) o.skeleton.dispose(); }); for (const m of mats) m.dispose();
+    haciendo.add(k); lee.then(() => dibujaFuera(px, LADO)).then((o) => acaba(k, o, color, limpio)).catch((e) => { console.warn('Next: retrato', e.message); cache.set(k, ''); }).finally(() => haciendo.delete(k)); return null;
+  }
+  function acaba(k, o, color, limpio) {
+    const c = D.createElement('canvas'), x = c.getContext('2d'); c.width = c.height = LADO; if (!limpio) { x.fillStyle = color; x.fillRect(0, 0, LADO, LADO); x.fillStyle = '#0003'; for (let i = -4; i < 12; i++) { x.save(); x.translate(i * LADO / 8, 0); x.transform(1, 0, -.35, 1, 0, 0); x.fillRect(0, 0, LADO / 18, LADO); x.restore(); } } const e = D.createElement('canvas'); e.width = e.height = LADO; e.getContext('2d').putImageData(new ImageData(o, LADO, LADO), 0, 0); x.drawImage(e, 0, 0); cache.set(k, c.toDataURL('image/webp', .86));
   }
   /** De un nombre, su muñeco: el que esté en escena, el personaje del juego o, si no existe, uno siempre igual para ese nombre. */
   function avatar(n) {

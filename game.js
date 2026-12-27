@@ -2957,14 +2957,15 @@ $('joy').addEventListener('pointerdown', e => {
 });
 $('joy').addEventListener('pointermove', e => {
   if (e.pointerId !== joy.id) return;
-  let dx = e.clientX - joy.x0, dy = e.clientY - joy.y0; const inCar = player.car && S.drive !== 'joystick'; if (inCar) dy = 0; const d = Math.hypot(dx, dy), m = inCar ? 62 : 50;
+  let dx = e.clientX - joy.x0, dy = e.clientY - joy.y0; const inCar = player.car && !player.car.aire && S.drive !== 'joystick'; // volando, el joystick es la palanca: cuenta también arriba y abajo
+  if (inCar) dy = 0; const d = Math.hypot(dx, dy), m = inCar ? 62 : 50;
   if (d > m) { dx *= m / d; dy *= m / d; }
   joy.x = dx / m; joy.y = -dy / m; knob.firstChild.style.transform = `translate(${dx}px,${dy}px)`;
 });
 const joyEnd = e => { if (e.pointerId !== joy.id) return; joy.id = null; joy.x = joy.y = 0; knob.style.display = 'none'; knob.firstChild.style.transform = ''; };
 $('joy').addEventListener('pointerup', joyEnd); $('joy').addEventListener('pointercancel', joyEnd);
 const hold = (id, on, off) => { const b = $(id); b.addEventListener('pointerdown', e => { e.preventDefault(); e.stopPropagation(); b.classList.add('on'); on(); }); for (const ev of ['pointerup', 'pointercancel', 'pointerleave']) b.addEventListener(ev, () => { b.classList.remove('on'); off && off(); }); };
-let tHand = false, tRun = false;
+let tHand = false, tRun = false, tCorre = false; // tCorre: el joystick estirado (next/tactil.js)
 hold('bAct', () => actQ = true); hold('bHorn', () => hornQ = true); hold('bPunch', () => punchQ = true);
 hold('bHand', () => tHand = true, () => tHand = false); hold('bRun', () => tRun = true, () => tRun = false);
 // mirar: arrastrar (táctil) o ratón con puntero bloqueado
@@ -3004,7 +3005,7 @@ function readInput() {
   const k = c => keys[c] ? 1 : 0;
   inp.x = clamp(k('KeyD') + k('ArrowRight') - k('KeyA') - k('ArrowLeft') + touchX(), -1, 1);
   inp.y = clamp(k('KeyW') + k('ArrowUp') - k('KeyS') - k('ArrowDown') + touchY(), -1, 1);
-  inp.hand = (keys.Space && !!player.car) || tHand; inp.run = keys.ShiftLeft || keys.ShiftRight || tRun;
+  inp.hand = (keys.Space && !!player.car) || tHand; inp.run = keys.ShiftLeft || keys.ShiftRight || tRun || tCorre;
   if (uiOpen()) { inp.x = inp.y = 0; inp.hand = !!player.car; }
 }
 
@@ -6040,7 +6041,7 @@ function touchX() {
   return joy.x + dp.x;
 }
 function touchY() {
-  if (player.car && TOUCH && S.drive !== 'joystick') return ped.gas - ped.brk;
+  if (player.car && TOUCH && (S.drive !== 'joystick' || window.__next && player.car.aire)) return ped.gas - ped.brk;
   return joy.y + dp.y;
 }
 function setDrive(m) {
@@ -14753,8 +14754,8 @@ function aimUI49() {
   #aim49{display:none;font-size:12px;letter-spacing:.02em}#aim49.on{background:#c62828;color:#fff}`;
   document.head.appendChild(st);
   const el = document.createElement('div'); el.id = 'mira49'; el.innerHTML = '<i class="h" data-k="l"></i><i class="h" data-k="r"></i><i class="v" data-k="t"></i><i class="v" data-k="b"></i><i class="d"></i>'; document.body.appendChild(el); AIM49.el = el;
-  // en el móvil, un botón más del cuadro de botones (así nunca se monta encima de otro). En Next (window.__comarca solo existe allí) no: allí se apunta arrastrando el de disparar
-  const caja = $('btns'); if (TOUCH && caja && !window.__comarca) { const b = document.createElement('button'); b.id = 'aim49'; b.className = 'cb'; b.textContent = 'APUNTAR'; b.onpointerdown = e => { e.preventDefault(); e.stopPropagation(); AIM49.on = !AIM49.on; b.classList.toggle('on', AIM49.on); }; caja.appendChild(b); AIM49.btn = b; }
+  // en el móvil, un botón más del cuadro de botones (así nunca se monta encima de otro). En Next su sitio está en next/tactil.js; además, allí se apunta arrastrando el de disparar
+  const caja = $('btns'); if (TOUCH && caja) { const b = document.createElement('button'); b.id = 'aim49'; b.className = 'cb'; b.textContent = 'APUNTAR'; b.onpointerdown = e => { e.preventDefault(); e.stopPropagation(); AIM49.on = !AIM49.on; b.classList.toggle('on', AIM49.on); }; caja.appendChild(b); AIM49.btn = b; }
   addEventListener('mousedown', e => { if (e.button === 2 && document.pointerLockElement) { AIM49.on = true; e.preventDefault(); } });
   addEventListener('mouseup', e => { if (e.button === 2) AIM49.on = false; });
   addEventListener('contextmenu', e => { if (document.pointerLockElement) e.preventDefault(); });
@@ -14776,7 +14777,7 @@ function aimTarget49() {
 function updAim49(dt) {
   const W = WEAP[S.eq], gun = !!(W && W.gun || window.__next?.grupo?.mira) && !player.car && !uiOpen() && !isPaused() && !cine && S.over <= 0;
   if (!AIM49.el) return; AIM49.el.style.display = gun ? 'block' : 'none'; if (AIM49.btn) AIM49.btn.style.display = gun ? 'block' : 'none';
-  if (!gun) { AIM49.mk.visible = false; if (!TOUCH) AIM49.on = false; return; }
+  if (!gun) { AIM49.mk.visible = false; if (!TOUCH || window.__next) { AIM49.on = false; AIM49.btn?.classList.remove('on'); } return; }
   const mv = Math.min(1, Math.hypot(player.vx || 0, player.vz || 0) / 6);
   AIM49.spread = Math.max(0, AIM49.spread - dt * 3.5);
   const s = 5 + mv * 6 + AIM49.spread * 14 + (W?.cone || .25) * 12 - (AIM49.on ? 4 : 0);
@@ -15370,5 +15371,5 @@ if (TOUCH) canvas.addEventListener('webglcontextrestored', () => { if (running) 
 applyQuality();
 requestAnimationFrame(loop);
 boot();
-window.__game = { cGrid, nombreMision: (id) => (MISSIONS.find((m) => m.id === id) || { name: 'Misión' }).name, get rain() { return rain; }, fastTravel: (...a) => fastTravel(...a), newCop, roadblocks, markers, endEvent, gpsGoal, drawBigMap: () => drawBigMap(), radioAudio, doJump, roofAt, playerPunch: () => playerPunch(), get ruta() { return customRoute; }, set ruta(p) { customRoute = p && { x: p.x, z: p.z, t: 1e9, user: true }; routeTimer = 0; }, ROOM_NAMES, startMission2: m => startMission(m), addBld, addPlat, addChar, startDJ: (...a) => startDJ(...a), nightAdd: v => { clockT = (clockT + v * DAY_LEN) % DAY_LEN; }, fade: () => fade(), clearBrawlers: () => clearBrawlers(), pickM, SHIRTS, SKINS, PANTS, WEAP, W_ORDER, ITEMS, SHOPS, equip: w => equip2(w), updWeapHUD: () => updWeapHUD(), get handMesh() { return handMesh; }, spawnFoes: (...a) => spawnFoes(...a), foeLabel, newPelayero, djStep, bossStep, startSideM: m => startSide(m), endMission: (a, b) => endMission(a, b), nextStep: () => nextStep(), respawn: (...a) => respawn(...a), damageCar: (c, n) => damageCar(c, n), puff, smokeMat, fireMat, sparkMat, blood, groundAt, roadPointNear, enterExit: () => enterExit(), dropPickup, sfxShot: (k, x, z) => sfxShot(k, x, z), sacude: k => { camShake = Math.max(camShake, k); }, clearEvtFoes, startMusic: a => startMusic(a), stopMusic: () => stopMusic(), nodes, bGrid, get storyMk() { return storyMk; }, STORYN: () => STORY.length, MS: () => MS, get COM() { return COM; }, TSP, ARB, get AC() { return AC; }, get master() { return master; }, SND, get radioI() { return radioI; }, get hora() { return clockT / DAY_LEN * 24 % 24; }, beep, removeCar, collideCircle: (o, r, b, y) => collideCircle(o, r, b, y), carAlarm: c => carAlarm(c), findRoute: (a, b, c, d) => findRoute(a, b, c, d), routeTo, setWanted, personMesh, roomNPC, playCine, orbitShot, faceShot, twoShot, banner, hint, uiSnd, save, updMoney, textSprite, setOpts, closeDlg: () => closeDlg(), dlgText: (a, b) => dlgText(a, b), openDialog: o => openDlg(o), echar, knock, hitPerson, crime, inp, camera, nearSeg, uiOpen, addMision: m => MISSIONS.push(m), IY, shopWall, lampPie, addCirc, footMinMax, CARSN: () => HUECOS && HUECOS.length, PERF, renderer, sun, hemi, matCar, get rinfo() { return renderer.info; }, scene, HOUSES, hogaresDlg, get mg() { return mg; }, setWeather, setRadio, explodeCar, spawnRoadblock, get heli() { return heli; }, lanchas: () => lanchas(), frAdd, circs, get mapa() { return { img: mapImg, bounds, MS }; }, startEvent, evt, carMods, saveMods, applyMods, CARSHOP, montar, makeCar, placeCar: c => placeCar(c), addAlly, allies, JOBS, startShift, startJobStory, djHit, get mini() { return mini; }, roadHitEx, chr, STORY, startChapter, PROPS, dealerDlg, propDlg, spawnOwned, gangAdd, get cine() { return cine; }, nextShot, startSide: id => startSide(MISSIONS.find(m => m.id === id)), renderMisList2, gameProgress, MISSIONS, inNPC, setClock: v => clockT = v * DAY_LEN, openPhone, phoneApp, callJaki, CHECKS, toggleMap, enterRoom, exitRoom, openShop, useItem, addItem, DOORS, CHARS, fires, ball, ROOMS, openDlg, findInteract, fxS, info: () => ({ calls: renderer.info.render.calls, tris: renderer.info.render.triangles, geos: renderer.info.memory.geometries }), S, player, cars, peds, segs, blds, POI, brawlers, camS, hgt, startMission: id => startMission(MISSIONS.find(m => m.id === id)) };
+window.__game = { tactil: { ped, joy, set mano(v) { tHand = v; }, get corre() { return tCorre; }, set corre(v) { tCorre = v; } }, cGrid, nombreMision: (id) => (MISSIONS.find((m) => m.id === id) || { name: 'Misión' }).name, get rain() { return rain; }, fastTravel: (...a) => fastTravel(...a), newCop, roadblocks, markers, endEvent, gpsGoal, drawBigMap: () => drawBigMap(), radioAudio, doJump, roofAt, playerPunch: () => playerPunch(), get ruta() { return customRoute; }, set ruta(p) { customRoute = p && { x: p.x, z: p.z, t: 1e9, user: true }; routeTimer = 0; }, ROOM_NAMES, startMission2: m => startMission(m), addBld, addPlat, addChar, startDJ: (...a) => startDJ(...a), nightAdd: v => { clockT = (clockT + v * DAY_LEN) % DAY_LEN; }, fade: () => fade(), clearBrawlers: () => clearBrawlers(), pickM, SHIRTS, SKINS, PANTS, WEAP, W_ORDER, ITEMS, SHOPS, equip: w => equip2(w), updWeapHUD: () => updWeapHUD(), get handMesh() { return handMesh; }, spawnFoes: (...a) => spawnFoes(...a), foeLabel, newPelayero, djStep, bossStep, startSideM: m => startSide(m), endMission: (a, b) => endMission(a, b), nextStep: () => nextStep(), respawn: (...a) => respawn(...a), damageCar: (c, n) => damageCar(c, n), puff, smokeMat, fireMat, sparkMat, blood, groundAt, roadPointNear, enterExit: () => enterExit(), dropPickup, sfxShot: (k, x, z) => sfxShot(k, x, z), sacude: k => { camShake = Math.max(camShake, k); }, clearEvtFoes, startMusic: a => startMusic(a), stopMusic: () => stopMusic(), nodes, bGrid, get storyMk() { return storyMk; }, STORYN: () => STORY.length, MS: () => MS, get COM() { return COM; }, TSP, ARB, get AC() { return AC; }, get master() { return master; }, SND, get radioI() { return radioI; }, get hora() { return clockT / DAY_LEN * 24 % 24; }, beep, removeCar, collideCircle: (o, r, b, y) => collideCircle(o, r, b, y), carAlarm: c => carAlarm(c), findRoute: (a, b, c, d) => findRoute(a, b, c, d), routeTo, setWanted, personMesh, roomNPC, playCine, orbitShot, faceShot, twoShot, banner, hint, uiSnd, save, updMoney, textSprite, setOpts, closeDlg: () => closeDlg(), dlgText: (a, b) => dlgText(a, b), openDialog: o => openDlg(o), echar, knock, hitPerson, crime, inp, camera, nearSeg, uiOpen, addMision: m => MISSIONS.push(m), IY, shopWall, lampPie, addCirc, footMinMax, CARSN: () => HUECOS && HUECOS.length, PERF, renderer, sun, hemi, matCar, get rinfo() { return renderer.info; }, scene, HOUSES, hogaresDlg, get mg() { return mg; }, setWeather, setRadio, explodeCar, spawnRoadblock, get heli() { return heli; }, lanchas: () => lanchas(), frAdd, circs, get mapa() { return { img: mapImg, bounds, MS }; }, startEvent, evt, carMods, saveMods, applyMods, CARSHOP, montar, makeCar, placeCar: c => placeCar(c), addAlly, allies, JOBS, startShift, startJobStory, djHit, get mini() { return mini; }, roadHitEx, chr, STORY, startChapter, PROPS, dealerDlg, propDlg, spawnOwned, gangAdd, get cine() { return cine; }, nextShot, startSide: id => startSide(MISSIONS.find(m => m.id === id)), renderMisList2, gameProgress, MISSIONS, inNPC, setClock: v => clockT = v * DAY_LEN, openPhone, phoneApp, callJaki, CHECKS, toggleMap, enterRoom, exitRoom, openShop, useItem, addItem, DOORS, CHARS, fires, ball, ROOMS, openDlg, findInteract, fxS, info: () => ({ calls: renderer.info.render.calls, tris: renderer.info.render.triangles, geos: renderer.info.memory.geometries }), S, player, cars, peds, segs, blds, POI, brawlers, camS, hgt, startMission: id => startMission(MISSIONS.find(m => m.id === id)) };
 }
