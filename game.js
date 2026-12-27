@@ -565,13 +565,16 @@ function addMesh(gb, m, cast = true, recv = true) { if (gb.empty) return null; c
 
 // Muchas copias de una misma pieza (árboles, piedras, viñas) repartidas en parcelas: solo se dibujan las que entran en cámara o dan sombra.
 // items: [matriz, color o null]. Devuelve, para cada una, en qué malla y en qué puesto ha quedado.
-function instParcelas(geo, material, items, lado = 400) {
+// alcance: a partir de cuántos metros de la parcela deja de pintarse (lo lleva updParcelas51, cada poco). Sin alcance, siempre.
+const PARCELAS = [];
+function instParcelas(geo, material, items, lado = 400, alcance = 0) {
   const parcelas = new Map(), sitio = [];
   for (const it of items) { const e = it[0].elements, k = Math.floor(e[12] / lado) + ',' + Math.floor(e[14] / lado); let L = parcelas.get(k); if (!L) parcelas.set(k, L = []); sitio.push({ k, i: L.length }); L.push(it); }
   const mallas = new Map();
   for (const [k, L] of parcelas) {
     const im = new THREE.InstancedMesh(geo, material, L.length); L.forEach(([m, c], i) => { im.setMatrixAt(i, m); if (c) im.setColorAt(i, c); });
     im.castShadow = true; im.computeBoundingSphere(); scene.add(im); mallas.set(k, im);
+    if (alcance) { const [px, pz] = k.split(',').map(Number); PARCELAS.push({ im, x0: px * lado, z0: pz * lado, x1: (px + 1) * lado, z1: (pz + 1) * lado, alcance, ve: true }); }
   }
   return { mallas: [...mallas.values()], sitio: sitio.map(({ k, i }) => ({ im: mallas.get(k), i })) };
 }
@@ -971,7 +974,7 @@ function buildWorld(data) {
   });
   {
     const blanco = () => new THREE.MeshLambertMaterial({ color: 0xffffff });
-    const C = instParcelas(crownG, blanco(), crowns).sitio, P = instParcelas(pineG, blanco(), pines).sitio, T = instParcelas(trunkG, new THREE.MeshLambertMaterial({ color: 0x5a4330 }), trunks);
+    const C = instParcelas(crownG, blanco(), crowns, 400, 900).sitio, P = instParcelas(pineG, blanco(), pines, 400, 900).sitio, T = instParcelas(trunkG, new THREE.MeshLambertMaterial({ color: 0x5a4330 }), trunks);
     TSP.forEach((t, i) => { t.tronco = T.sitio[i]; t.copa = t.ci >= 0 ? C[t.ci] : P[t.pi]; });
     TRONCOS.push(...T.mallas);
   }
@@ -984,11 +987,11 @@ function buildWorld(data) {
     if (s > 1.8) { const s2 = s * .6; m.compose(V(x + s * .9, y + s2 * .3, z + rr(-1, 1)), Q.setFromEuler(E.set(rr(0, 3), rr(0, 3), 0)), V(s2, s2 * .8, s2)); rk.push([m.clone(), col('#aaa294')]); }
     if (s > 1.5 && Math.hypot(x, z) < 1700) addCirc(x, z, s * .9, y + s);
   }
-  for (const im of instParcelas(new THREE.DodecahedronGeometry(1, 0), new THREE.MeshLambertMaterial({ color: 0xffffff, map: stoneTex }), rk).mallas) im.receiveShadow = true;
+  for (const im of instParcelas(new THREE.DodecahedronGeometry(1, 0), new THREE.MeshLambertMaterial({ color: 0xffffff, map: stoneTex }), rk, 400, 420).mallas) im.receiveShadow = true;
   // viñas en hileras
   const vn = [];
   for (const [x, z] of vines) for (let k = 0; k < 10; k++) { const px = x + (k - 5) * 1.6, py = hgt(px, z); vn.push([m.compose(V(px, py + .5, z), Q.set(0, 0, 0, 1), V(1, .9, 1)).clone(), null]); }
-  for (const im of instParcelas(new THREE.SphereGeometry(.55, 6, 4), new THREE.MeshLambertMaterial({ color: 0x5f7b2e }), vn).mallas) im.castShadow = false;
+  for (const im of instParcelas(new THREE.SphereGeometry(.55, 6, 4), new THREE.MeshLambertMaterial({ color: 0x5f7b2e }), vn, 400, 330).mallas) im.castShadow = false;
   buildStreetDetails(); buildInteriors(); setupDoors(); buildChars();
   drawMapImage();
 }
@@ -1438,10 +1441,12 @@ function carCircles(c) {
 
 // ============ tráfico ============
 function startOnEdge(car, s, fromA, t) { car.seg = s; car.fromA = fromA; car.t = t; car.mode = 'road'; car.driver = true; car.next = null; car.speed = s.v * .7; }
+// [x, z, giro] en una lista que se reutiliza (se llama por cada coche en cada fotograma): léela en el momento, no la guardes
+const _EP = [0, 0, 0];
 function edgePos(car) {
   const s = car.seg, d = car.fromA ? 1 : -1, dx = s.dx * d, dz = s.dz * d;
   const sx = car.fromA ? s.ax : s.bx, sz = car.fromA ? s.az : s.bz, lane = Math.min(1.6, s.w / 4 + .15);
-  return [sx + dx * car.t - dz * lane, sz + dz * car.t + dx * lane, Math.atan2(dx, dz)];
+  _EP[0] = sx + dx * car.t - dz * lane; _EP[1] = sz + dz * car.t + dx * lane; _EP[2] = Math.atan2(dx, dz); return _EP;
 }
 function chooseNext(car) {
   const s = car.seg, endN = nodes[car.fromA ? s.nb : s.na];
@@ -1458,7 +1463,8 @@ function updRoadCar(car, dt) {
   if (!car.next) car.next = chooseNext(car);
   const f0 = Math.sin(car.yaw), f1 = Math.cos(car.yaw);
   let gap = 99;
-  for (const o of cars) if (o !== car) gap = ahead(car, o, f0, f1, gap);
+  { const X = POSC.x, Z = POSC.z, cx = car.x, cz = car.z; // con las posiciones copiadas al empezar el fotograma (ver POSC)
+    for (let i = 0; i < POSC.n; i++) { const dx = X[i] - cx, dz = Z[i] - cz; if (dx > 17 || dx < -17 || dz > 17 || dz < -17 || cars[i] === car) continue; const a = dx * f0 + dz * f1; if (a > 0 && a < gap && a < 16 && Math.abs(dx * f1 - dz * f0) < 2.2) gap = a; } }
   gap = ahead(car, player, f0, f1, gap);
   for (const p of peds) if (p.st !== 'down') gap = ahead(car, p, f0, f1, gap);
   let target = s.v * (car.speedMul || 1);
@@ -1472,7 +1478,7 @@ function updRoadCar(car, dt) {
   car.t += car.speed * dt;
   if (gap < 7 && car.speed < .5) { car.idle += dt; } else car.idle = 0;
   if (car.t >= s.len) { car.t -= s.len; car.seg = car.next.s; car.fromA = car.next.fromA; car.next = null; }
-  const [x, z, yaw] = edgePos(car);
+  const E = edgePos(car), x = E[0], z = E[1], yaw = E[2];
   { const jump = Math.hypot(x - car.x, z - car.z), step = car.speed * dt + .05;
     let nx = x, nz = z; if (jump > step + .4 && jump < 30) { const k = Math.min(1, (step + 6 * dt) / jump); nx = car.x + (x - car.x) * k; nz = car.z + (z - car.z) * k; }
     let vx = (nx - car.x) / Math.max(dt, 1e-3), vz = (nz - car.z) / Math.max(dt, 1e-3); const m = Math.hypot(vx, vz), cap = car.speed + .5; if (m > cap) { vx *= cap / m; vz *= cap / m; }
@@ -1758,9 +1764,9 @@ function updPed(p, dt) {
   }
   // solo se apartan si un coche viene de verdad hacia ellos
   let threat = false;
-  for (const c of cars) {
-    if (c.mode === 'parked') continue; const sp = Math.hypot(c.vx, c.vz); if (sp < 4) continue;
-    const dx = p.x - c.x, dz = p.z - c.z; if (Math.abs(dx) > 16 || Math.abs(dz) > 16) continue;
+  for (let i = 0, px = p.x, pz = p.z; i < POSC.n; i++) { // primero la distancia con las posiciones copiadas (POSC): no remueve la memoria
+    const dx = px - POSC.x[i], dz = pz - POSC.z[i]; if (Math.abs(dx) > 16 || Math.abs(dz) > 16) continue;
+    const c = cars[i]; if (!c || c.mode === 'parked') continue; const sp = Math.hypot(c.vx, c.vz); if (sp < 4) continue;
     const ux = c.vx / sp, uz = c.vz / sp, a = dx * ux + dz * uz; if (a < -1 || a > Math.max(6, sp * 1.2)) continue;
     if (Math.abs(dx * uz - dz * ux) < 2.3) { threat = true; break; }
   }
@@ -2752,7 +2758,7 @@ function updDayNight(dt) {
   const dusk = clamp(1 - Math.abs(el) / .25, 0, 1);
   SUNDIR.set(Math.sin(ang) * .8, clamp(el, .18, .62), .38).normalize(); // sol nunca muy alto: sombras largas todo el día
   // con color real: más sol y menos luz de relleno = sombras con cuerpo
-  sun.intensity = (1.36 * day + .38 * nightK) * LI; renderer.toneMappingExposure = .7 + .22 * nightK; sun.color.copy(tmpCol.set('#9fb4e8').lerp(col('#ffe4bd'), day).lerp(col('#ffb070'), dusk * .5)); hemi.intensity = (.5 + .12 * day) * LI * (.42 - .12 * day); // de noche, más luz de relleno (luna y farolas)
+  sun.intensity = (1.36 * day + .38 * nightK) * LI; renderer.toneMappingExposure = .7 + (window.__comarca ? .22 : .36) * nightK; // la noche más clara solo en el juego normal: la luz de Next la ajusta Next sun.color.copy(tmpCol.set('#9fb4e8').lerp(col('#ffe4bd'), day).lerp(col('#ffb070'), dusk * .5)); hemi.intensity = (.5 + .12 * day) * LI * (window.__comarca ? .42 - .12 * day : .5 - .2 * day); // de noche, más luz de relleno (luna y farolas)
   hemi.color.copy(tmpCol.set('#8fa6dd').lerp(col('#c6dcff'), day)); hemi.groundColor.copy(tmpCol.set('#4a4a5a').lerp(col('#6e5a3e'), day));
   const U = scene.userData.sky.material.uniforms;
   U.top.value.copy(C_NIGHT.top).lerp(C_DAY.top, day); U.mid.value.copy(C_NIGHT.mid).lerp(C_DAY.mid, day).lerp(C_DUSK, dusk * .55); U.bot.value.copy(C_NIGHT.bot).lerp(C_DAY.bot, day).lerp(C_DUSK, dusk * .35);
@@ -3263,6 +3269,10 @@ function populate() {
   for (const c of cars) c.mesh.visible = Math.hypot(c.x - player.x, c.z - player.z) < 420;
   const vd = S.hq ? 1100 : 700;
   for (const im of TRONCOS) im.visible = Math.hypot(im.boundingSphere.center.x - player.x, im.boundingSphere.center.z - player.z) < im.boundingSphere.radius + 350; // de lejos un tronco no llega a un píxel
+  { // árboles, piedras y viñas por parcelas: solo hasta su alcance (distancia al borde de la parcela), como las distancias de corte de los motores grandes
+    const k = (S.hq ? 1.5 : 1) * (TOUCH ? .85 : 1); // con niebla más lejana (calidad alta), más alcance
+    for (const P of PARCELAS) { const dx = Math.max(P.x0 - player.x, 0, player.x - P.x1), dz = Math.max(P.z0 - player.z, 0, player.z - P.z1), ve = Math.hypot(dx, dz) < P.alcance * k * (P.ve ? 1.05 : 1); if (ve !== P.ve) { P.ve = ve; P.im.visible = ve; } }
+  }
   for (const ch of chunkList) { const d = Math.hypot(ch.x - player.x, ch.z - player.z), v = d < vd; for (const m of ch.ms) m.visible = v; if (ch.kit) ch.kit.visible = d < (TOUCH ? 300 : 420); }
 }
 // Coches aparcados junto a la acera cerca del jugador, siempre en los mismos huecos. Solo con Next: el juego normal no cambia.
@@ -3358,6 +3368,15 @@ function respawn(where, txt, sub) {
   }, 2600);
 }
 
+// Posiciones de los coches copiadas en listas de números (una vez por cada repaso). Los coches tienen formas muy distintas
+// (cada bloque les añade lo suyo) y leer c.x de muchos a la vez crea un número nuevo en memoria cada vez: con 60 coches,
+// las comprobaciones «todos contra todos» soltaban unos 200 KB de basura por fotograma (tirones al recogerla en el móvil).
+const POSC = { x: new Float64Array(128), z: new Float64Array(128), n: 0 };
+function copiaPosCoches() {
+  const n = cars.length; if (POSC.x.length < n) { POSC.x = new Float64Array(n * 2); POSC.z = new Float64Array(n * 2); }
+  const X = POSC.x, Z = POSC.z; for (let i = 0; i < n; i++) { const c = cars[i]; X[i] = c.x; Z[i] = c.z; } POSC.n = n;
+}
+const HUDC = { hp: -1, kmh: -1, sinCoche: null, aT: 0 }; // lo último que se escribió en el HUD y cuándo se tocó el sonido
 function update(dt) {
   readInput();
   if (actQ) { actQ = false; if (S.over <= 0 && !uiOpen() && !player.ocupado) { const it = findInteract(); if (it) it.act(); else if (!S.inside && !S.onTower) enterExit(); } }
@@ -3387,7 +3406,7 @@ function update(dt) {
     if (S.clampP) clampToPlat(S.clampP);
     collideCircle(player, .4, 0, player.y + .6);
     if (!COM && !S.inside && hgt(player.x, player.z) < LAKE.y - 1.2) { player.x = px0; player.z = pz0; }
-    for (const c of cars) if (Math.abs(c.x - player.x) < 4 && Math.abs(c.z - player.z) < 4) for (const [cx, cz] of carCircles(c)) { const dx = player.x - cx, dz = player.z - cz, d = Math.hypot(dx, dz); if (d < 1.45 && d > 1e-4 && player.y < hgt(c.x, c.z) + 1.15) { player.x += dx / d * (1.45 - d); player.z += dz / d * (1.45 - d); } }
+    for (const c of cars) if (Math.abs(c.x - player.x) < 4 && Math.abs(c.z - player.z) < 4) for (const C of carCircles(c)) { const cx = C[0], cz = C[1]; const dx = player.x - cx, dz = player.z - cz, d = Math.hypot(dx, dz); if (d < 1.45 && d > 1e-4 && player.y < hgt(c.x, c.z) + 1.15) { player.x += dx / d * (1.45 - d); player.z += dz / d * (1.45 - d); } }
     const spd = Math.hypot(player.vx, player.vz);
     player.ph += spd * dt * 2.6;
     animWalk(player.g, player.ph, clamp(spd / 5, 0, 1) * .75, player.punchT);
@@ -3403,13 +3422,17 @@ function update(dt) {
   }
   player.hitCd -= dt;
 
+  copiaPosCoches();
   const flash = (performance.now() / 220 | 0) % 2;
   for (const c of cars) {
     if (c === pc) { placeCar(c); c.px = NaN; continue; }
     const dP = Math.hypot(c.x - player.x, c.z - player.z);
     if (c.police && S.wanted > 0 && dP < (S.wanted > 1 ? 260 : 110) && c.mode !== 'parked' && !(S.grace > 0 && dP > 35)) c.mode = 'chase';
     if (c.mode === 'chase' && S.wanted === 0) { if (!snapToRoad(c)) c.mode = 'free'; }
-    if (c.mode === 'road') updRoadCar(c, dt);
+    if (c.mode === 'road') { // tráfico lejano a menos ritmo, como el «LOD de simulación» de los mundos abiertos: a 150 m un paso de cada 2, a 300 m de cada 4
+      const cada = dP > 300 ? 4 : dP > 150 ? 2 : 1; c.lodDt = (c.lodDt || 0) + dt;
+      if (cada === 1 || ++c.lodN >= cada || !(c.lodN > 0)) { c.lodN = 0; updRoadCar(c, Math.min(c.lodDt, .2)); c.lodDt = 0; }
+    }
     else if (c.mode === 'chase') {
       const [tx, tz] = chaseTarget30(c, dP, dt); // bloque 30: por las calles si está lejos o no te ve
       const want = Math.atan2(tx - c.x, tz - c.z), diff = wrapA(want - c.yaw);
@@ -3426,10 +3449,14 @@ function update(dt) {
     if (c.police) { const on = c.mode === 'chase'; c.lA.material = on ? LB_ON[flash] : LB_OFF; c.lB.material = on ? LB_ON[1 - flash] : LB_OFF; if (c.real) { c.lA.visible = on && flash === 0; c.lB.visible = on && flash === 1; } } // con la patrulla nueva, la barra vieja solo destella al perseguir
     if (c.mesh.visible && (c.x !== c.px || c.z !== c.pz || c.yaw !== c.pyaw || c.mode !== c.pmode)) { c.px = c.x; c.pz = c.z; c.pyaw = c.yaw; c.pmode = c.mode; placeCar(c); } // los aparcados no se recolocan
   }
-  for (let i = 0; i < cars.length; i++) for (let j = i + 1; j < cars.length; j++) {
+  { copiaPosCoches(); const X = POSC.x, Z = POSC.z, n = POSC.n; // ver POSC
+  for (let i = 0; i < n; i++) for (let j = i + 1; j < n; j++) {
+    if (Math.abs(X[i] - X[j]) > 6 || Math.abs(Z[i] - Z[j]) > 6) continue;
     const a = cars[i], b = cars[j];
-    if (Math.abs(a.x - b.x) > 6 || Math.abs(a.z - b.z) > 6 || a.alto || b.alto) continue;
-    for (const [ax, az] of carCircles(a)) for (const [bx, bz] of carCircles(b)) {
+    if (!a || !b || a.alto || b.alto) continue; // (si alguien quita un coche a mitad, las listas pueden ir desfasadas)
+    const CA = carCircles(a), CB = carCircles(b);
+    for (let ia = 0; ia < 2; ia++) for (let ib = 0; ib < 2; ib++) {
+      const ax = CA[ia][0], az = CA[ia][1], bx = CB[ib][0], bz = CB[ib][1];
       const dx = bx - ax, dz = bz - az, d = Math.hypot(dx, dz); if (d >= 2.05 || d < 1e-4) continue;
       const nx = dx / d, nz = dz / d, pen = 2.05 - d, rv = (b.vx - a.vx) * nx + (b.vz - a.vz) * nz;
       if (rv < -2.5) {
@@ -3439,22 +3466,28 @@ function update(dt) {
       const ka = a.mode === 'road' ? 0 : b.mode === 'road' ? 1 : .5, kb = 1 - ka;
       a.x -= nx * pen * ka; a.z -= nz * pen * ka; b.x += nx * pen * kb; b.z += nz * pen * kb;
       if (rv < 0) { const jv = Math.min(9, -1.3 * rv / 2); if (a.mode !== 'road') { a.vx -= jv * nx; a.vz -= jv * nz; } if (b.mode !== 'road') { b.vx += jv * nx; b.vz += jv * nz; } }
+      X[i] = a.x; Z[i] = a.z; X[j] = b.x; Z[j] = b.z;
     }
   }
+  }
+  { copiaPosCoches(); const X = POSC.x, Z = POSC.z, n = POSC.n;
   for (const p of peds) {
-    const vis = Math.hypot(p.x - player.x, p.z - player.z) < 220; p.g.visible = vis;
-    updPed(p, dt);
+    const dPd = Math.hypot(p.x - player.x, p.z - player.z), vis = dPd < 220; p.g.visible = vis;
+    { const cada = dPd > 220 ? 4 : dPd > 120 ? 2 : 1; p.lodDt = (p.lodDt || 0) + dt; // los peatones lejanos (o que no se ven) piensan a menos ritmo
+      if (cada > 1 && p.st !== 'down' && ++p.lodN < cada && p.lodN > 0) continue; p.lodN = 0; updPed(p, Math.min(p.lodDt, .2)); p.lodDt = 0; }
     if (p.st === 'down') continue;
-    for (const c of cars) {
-      if (Math.abs(p.x - c.x) > 4 || Math.abs(p.z - c.z) > 4) continue;
-      const sp = Math.hypot(c.vx, c.vz); if (sp < 2 || c.alto) continue;
-      for (const [cx, cz] of carCircles(c)) { if (Math.hypot(p.x - cx, p.z - cz) < 1.5) { if (sp > 4.5) { knock(p, c, sp); if (c === pc) { crime(1); gangAdd(sp > 15 ? 6 : 3); } } else { const dx = p.x - cx, dz = p.z - cz, d = Math.hypot(dx, dz) || 1; p.ox += dx / d * .3; p.oz += dz / d * .3; } break; } }
+    const px = p.x, pz = p.z;
+    for (let ic = 0; ic < n; ic++) {
+      if (Math.abs(px - X[ic]) > 4 || Math.abs(pz - Z[ic]) > 4) continue;
+      const c = cars[ic]; if (!c) break; const sp = Math.hypot(c.vx, c.vz); if (sp < 2 || c.alto) continue;
+      for (const C of carCircles(c)) { const cx = C[0], cz = C[1]; if (Math.hypot(p.x - cx, p.z - cz) < 1.5) { if (sp > 4.5) { knock(p, c, sp); if (c === pc) { crime(1); gangAdd(sp > 15 ? 6 : 3); } } else { const dx = p.x - cx, dz = p.z - cz, d = Math.hypot(dx, dz) || 1; p.ox += dx / d * .3; p.oz += dz / d * .3; } break; } }
       if (p.st === 'down') break;
     }
   }
+  }
   if (!pc && player.hitCd <= 0 && S.over <= 0) for (const c of cars) {
     const sp = Math.hypot(c.vx, c.vz); if (sp < 6 || c.alto) continue;
-    for (const [cx, cz] of carCircles(c)) if (Math.hypot(player.x - cx, player.z - cz) < 1.6) { S.hp -= sp * 2.5; player.hitCd = 1; player.x += c.vx * .25; player.z += c.vz * .25; sfxHit(); camShake = .8; break; }
+    for (const C of carCircles(c)) if (Math.hypot(player.x - C[0], player.z - C[1]) < 1.6) { S.hp -= sp * 2.5; player.hitCd = 1; player.x += c.vx * .25; player.z += c.vz * .25; sfxHit(); camShake = .8; break; }
   }
   if (S.wanted > 0 && S.over <= 0) {
     let near = 1e9; for (const c of cars) if (c.police && c.mode === 'chase') near = Math.min(near, Math.hypot(c.x - player.x, c.z - player.z));
@@ -3470,8 +3503,8 @@ function update(dt) {
 
   updBrawlers(dt); updChars(dt); updPickups(dt); updBall(dt); updFire(dt); updDayNight(dt); updNightCrew(dt); updPhone(dt); updChecks(dt);
   if (S.inside) updInterior(dt);
-  for (const t2 of [...tracers]) { t2.t -= dt; if (t2.t <= 0) { scene.remove(t2.o); tracers.splice(tracers.indexOf(t2), 1); } }
-  updMission(dt); updBlock4(dt); updBlock5(dt); updBlock6(dt); updBlock7(dt); updBlock8(dt); updKnees(); updBlock9(dt); updBlock10(); updBlock11(dt); updBlock12(dt); updBlock13(dt); updBlock14(dt); updPerf(dt); updBlock16(dt); updBlock17(dt); updBlock21(dt); updBlock22(dt); updBlock23(dt); updBlock25(dt); updBlock26(dt); updBlock27(dt); updBlock29(dt); updBlock30(dt); updBlock31(dt); updBlock32(dt); updBlock33(dt); updBlock34(dt); updBlock35(dt); updBlock36(dt); updBlock37(dt); updBlock38(dt); updBlock39(dt); updBlock40(dt); updBlock41(dt); updBlock42(dt); updBlock43(dt); updBlock45(dt); updBlock47(dt); updBlock48(dt); updBlock49(dt); updBlock50(dt); updBlock52(dt);
+  for (let i = tracers.length - 1; i >= 0; i--) { const t2 = tracers[i]; t2.t -= dt; if (t2.t <= 0) { scene.remove(t2.o); tracers.splice(i, 1); } }
+  updMission(dt); updBlock4(dt); updBlock5(dt); updBlock6(dt); updBlock7(dt); updBlock8(dt); updKnees(); updBlock9(dt); updBlock10(); updBlock11(dt); updBlock12(dt); updBlock13(dt); updBlock14(dt); updPerf(dt); updBlock16(dt); updBlock17(dt); updBlock21(dt); updBlock22(dt); updBlock23(dt); updBlock25(dt); updBlock26(dt); updBlock27(dt); updBlock29(dt); updBlock30(dt); updBlock31(dt); updBlock32(dt); updBlock33(dt); updBlock34(dt); updBlock35(dt); updBlock36(dt); updBlock37(dt); updBlock38(dt); updBlock39(dt); updBlock40(dt); updBlock41(dt); updBlock42(dt); updBlock43(dt); updBlock45(dt); updBlock47(dt); updBlock48(dt); updBlock49(dt); updBlock50(dt); updBlock51(dt); updBlock52(dt);
   routeTimer -= dt;
   if (customRoute) { customRoute.t -= dt; if (customRoute.t <= 0 || Math.hypot(player.x - customRoute.x, player.z - customRoute.z) < (player.car ? 16 : 10)) { if (customRoute.user) hint('Has llegado a tu destino', 2); customRoute = null; } }
   const t = gpsGoal();
@@ -3488,9 +3521,13 @@ function update(dt) {
   if (bannerT > 0) { bannerT -= dt; if (bannerT <= 0) hud.banner.style.opacity = 0; }
   if (hintT > 0) { hintT -= dt; if (hintT <= 0) hud.hint.style.opacity = 0; }
   setHTML($('mis'), misHTML);
-  $('hp').firstChild.style.width = clamp(pc ? pc.hp : S.hp, 0, 100) + '%';
-  const sd = $('speed'); sd.style.display = pc ? 'block' : 'none'; if (pc) setHTML(sd, Math.round(Math.abs(pc.fw) * 3.6) + '<small>km/h</small>');
-  if (AC) {
+  { // el HUD solo se toca si cambia lo que enseña: escribir estilos en cada fotograma obliga al navegador a recolocar la página
+    const hpW = Math.round(clamp(pc ? pc.hp : S.hp, 0, 100) * 2) / 2; if (hpW !== HUDC.hp) { HUDC.hp = hpW; $('hp').firstChild.style.width = hpW + '%'; }
+    const sd = $('speed'), kmh = pc ? Math.round(Math.abs(pc.fw) * 3.6) : -1;
+    if (!pc !== HUDC.sinCoche) { HUDC.sinCoche = !pc; sd.style.display = pc ? 'block' : 'none'; }
+    if (pc && kmh !== HUDC.kmh) { HUDC.kmh = kmh; setHTML(sd, kmh + '<small>km/h</small>'); }
+  }
+  if (AC && (HUDC.aT -= dt) <= 0) { HUDC.aT = .05; // el sonido del motor y la sirena se reajustan 20 veces por segundo, no en cada fotograma: cada ajuste es un evento más en el audio
     engG.gain.setTargetAtTime(pc && S.snd ? .05 + Math.min(.05, Math.abs(pc.fw) / 600) : 0, AC.currentTime, .1);
     eng.frequency.setTargetAtTime(45 + Math.abs(pc ? pc.fw : 0) * 4.5 + (inp.y > 0 ? 15 : 0), AC.currentTime, .1);
     let near = 1e9; for (const c of cars) if (c.police && c.mode === 'chase') near = Math.min(near, Math.hypot(c.x - player.x, c.z - player.z));
@@ -14594,8 +14631,8 @@ function buildBlock48() {
 function updBlock48(dt) { updCasino48(dt); updHunger48(dt); updPool48(dt); updPadel48(dt); updStuck48(dt); }
 // =====================================================================
 //  BLOQUE 49 · Disparar mejor: mirilla en el centro que se abre al moverte y al disparar y se pone roja cuando tienes a alguien
-//  a tiro, marca sobre el objetivo, apuntar con el botón derecho (o el botón 🎯 en el móvil: más cerca y más preciso) y la
-//  puntería prefiere a quien te está atacando antes que a la gente que pasa.
+//  a tiro, marca sobre el objetivo, apuntar con el botón derecho (o el botón APUNTAR en el móvil: más cerca y más preciso) y la
+//  puntería prefiere a quien te está atacando antes que a la gente que pasa. 
 // =====================================================================
 const AIM49 = { on: false, spread: 0, t: 0, tgt: null, el: null, mk: null, btn: null };
 function hostile49(o) { return o.st === 'fight' || o.mission || o.gate || (o.cop && S.wanted > 0); }
@@ -14603,10 +14640,11 @@ function aimUI49() {
   const st = document.createElement('style');
   st.textContent = `#mira49{position:fixed;left:50%;top:50%;width:0;height:0;z-index:5;pointer-events:none;display:none}#mira49 i{position:absolute;background:#fff;box-shadow:0 0 2px #000,0 0 4px #0008;border-radius:1px;transition:background .1s}
   #mira49 .h{width:9px;height:2px;top:-1px}#mira49 .v{width:2px;height:9px;left:-1px}#mira49 .d{width:3px;height:3px;left:-1.5px;top:-1.5px;border-radius:50%}#mira49.on i{background:#ff3b3b}#mira49.apunta i{background:#ffe066}#mira49.on.apunta i{background:#ff3b3b}
-  #aim49{position:fixed;right:118px;bottom:150px;width:58px;height:58px;border-radius:50%;border:2px solid #fff8;background:#0007;color:#fff;font-size:26px;z-index:6;display:none}#aim49.on{background:#c62828cc}`;
+  #aim49{display:none;font-size:12px;letter-spacing:.02em}#aim49.on{background:#c62828;color:#fff}`;
   document.head.appendChild(st);
   const el = document.createElement('div'); el.id = 'mira49'; el.innerHTML = '<i class="h" data-k="l"></i><i class="h" data-k="r"></i><i class="v" data-k="t"></i><i class="v" data-k="b"></i><i class="d"></i>'; document.body.appendChild(el); AIM49.el = el;
-  if (TOUCH) { const b = document.createElement('button'); b.id = 'aim49'; b.textContent = '🎯'; b.onpointerdown = e => { e.preventDefault(); AIM49.on = !AIM49.on; b.classList.toggle('on', AIM49.on); }; document.body.appendChild(b); AIM49.btn = b; }
+  // en el móvil, un botón más del cuadro de botones (así nunca se monta encima de otro). En Next (window.__comarca solo existe allí) no: allí se apunta arrastrando el de disparar
+  const caja = $('btns'); if (TOUCH && caja && !window.__comarca) { const b = document.createElement('button'); b.id = 'aim49'; b.className = 'cb'; b.textContent = 'APUNTAR'; b.onpointerdown = e => { e.preventDefault(); e.stopPropagation(); AIM49.on = !AIM49.on; b.classList.toggle('on', AIM49.on); }; caja.appendChild(b); AIM49.btn = b; }
   addEventListener('mousedown', e => { if (e.button === 2 && document.pointerLockElement) { AIM49.on = true; e.preventDefault(); } });
   addEventListener('mouseup', e => { if (e.button === 2) AIM49.on = false; });
   addEventListener('contextmenu', e => { if (document.pointerLockElement) e.preventDefault(); });
@@ -14744,6 +14782,48 @@ function buildBlock50() {
 function updBlock50(dt) {
   if (player.car && JOLT50.st === 'off') joltLoad50(); // se prepara al subir a un coche, antes del primer choque
   updNav50(dt); updJolt50(dt);
+}
+// =====================================================================
+//  BLOQUE 51 · Optimización (juego normal): lo que no se distingue no se pinta. Cada malla pequeña cuesta una orden de dibujo
+//  aunque en pantalla ocupe cuatro píxeles; aquí se apartan por tamaño aparente (radio entre distancia) y vuelven al acercarse,
+//  como las «distancias de corte por tamaño» de los motores grandes. Es la misma idea que next/poda.js, que en Next ya lo hace:
+//  allí este bloque no hace nada. Se usa la capa de dibujo (layers), no `visible`, que es del juego. Lo lejano tampoco da sombra.
+// =====================================================================
+const PODA51 = { lista: [], hijos: -1, t: 0, i: 0, fuera: 0, v: new THREE.Vector3() };
+function podaVale51(o) { return o.isMesh && !o.isInstancedMesh && !o.isSkinnedMesh && o.layers.mask === 1 && o.frustumCulled && o.geometry && o.geometry.attributes.position && !o.userData.p51; }
+function podaRepasa51() {
+  const coches = new Set(cars.map(c => c.mesh)), viva = [];
+  for (const e of PODA51.lista) { let o = e.o; while (o.parent) o = o.parent; if (o === scene) viva.push(e); else { e.o.layers.mask = 1; e.o.userData.p51 = false; } }
+  PODA51.lista = viva;
+  const mira = o => {
+    const u = o.userData; if (u.sk || u.arms || u.walk || coches.has(o) || o === player.g) return; // personas y coches se mueven: nunca
+    if (podaVale51(o)) { const G = o.geometry; if (!G.boundingSphere) G.computeBoundingSphere(); if (G.boundingSphere.radius < 40) { u.p51 = true; PODA51.lista.push({ o, ve: true, da: o.castShadow }); } }
+    for (const c of o.children) mira(c);
+  };
+  for (const o of scene.children) mira(o); PODA51.hijos = scene.children.length;
+}
+function updPoda51(dt) {
+  if (window.__comarca || S.inside) return; // en Next lo hace next/poda.js; dentro de un local todo está cerca
+  if ((PODA51.t -= dt) <= 0) { PODA51.t = 6; if (scene.children.length !== PODA51.hijos) podaRepasa51(); }
+  const L = PODA51.lista; if (!L.length) return;
+  const p = camera.position, corte = S.hq ? 220 : TOUCH ? 85 : 135, n = Math.ceil(L.length / 10), V = PODA51.v; // una décima parte en cada fotograma
+  for (let k = 0; k < n; k++) {
+    if (++PODA51.i >= L.length) PODA51.i = 0; const e = L[PODA51.i], o = e.o, s = o.geometry.boundingSphere; if (!s) continue;
+    V.copy(s.center).applyMatrix4(o.matrixWorld); const m = o.matrixWorld.elements, r = s.radius * Math.sqrt(Math.max(m[0] * m[0] + m[1] * m[1] + m[2] * m[2], m[4] * m[4] + m[5] * m[5] + m[6] * m[6], m[8] * m[8] + m[9] * m[9] + m[10] * m[10]));
+    const d = V.distanceTo(p), ve = d < r * corte * (e.ve ? 1.06 : 1) + 4; // con margen al volver, para que no parpadee en el límite
+    if (ve !== e.ve) { e.ve = ve; o.layers.mask = ve ? 1 : 0; PODA51.fuera += ve ? -1 : 1; }
+    if (e.da) o.castShadow = d < r * 32 + 8;
+  }
+}
+// al entrar en un local o al apagarlo, todo vuelve a pintarse
+function podaTodas51() { for (const e of PODA51.lista) { e.ve = true; e.o.layers.mask = 1; e.o.castShadow = e.da; } PODA51.fuera = 0; }
+function buildBlock51() {
+  if (window.__game) Object.assign(window.__game, { PODA51, podaTodas51 });
+}
+let podaDentro51 = false;
+function updBlock51(dt) {
+  const dentro = !!S.inside; if (dentro !== podaDentro51) { podaDentro51 = dentro; if (dentro) podaTodas51(); }
+  updPoda51(dt);
 }
 // =====================================================================
 //  BLOQUE 52 · Casino completo en BET SMV: la ruleta admite todas las apuestas de mesa (plenos, semiplenos, calles, cuadros,
@@ -14950,7 +15030,7 @@ async function boot() {
     { const r2 = spawnPoint(60, 160); if (r2) { startOnEdge(furti, r2.s, true, Math.min(r2.t, r2.s.len - .1)); const [x, z, y] = edgePos(furti); furti.x = x; furti.z = z; furti.yaw = y; } }
     const prc = { x: (POI.ayto.x + POI.iglesia.x) / 2, z: (POI.ayto.z + POI.iglesia.z) / 2 };
     for (const [p, gc] of [[prc, false], [POI.corredera, true], [{ x: POI.castillo.x, z: POI.castillo.z + 26 }, true]]) { const q = roadPointNear(p), b = newCop(q.x, q.z, gc); b.patrol = true; b.st = 'patrol'; }
-    spawnPelayosGang(); buildProps(); buildStoryMarker(); buildBlock7(); buildBlock8(); buildBlock9(); buildBlock10(); buildBlock13(); buildBlock11(); buildBlock16(); buildBlock17(); buildBlock18(); buildBlock21(); buildBlock22(); buildBlock23(); buildBlock25(); buildBlock26(); buildBlock27(); buildBlock28(); buildBlock29(); buildBlock31(); buildBlock32(); buildBlock33(); buildBlock34(); buildBlock35(); buildBlock36(); buildBlock37(); buildBlock38(); buildBlock39(); buildBlock40(); buildBlock41(); buildBlock42(); buildBlock43(); buildBlock44(); buildBlock45(); buildBlock46(); buildBlock47(); buildBlock48(); buildBlock49(); buildBlock50(); buildBlock52(); wireTouch12(); wireMap14(); hookPerf(); buildNight(); buildNightCrew(); buildChecks(); updDayNight(0); updWeapHUD(); updHandMesh(); if (S.quests.wisimis === 1) spawnWisimis();
+    spawnPelayosGang(); buildProps(); buildStoryMarker(); buildBlock7(); buildBlock8(); buildBlock9(); buildBlock10(); buildBlock13(); buildBlock11(); buildBlock16(); buildBlock17(); buildBlock18(); buildBlock21(); buildBlock22(); buildBlock23(); buildBlock25(); buildBlock26(); buildBlock27(); buildBlock28(); buildBlock29(); buildBlock31(); buildBlock32(); buildBlock33(); buildBlock34(); buildBlock35(); buildBlock36(); buildBlock37(); buildBlock38(); buildBlock39(); buildBlock40(); buildBlock41(); buildBlock42(); buildBlock43(); buildBlock44(); buildBlock45(); buildBlock46(); buildBlock47(); buildBlock48(); buildBlock49(); buildBlock50(); buildBlock51(); buildBlock52(); wireTouch12(); wireMap14(); hookPerf(); buildNight(); buildNightCrew(); buildChecks(); updDayNight(0); updWeapHUD(); updHandMesh(); if (S.quests.wisimis === 1) spawnWisimis();
     fixDoors(); // con las casas del Catastro, ninguna puerta puede quedar dentro de una pared
     for (let i = 0; i < 6; i++) populate();
     updMoney(); setWanted(0); applyQuality();
