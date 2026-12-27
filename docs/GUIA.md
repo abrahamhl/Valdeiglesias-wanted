@@ -120,7 +120,12 @@ Web: https://valdeiglesias.saiid.es (Vercel) y https://ismaelhaddioui-pixel.gith
     ruleta con plenos, semiplenos, calles, cuadros y seisenas además de docenas, columnas y sencillas (claves `g{pago}:{números}`, `grupo52`),
     historial y «doblar»; blackjack con crupier (`BJ52`, paga 3 a 2) y tragaperras (`SL52`, devuelve de media un 84 %).
     En todos los interiores la cámara no se sale de las paredes ni corta el techo (amplía `updCamera`). El 51 lo usa el PR #54 (optimización).
-  - No hay bloque 24. Si añades uno nuevo, el siguiente es el **53**: crea `buildBlock53()` (llámalo en `boot()`) y `updBlock53(dt)` (llámalo en `update(dt)`).
+    53 negocios propios: cuatro locales que se alquilan (`LOC53`: alquiler al día, fianza de tres días, gente que pasa), cuatro tipos de tienda
+    (`TIPOS53`: productos con coste, precio de mercado y clientes por hora), tres distribuidores (`DIST53`: precio, horas que tarda, pedido mínimo)
+    y el precio de venta = coste + comisión. Ventas en `updNeg53` (precio frente al mercado, hora, calle, fama, mejoras, quién atiende);
+    alquiler, sueldo y desahucio en `negDia53`. Ventana de gestión `#neg53` (en `isPaused`). Se guarda en `neg53` dentro de la partida.
+    Salas `neg_l_*` con los índices de interior 53 a 56. Los bloques 51 y 52 están en los PR #54 y #55.
+  - No hay bloque 24. Si añades uno nuevo, el siguiente es el **54**: crea `buildBlock54()` (llámalo en `boot()`) y `updBlock54(dt)` (llámalo en `update(dt)`).
 - Lo nuevo va mejor en un bloque o función nueva, en vez de reescribir lo que ya hay.
 - Piezas útiles:
   - `mk(id, lat, lon, ...)` / `placeDoor(...)`: poner una puerta o local en el mapa.
