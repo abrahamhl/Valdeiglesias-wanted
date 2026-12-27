@@ -48,7 +48,7 @@ async function abre() {
     const c = await nav.newContext(o), p = await c.newPage(), err = []; p.setDefaultTimeout(90000); p.on('pageerror', (e) => err.push(e.message));
     // nada de tocar la base de datos de los jugadores desde una prueba
     await c.route(/googleapis\.com|firebasedatabase\.app/, (q) => q.abort());
-    const entra = async () => { await p.waitForFunction(() => window.__next && !document.getElementById('go').disabled); await p.click('#go'); await p.waitForTimeout(6000); return p.evaluate(() => window.__next.roto); };
+    const entra = async () => { await p.waitForFunction(() => window.__next && !document.getElementById('go').disabled); await p.click('#go'); await p.waitForFunction(() => document.getElementById('start').style.display === 'none', null, { timeout: 60000 }); await p.waitForTimeout(6000); return p.evaluate(() => window.__next.roto); };
     try { await p.goto(url + '?calidad=bajo'); let roto = await entra(); if (red) { await p.evaluate(() => navigator.serviceWorker.ready.then(() => 1)); await p.reload(); roto ||= await entra(); caida = true; await p.reload(); roto ||= await entra(); } apunta('Se juega · ' + que, roto || err.length ? 'FALLA' : 'BIEN', [roto && 'Next se ha apagado', ...err].filter(Boolean).slice(0, 3).join('; ')); } catch (e) { apunta('Se juega · ' + que, 'FALLA', e.message.split('\n')[0]); }
     caida = false; await c.close();
   }

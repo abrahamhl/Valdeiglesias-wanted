@@ -60,7 +60,7 @@ export function creaCalle(g, op) {
     const y = v.position.y, h = g.hgt(x, z); if (!d.nxA || y < h - .05 || y > h + d.nxA) return; alza.set(v, y); v.position.y = h + d.nxA; v.updateMatrixWorld?.(true);
   }
   return {
-    viste: cambia,
+    viste: cambia, prepara() { if (g.blds && !coches) empieza(); },
     get n() { return { coches: coches?.count, gente: gente?.count, cubos: cubos?.count, total: lista?.length }; },
     antes(dt, cam, noche) {
       if (!g.blds) return; if (!coches) empieza(); const p = cam.position;

@@ -19,7 +19,7 @@ export function creaTijera(g, op) {
   let ux = 1e9, uz = 0, ta = 0, uv = '';
   const detalle = [], lejos = [], quitados = []; let hecho = false;
   function corta(o, lado, fino) {
-    const G = o.geometry, p = G.attributes.position; if (p.isInterleavedBufferAttribute || G.groups.length > 1 || G.drawRange.count !== Infinity) return;
+    const G = o.geometry, p = G.attributes.position; if (!p.array || (G.index && !G.index.array)) return; /* en el móvil, lo ya dibujado no conserva los vértices */ if (p.isInterleavedBufferAttribute || G.groups.length > 1 || G.drawRange.count !== Infinity) return;
     const { indice, cuadros } = reparte(p.array, G.index?.array, lado), ix = new T.BufferAttribute(indice, 1), v = new T.Vector3();
     for (const { inicio, n } of cuadros) {
       const c = new T.BufferGeometry(), b = new T.Box3(); for (const k in G.attributes) c.setAttribute(k, G.attributes[k]); c.setIndex(ix); c.setDrawRange(inicio, n);

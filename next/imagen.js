@@ -134,7 +134,21 @@ export function creaImagen(g, op, luces) {
   return {
     pinta, M,
     // compila lo que se va a ver con el mismo destino con el que se pintará: así no se compila dos veces ni da tirones al empezar
-    calienta(obj, cam) { if (op.directo) return r.compileAsync(obj, cam, g.scene); prepara(); const de = r.getRenderTarget(); r.setRenderTarget(R.esc); const p = r.compileAsync(obj, cam, g.scene); r.setRenderTarget(de); return p; },
+    // Con toda la escena se hace dos veces: como en la calle (los locales, a oscuras) y, para lo de dentro, con las luces de los
+    // locales encendidas. Otro número de luces, o las sombras apagadas, es otro programa: lo compilado no valdría para nada.
+    calienta(obj, cam) {
+      const de = r.getRenderTarget(); if (!op.directo) { prepara(); r.setRenderTarget(R.esc); } const L = [], c = new T.Vector3(), P = []; g.scene.traverse((o) => { if (o.isPointLight && o.getWorldPosition(c).x > 3200) L.push([o, o.visible, o.parent === g.scene]); });
+      if (obj !== g.scene) { try { for (const v of [false, true]) { for (const q of L) q[0].visible = v && q[2]; P.push(r.compileAsync(obj, cam, g.scene)); } } finally { for (const [o, v] of L) o.visible = v; r.setRenderTarget(de); } return Promise.all(P); }
+      const enSala = (q) => { if (q.isLight) return false; c.copy(q.position); if (q.geometry && Math.abs(c.x) < 1 && Math.abs(c.z) < 1) { q.geometry.boundingSphere || q.geometry.computeBoundingSphere(); c.copy(q.geometry.boundingSphere.center); } return c.x > 3200 && c.z > 3200 && (c.z < 3400 || c.y > g.IY - 5); };
+      try {
+        for (const q of L) q[0].visible = false; P.push(r.compileAsync(obj, cam, obj));
+        for (const q of L) q[0].visible = q[2]; for (const o of obj.children) if (o === g.player.g || o.userData.sk || enSala(o)) P.push(r.compileAsync(o, cam, obj));
+        if (!op.directo) { // las pasadas de la imagen, con y sin farolas
+          const X = op.ultra ? ultra() : {}; for (const m of [...Object.values(M), ...Object.values(X)]) { malla.material = m; r.setRenderTarget(m === M.final || m === M.ligero ? null : R.com); for (const l of m === M.compone || m === X.componeU ? [0, 1] : [null]) { if (l !== null) { m.defines.LUCES = l; m.needsUpdate = true; } r.compile(esc, cam0); } }
+        }
+      } finally { for (const [o, v] of L) o.visible = v; r.setRenderTarget(de); }
+      return Promise.all(P);
+    },
     get mojado() { return mojado; },
     dibuja(scene, cam, dt) {
       // equipo justo: directo a la pantalla, sin pasadas intermedias

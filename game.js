@@ -6178,7 +6178,7 @@ function buildTechoGary(R, y) {
   const cad = new THREE.Mesh(new THREE.CylinderGeometry(.008, .008, .34, 4), lat); cad.position.y = -.21; lam.add(cad);
   const por = new THREE.Mesh(new THREE.CylinderGeometry(.025, .03, .06, 8), lat); por.position.y = -.41; lam.add(por);
   TG.bomb = new THREE.Mesh(new THREE.SphereGeometry(.055, 10, 8), new THREE.MeshBasicMaterial({ color: 0xfff3cf })); TG.bomb.position.y = -.48; lam.add(TG.bomb);
-  TG.luz = new THREE.PointLight(0xffd6a0, 1.1 * LI, 7.5, 1.2); TG.luz.position.y = -.5; lam.add(TG.luz); // luz cálida de la bombilla (siempre en la escena: encenderla no recompila nada)
+  TG.luz = new THREE.PointLight(0xffd6a0, 1.1 * LI, 7.5, 1.2); TG.luz.position.set(R.ox, y + 2.89, R.oz); scene.add(TG.luz); // luz cálida de la bombilla. Va suelta en la escena para que cuente en todos los locales por igual: otro número de luces recompila todo
   lam.position.set(R.ox, y + 3.39, R.oz); scene.add(lam); TG.lam = lam;
   // placas que cuelgan (fase 2) y placas caídas en el suelo (fase 3): pocas piezas, todas con el mismo material
   const pm = new THREE.MeshLambertMaterial({ color: 0xe8e1d5 }), pg = new THREE.BoxGeometry(.5, .025, .5);
@@ -6203,7 +6203,7 @@ function techoPon(v, forzar) {
     TG.k = k; const a = TG.mesh.geometry.attributes.position, B = TG.base;
     for (let i = 0; i < a.count; i++) a.array[i * 3 + 1] = B[i * 3 + 1] - techoBaja(B[i * 3], B[i * 3 + 2], k);
     a.needsUpdate = true; TG.mesh.geometry.computeVertexNormals(); TG.mesh.geometry.computeBoundingSphere();
-    TG.lam.position.y = TG.y + 3.39 - techoBaja(0, 0, k);
+    TG.lam.position.y = TG.y + 3.39 - techoBaja(0, 0, k); if (TG.luz) TG.luz.position.y = TG.lam.position.y - .5;
     for (const p of TG.colg) { const [fx, fz, rx, rz] = p.userData.f; p.position.set(TG.R.ox + fx, TG.y + 3.3 - techoBaja(fx, fz, k) - .12, TG.R.oz + fz); p.rotation.set(rx, 0, rz); }
   }
   for (const p of TG.colg) p.visible = st >= 2; for (const p of TG.suelo) p.visible = st >= 3;
@@ -7088,9 +7088,8 @@ function hookExplosions() {
     for (const b of brawlers) { const d = Math.hypot(b.x - c.x, b.z - c.z); if (d < 7 && b.st !== 'down' && (b.room || null) === null) hitPerson(b, c.x, c.z, 120); }
   };
 }
-const debris = []; let boomLight = null;
+const debris = [], boomLight = new THREE.PointLight(0xffa040, 0, 40, 0); scene.add(boomLight); // siempre en la escena, apagada: si se crea con la primera explosión, se preparan otra vez todos los materiales y el juego se para
 function flashBoom(x, y, z) {
-  if (!boomLight) { boomLight = new THREE.PointLight(0xffa040, 0, 40, 0); scene.add(boomLight); }
   boomLight.position.set(x, y, z); boomLight.intensity = 4 * LI; boomLight.userData.t = .5;
   const sc = new THREE.Mesh(poolGeo, new THREE.MeshBasicMaterial({ color: 0x111111, transparent: true, opacity: .7, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -4 })); sc.position.set(x, hgt(x, z) + .03, z); sc.scale.setScalar(3.5); scene.add(sc); pools.push(sc);
 }
@@ -7100,7 +7099,7 @@ function updCombat(dt) {
   for (const m of pools) if (m.userData.max && m.userData.t < 1) { m.userData.t += dt * .6; m.scale.setScalar(.1 + m.userData.max * Math.min(1, m.userData.t)); }
   for (let i = debris.length - 1; i >= 0; i--) { const d = debris[i]; d.t -= dt; d.vy -= 20 * dt; d.m.position.x += d.vx * dt; d.m.position.y += d.vy * dt; d.m.position.z += d.vz * dt; d.m.rotation.x += dt * 6; d.m.rotation.z += dt * 4;
     const gy = hgt(d.m.position.x, d.m.position.z) + .05; if (d.m.position.y < gy) { d.m.position.y = gy; d.vy *= -.3; d.vx *= .5; d.vz *= .5; } if (d.t <= 0) { scene.remove(d.m); debris.splice(i, 1); } }
-  if (boomLight && boomLight.userData.t > 0) { boomLight.userData.t -= dt; boomLight.intensity = Math.max(0, boomLight.userData.t * 8) * LI; }
+  if (boomLight.userData.t > 0) { boomLight.userData.t -= dt; boomLight.intensity = Math.max(0, boomLight.userData.t * 8) * LI; }
   burnT -= dt; const doSmoke = burnT <= 0; if (doSmoke) burnT = .25;
   for (const c of [...cars]) {
     if (c.burnt) continue;

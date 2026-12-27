@@ -7,7 +7,7 @@ export const esLosa = (x, z) => x > X0 && x < X1 && z > Z0 && z < Z1 && !(x < 18
 
 export function creaComarca(g, op, u) {
   const C = g.COM; if (!C) return { on: false, antes() {}, hondo: () => false, nivel: 0 };
-  const losas = new Map(), P = new Map(), Q = new Map(), AG = C.agua; let mat = null, s = 0, tierra = null, espera = 0, agua = null, listo = false;
+  const losas = new Map(), P = new Map(), Q = new Map(), AG = C.agua; let mat = null, s = 0, tierra = null, espera = 0, ux = 1e9, uz = 0, agua = null, listo = false;
 
   // ---- pisos: muelles, puentes y tablas por los que se anda (rectángulos con su altura, y con cuesta si hace falta) ----
   const kP = (x, z) => Math.floor(x / 40) * 4096 + Math.floor(z / 40);
@@ -126,7 +126,7 @@ export function creaComarca(g, op, u) {
       if (listo) return true; const o = g.scene.children.find((q) => q.geometry?.parameters?.width === LADO && q.geometry.type === 'PlaneGeometry' && q.geometry.attributes.color); if (!o) return false; mat = o.material; s = LADO / o.geometry.parameters.widthSegments; tierra = new T.Group(); tierra.name = 'comarca'; g.scene.add(tierra);
       haceAgua(); presa(); muelle(6720, -880, 'muro', 'Embarcadero de El Muro'); muelle(4470, -2160, 'nautico', 'Club náutico de San Ramón'); muelle(1546, -4880, 'nueva', 'Playa de la Virgen de la Nueva'); muelle(6050, -2950, 'norte', 'Cala del Yelmo'); muelle(7180, -2500, 'cofio', 'Boca del Cofio'); mapa(); listo = true; return true;
     },
-    monte, antes(dt) { if (!this.prepara()) return; monte.antes(dt); agua.userData.u.tAg.value += dt; const p = g.cine ? g.camera.position : g.player.car ?? g.player; if (!g.S.inside && (espera -= dt) <= 0) { let q = 0, d; do d = suelo(p); while (d < 350 && ++q < 9); espera = d < 1e9 ? 0 : .3; } },
+    monte, antes(dt) { if (!this.prepara()) return; monte.antes(dt); agua.userData.u.tAg.value += dt; const p = g.cine ? g.camera.position : g.player.car ?? g.player; if (!g.S.inside && (espera -= dt) <= 0) { const salto = Math.hypot(p.x - ux, p.z - uz) > 250, t0 = performance.now(); ux = p.x; uz = p.z; let q = 0, d; do d = suelo(p); while (d < 350 && ++q < 9 && (salto || (d < 0 && performance.now() - t0 < 5))); /* de golpe solo al aparecer en otro sitio; volando, una por fotograma */ espera = d < 1e9 ? 0 : .3; } },
   };
   return api;
 }
