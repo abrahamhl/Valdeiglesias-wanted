@@ -2758,7 +2758,7 @@ function updDayNight(dt) {
   const dusk = clamp(1 - Math.abs(el) / .25, 0, 1);
   SUNDIR.set(Math.sin(ang) * .8, clamp(el, .18, .62), .38).normalize(); // sol nunca muy alto: sombras largas todo el día
   // con color real: más sol y menos luz de relleno = sombras con cuerpo
-  sun.intensity = (1.36 * day + .38 * nightK) * LI; renderer.toneMappingExposure = .7 + .36 * nightK; sun.color.copy(tmpCol.set('#9fb4e8').lerp(col('#ffe4bd'), day).lerp(col('#ffb070'), dusk * .5)); hemi.intensity = (.5 + .12 * day) * LI * (.5 - .2 * day); // de noche, más luz de relleno (luna y farolas)
+  sun.intensity = (1.36 * day + .38 * nightK) * LI; renderer.toneMappingExposure = .7 + (window.__comarca ? .22 : .36) * nightK; // la noche más clara solo en el juego normal: la luz de Next la ajusta Next sun.color.copy(tmpCol.set('#9fb4e8').lerp(col('#ffe4bd'), day).lerp(col('#ffb070'), dusk * .5)); hemi.intensity = (.5 + .12 * day) * LI * (window.__comarca ? .42 - .12 * day : .5 - .2 * day); // de noche, más luz de relleno (luna y farolas)
   hemi.color.copy(tmpCol.set('#8fa6dd').lerp(col('#c6dcff'), day)); hemi.groundColor.copy(tmpCol.set('#4a4a5a').lerp(col('#6e5a3e'), day));
   const U = scene.userData.sky.material.uniforms;
   U.top.value.copy(C_NIGHT.top).lerp(C_DAY.top, day); U.mid.value.copy(C_NIGHT.mid).lerp(C_DAY.mid, day).lerp(C_DUSK, dusk * .55); U.bot.value.copy(C_NIGHT.bot).lerp(C_DAY.bot, day).lerp(C_DUSK, dusk * .35);
@@ -14573,7 +14573,7 @@ function updBlock48(dt) { updCasino48(dt); updHunger48(dt); updPool48(dt); updPa
 // =====================================================================
 //  BLOQUE 49 · Disparar mejor: mirilla en el centro que se abre al moverte y al disparar y se pone roja cuando tienes a alguien
 //  a tiro, marca sobre el objetivo, apuntar con el botón derecho (o el botón APUNTAR en el móvil: más cerca y más preciso) y la
-//  puntería prefiere a quien te está atacando antes que a la gente que pasa. En Next se usa su propia mirilla (#nxMira): una sola cruz.
+//  puntería prefiere a quien te está atacando antes que a la gente que pasa. 
 // =====================================================================
 const AIM49 = { on: false, spread: 0, t: 0, tgt: null, el: null, mk: null, btn: null };
 function hostile49(o) { return o.st === 'fight' || o.mission || o.gate || (o.cop && S.wanted > 0); }
@@ -14581,8 +14581,7 @@ function aimUI49() {
   const st = document.createElement('style');
   st.textContent = `#mira49{position:fixed;left:50%;top:50%;width:0;height:0;z-index:5;pointer-events:none;display:none}#mira49 i{position:absolute;background:#fff;box-shadow:0 0 2px #000,0 0 4px #0008;border-radius:1px;transition:background .1s}
   #mira49 .h{width:9px;height:2px;top:-1px}#mira49 .v{width:2px;height:9px;left:-1px}#mira49 .d{width:3px;height:3px;left:-1.5px;top:-1.5px;border-radius:50%}#mira49.on i{background:#ff3b3b}#mira49.apunta i{background:#ffe066}#mira49.on.apunta i{background:#ff3b3b}
-  #aim49{display:none;font-size:12px;letter-spacing:.02em}#aim49.on{background:#c62828;color:#fff}
-  #nxMira.b49:before,#nxMira.b49:after{background:linear-gradient(90deg,#ff3b3bf0 0 7px,#0000 7px 19px,#ff3b3bf0 19px)}#nxMira:not(.z){transform:scale(var(--a49,1));transition:transform .08s}`;
+  #aim49{display:none;font-size:12px;letter-spacing:.02em}#aim49.on{background:#c62828;color:#fff}`;
   document.head.appendChild(st);
   const el = document.createElement('div'); el.id = 'mira49'; el.innerHTML = '<i class="h" data-k="l"></i><i class="h" data-k="r"></i><i class="v" data-k="t"></i><i class="v" data-k="b"></i><i class="d"></i>'; document.body.appendChild(el); AIM49.el = el;
   // en el móvil, un botón más del cuadro de botones (así nunca se monta encima de otro). En Next (window.__comarca solo existe allí) no: allí se apunta arrastrando el de disparar
@@ -14759,27 +14758,13 @@ function updPoda51(dt) {
 }
 // al entrar en un local o al apagarlo, todo vuelve a pintarse
 function podaTodas51() { for (const e of PODA51.lista) { e.ve = true; e.o.layers.mask = 1; e.o.castShadow = e.da; } PODA51.fuera = 0; }
-// Una sola cruz al apuntar: si Next enseña la suya (#nxMira) a la vez que la del bloque 49, se queda la de Next, pero en el
-// sitio donde apunta el arma (el que calcula el bloque 49), roja si hay alguien a tiro y más abierta al moverte o disparar.
-const MIRA51 = { junta: false, l: null, t: null, a: 0 };
-function updMira51() {
-  const nx = document.getElementById('nxMira'), el = AIM49.el; if (!nx || !el) return;
-  const dos = nx.classList.contains('on') && el.style.display !== 'none';
-  if (!dos) { if (MIRA51.junta) { MIRA51.junta = false; MIRA51.l = MIRA51.t = null; el.style.visibility = ''; nx.style.left = nx.style.top = ''; nx.classList.remove('b49'); nx.style.removeProperty('--a49'); } return; }
-  if (!MIRA51.junta) { MIRA51.junta = true; el.style.visibility = 'hidden'; }
-  const z = nx.classList.contains('z'), l = z ? '' : el.style.left, t = z ? '' : el.style.top; // con la mira telescópica, al centro
-  if (l !== MIRA51.l || t !== MIRA51.t) { MIRA51.l = l; MIRA51.t = t; nx.style.left = l; nx.style.top = t; }
-  nx.classList.toggle('b49', !!AIM49.tgt);
-  const mv = Math.min(1, Math.hypot(player.vx || 0, player.vz || 0) / 6), a = Math.round((.85 + mv * .35 + AIM49.spread * .5 - (AIM49.on ? .15 : 0)) * 20) / 20;
-  if (a !== MIRA51.a) { MIRA51.a = a; nx.style.setProperty('--a49', a); }
-}
 function buildBlock51() {
   if (window.__game) Object.assign(window.__game, { PODA51, podaTodas51 });
 }
 let podaDentro51 = false;
 function updBlock51(dt) {
   const dentro = !!S.inside; if (dentro !== podaDentro51) { podaDentro51 = dentro; if (dentro) podaTodas51(); }
-  updPoda51(dt); updMira51();
+  updPoda51(dt);
 }
 const PERF = { u: 0, r: 0, x: 0, n: 0 };
 function loop(t) {

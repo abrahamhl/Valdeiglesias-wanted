@@ -110,12 +110,11 @@ Web: https://valdeiglesias.saiid.es (Vercel) y https://ismaelhaddioui-pixel.gith
     49 disparar mejor: mirilla que sigue al arma, se abre al moverte o disparar y se pone roja con objetivo (`AIM49`), marca en el suelo, apuntar con el botón derecho o el botón APUNTAR del cuadro de botones en el móvil (en Next no sale: allí se apunta arrastrando el de disparar) (más preciso y algo de zoom) y la puntería prefiere a quien te ataca.
     50 librerías libres que se cargan solo cuando hacen falta (`lib/`): Recast Navigation hace una malla de navegación alrededor de las peleas y misiones y los enemigos rodean las casas (`NAV50`, `b.nav`); Jolt Physics hace saltar piezas de verdad en choques fuertes y explosiones (`JOLT50`, `debris50`). Si no cargan, el juego sigue igual. Texturas nuevas: se pueden hacer con Material Maker (programa aparte) y guardarlas en `tex/` como `.webp`.
     51 optimización: en el juego normal las mallas pequeñas se dejan de pintar por tamaño aparente (radio entre distancia) y vuelven al acercarse (`PODA51`, la misma idea que `next/poda.js`; en Next no hace nada).
-    Una sola cruz al apuntar: si Next enseña la suya (`#nxMira`) se queda esa, en el sitio de la del bloque 49 y roja con objetivo (`updMira51`).
     Repartido por el juego (no en el bloque): árboles, piedras y viñas de `instParcelas(…, alcance)` solo hasta su alcance (`PARCELAS`, en `populate`);
     tráfico y peatones lejanos piensan a menos ritmo (a 150/120 m uno de cada 2 fotogramas, a 300/220 m uno de cada 4: `c.lodN`, `p.lodN`);
     posiciones de los coches copiadas en listas de números para las comprobaciones de todos contra todos (`POSC`, `copiaPosCoches()`: leer `c.x`
     de coches con formas distintas creaba basura en memoria); `edgePos()` devuelve siempre la misma lista (léela en el momento);
-    el HUD de vida y velocidad solo se escribe si cambia y el sonido del motor se ajusta 20 veces por segundo (`HUDC`). Noche algo más clara (exposición del juego).
+    el HUD de vida y velocidad solo se escribe si cambia y el sonido del motor se ajusta 20 veces por segundo (`HUDC`). Noche algo más clara solo en el juego normal (la de Next la lleva Next).
     Para medir: `node scripts/perf-juego.mjs [--next] [--movil] [--perfil] [--lineas]` (con `--raiz=otra/copia` compara antes y después).
   - No hay bloque 24. Si añades uno nuevo, el siguiente es el **52**: crea `buildBlock52()` (llámalo en `boot()`) y `updBlock52(dt)` (llámalo en `update(dt)`).
 - Lo nuevo va mejor en un bloque o función nueva, en vez de reescribir lo que ya hay.

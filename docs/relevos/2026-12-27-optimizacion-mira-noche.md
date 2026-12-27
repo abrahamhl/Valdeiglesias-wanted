@@ -7,12 +7,11 @@ Botón de apuntar sin emoji, que los botones no se monten unos encima de otros, 
 algo más clara y un repaso de rendimiento de todo el juego (gráficos, tráfico, peatones).
 
 ## Qué está hecho y comprobado
-- Mirilla: en Next se queda la suya (`#nxMira`) y se mueve a donde apunta el arma, roja si hay alguien a tiro (`updMira51`).
-  Si Next deja de enseñar la suya (como hace la rama de Next 0.8 a pie), sale la del bloque 49. Captura en móvil y ordenador.
+- Mirilla doble en Next: no se toca desde aquí. La arregla la rama de Next 0.8 (PR #53), que a pie esconde `#nxMira`.
 - Botón APUNTAR (sin emoji) dentro de `#btns` en el juego normal, al final del cuadro: no se solapa (comprobado midiendo los
   rectángulos de todos los botones y del HUD en un móvil apaisado de 844×390). En Next no se crea.
 - Móvil apaisado bajo (≤ 430 px de alto): botones a 56 px; antes, con arma, la fila de arriba pisaba la barra de gánster.
-- Noche: exposición del juego `.7 + .36·noche` (antes .22) y más luz de relleno (también se nota en Next). Los archivos de
+- Noche: exposición del juego `.7 + .36·noche` (antes .22) y más luz de relleno, solo en el juego normal. Los archivos de
   `next/` no se tocan: son del hermano de Ismael (decisión de Ismael).
 - Rendimiento (swiftshader, `node scripts/perf-juego.mjs --raiz=…`, antes → después):
   - Juego normal: 461 → 378 órdenes de dibujo quieto, 475 → 395 conduciendo; en el móvil 367 → 257. Basura en memoria por
