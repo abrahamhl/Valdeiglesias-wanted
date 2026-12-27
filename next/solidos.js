@@ -17,10 +17,11 @@ export function zona(dx, dz, dv, quitadas) {
   const k = orden.findIndex((z) => !quitadas.has(z)); return k < 0 || dv < (k ? 13 : 8.5) ? null : orden[k];
 }
 
-export function creaSolidos(g, op, { detalle, coches }) {
+export function creaSolidos(g, op, { detalle, coches, luces }) {
   if (op.recorta) return { on: false, n: { cuerpos: 0 }, antes() {}, despues() {}, onda() {}, tiro() {}, restos: () => false };
   const cu = [], losas = new Map(), empujan = new Map(), alturas = new Map(), sueltos = new WeakSet(), previa = new WeakMap(), piezas = new WeakMap(), tocados = [], de = (k) => (Math.random() * 2 - 1) * k;
   const p0 = new T.Vector3(), q0 = new T.Quaternion(), q1 = new T.Quaternion(), M4 = new T.Matrix4(), E = new T.Vector3(), Y = new T.Vector3(0, 1, 0), W = new T.Vector3();
+  const farolaCristal = new T.MeshLambertMaterial({ color: '#9aa3a6' });
   let J = null, bi = null, v3 = null, r3 = null, qt = null, ley = null, t = 0, tl = 0, sonado = 0, yo = null, roto = false;
   function listo() {
     if (J) return true; const K = g.JOLT50; if (!K || roto) return false; if (K.st === 'off') g.joltLoad50(); if (K.st !== 'ready') return false;
@@ -59,18 +60,18 @@ export function creaSolidos(g, op, { detalle, coches }) {
     pisa(x, z); const b = cuerpo(caja(...c), x, y, z, q, J.EMotionType_Dynamic, m, extra.roce ?? .6, extra.bote ?? .22), id = b.GetID();
     bi.SetLinearVelocity(id, V(...vel)); bi.SetAngularVelocity(id, V(...gi)); const e = { b, id, o, m, x, z, dy: 0, t: 0, v: Math.hypot(...vel), ...extra }; cu.push(e); return e;
   }
-  function fuera(i) { const e = cu[i]; quita(e.b); if (e.o && !e.coche) g.scene.remove(e.o); if (e.mueble) for (const [L, j, M] of e.mueble.hueco) { L.set(M, j); detalle.refresca(); } if (e.mueble?.as) e.mueble.as.ido = false; if (e.mueble?.circ) e.mueble.circ[0].r = e.mueble.circ[1]; if (e.luz) { e.luz[0][1] = e.luz[1]; } if (e.coche) sueltos.delete(e.coche); cu.splice(i, 1); }
+  function fuera(i) { const e = cu[i]; quita(e.b); if (e.o && !e.coche) { g.scene.remove(e.o); if (e.propiaGeo) e.o.geometry.dispose(); } if (e.mueble) { for (const [L, j, M] of e.mueble.hueco) L.set(M, j); detalle.refresca(); } if (e.mueble?.as) e.mueble.as.ido = false; if (e.mueble?.circs) for (const [c, r0] of e.mueble.circs) c.r = r0; if (e.luz) { e.luz[0][1] = e.luz[1]; } if (e.luzP) luces?.prende(e.luzP); if (e.coche) sueltos.delete(e.coche); cu.splice(i, 1); }
 
   /** Suelta un mueble de la calle: deja su sitio vacío y pasa a tener peso. */
   function suelta(k, L, j, vel) {
-    const D = MUEBLES[k]; M4.fromArray(L, j); M4.decompose(p0, q0, E); if (E.x < .01) return null; const x = p0.x, y = p0.y, z = p0.z, hueco = [[L, j, L.slice(j, j + 16)]]; let circ = null, r = .75;
-    g.cGrid.each(x - 1, z - 1, x + 1, z + 1, (c) => { const d = Math.hypot(c.x - x, c.z - z); if (c.r > .02 && c.r < .7 && d < r) { if (k === 'banco') { circ ??= [c, c.r]; quitaCirc(c); } else { r = d; circ = [c, c.r]; } } }); if (circ && k !== 'silla' && !/sombrilla/.test(k)) quitaCirc(circ[0]); else circ = null;
+    const D = MUEBLES[k]; M4.fromArray(L, j); M4.decompose(p0, q0, E); if (E.x < .01) return null; const x = p0.x, y = p0.y, z = p0.z, hueco = [[L, j, L.slice(j, j + 16)]], circs = []; let circ = null, r = .75;
+    g.cGrid.each(x - 1, z - 1, x + 1, z + 1, (c) => { const d = Math.hypot(c.x - x, c.z - z); if (c.r > .02 && c.r < .7 && d < r) { if (k === 'banco') { circs.push([c, c.r]); quitaCirc(c); } else { r = d; circ = [c, c.r]; } } }); if (circ && k !== 'silla' && !/sombrilla/.test(k)) { circs.push(circ); quitaCirc(circ[0]); }
     L.fill(0, j, j + 16); detalle.refresca();
     const o = new T.Mesh(detalle.tipos[k].g, detalle.tipos[k].m.material); o.castShadow = o.receiveShadow = true; o.userData.nxP = true; o.frustumCulled = true; g.scene.add(o);
     const as = k === 'silla' ? detalle.ajuar?.asientos.find((s) => Math.abs(s.x - x) + Math.abs(s.z - z) < .1) : null; if (as) as.ido = true; // quien estuviera sentado sale corriendo
-    if (D.con) { const C = detalle.busca(D.con, x, z, .5); if (C) { hueco.push([C[0], C[1], C[0].slice(C[1], C[1] + 16)]); C[0].fill(0, C[1], C[1] + 16); const v = new T.Mesh(detalle.tipos[D.con].g, new T.MeshLambertMaterial({ color: '#9aa3a6' })); o.add(v); g.puff(g.sparkMat, x, y + 4, z, 6, { s0: .06, s1: .16, vy0: .5, vy1: 3, life: .4, spread: 3 }); } }
-    W.set(0, D.c[1], 0).applyQuaternion(q0); const e = mete(o, D.c, D.m, x + W.x, y + W.y + .03, z + W.z, q0, vel, [de(2) + vel[2] * .25, de(2), de(2) - vel[0] * .25], { dy: D.c[1], mueble: { k, x, z, hueco, circ, as } });
-    if (e && D.con) { const f = g.lampPie.find((q) => Math.hypot(q[0] - x, q[2] - z) < .6); if (f) { e.luz = [f, f[1]]; f[1] = -900; } } if (!e) { g.scene.remove(o); for (const [A, i, M] of hueco) A.set(M, i); if (circ) circ[0].r = circ[1]; } return e;
+    if (D.con) { const C = detalle.busca(D.con, x, z, .5); if (C) { hueco.push([C[0], C[1], C[0].slice(C[1], C[1] + 16)]); C[0].fill(0, C[1], C[1] + 16); detalle.refresca(); const v = new T.Mesh(detalle.tipos[D.con].g, farolaCristal); o.add(v); g.puff(g.sparkMat, x, y + 4, z, 6, { s0: .06, s1: .16, vy0: .5, vy1: 3, life: .4, spread: 3 }); } }
+    W.set(0, D.c[1], 0).applyQuaternion(q0); const e = mete(o, D.c, D.m, x + W.x, y + W.y + .03, z + W.z, q0, vel, [de(2) + vel[2] * .25, de(2), de(2) - vel[0] * .25], { dy: D.c[1], mueble: { k, x, z, hueco, circs, as } });
+    if (e && D.con) { const f = g.lampPie.find((q) => Math.hypot(q[0] - x, q[2] - z) < .6); if (f) { e.luz = [f, f[1]]; f[1] = -900; } e.luzP = luces?.apaga(x, z) ?? null; } if (!e) { g.scene.remove(o); for (const [A, i, M] of hueco) A.set(M, i); detalle.refresca(); if (as) as.ido = false; for (const [c, r0] of circs) c.r = r0; } return e;
   }
   function quitaCirc(c) { c.r = 0; for (const L of losas.values()) { const b = L.circ.get(c); if (b) { quita(b); L.b.splice(L.b.indexOf(b), 1); L.circ.delete(c); } } }
 
@@ -89,7 +90,7 @@ export function creaSolidos(g, op, { detalle, coches }) {
   /** Lanza una pieza ya recortada de la carrocería de un coche. */
   function lanzaPieza(c, s, mat, vel, m, luego) {
     const ce = s.boundingBox.getCenter(new T.Vector3()), ta = s.boundingBox.getSize(new T.Vector3()).multiplyScalar(.5), o = new T.Mesh(s, mat); s.translate(-ce.x, -ce.y, -ce.z); s.computeBoundingSphere(); o.castShadow = true; o.userData.nxP = true; g.scene.add(o); c.mesh.updateWorldMatrix(true, false); c.mesh.getWorldQuaternion(q0); p0.copy(ce).applyMatrix4(c.mesh.matrixWorld);
-    const e = mete(o, [ta.x, ta.y, ta.z], m, p0.x, p0.y + .06, p0.z, q0, vel, [de(5), de(4), de(5)], { vida: 70, ...luego }); if (!e) g.scene.remove(o); return e;
+    const e = mete(o, [ta.x, ta.y, ta.z], m, p0.x, p0.y + .06, p0.z, q0, vel, [de(5), de(4), de(5)], { vida: 70, propiaGeo: true, ...luego }); if (!e) { g.scene.remove(o); s.dispose(); } return e;
   }
   function arranca(c, ec, dx, dz, dv) {
     if (!J || g.S.inside || !c.nxF || c.mesh.geometry !== ec.geo) return; let Q = piezas.get(c); if (!Q) piezas.set(c, Q = { z: new Set(), m: [] }); const cual = zona(dx, dz, dv, Q.z); if (!cual) return; Q.z.add(cual); const s = recorta(ec.geo, cual, true); if (!s) return;

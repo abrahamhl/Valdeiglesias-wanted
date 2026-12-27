@@ -21,6 +21,17 @@ export function creaLuces(g) {
       if (foco && !foco.castShadow) { foco.castShadow = true; foco.shadow.mapSize.set(1024, 1024); foco.shadow.camera.near = .6; foco.shadow.bias = -.002; foco.shadow.normalBias = .05; foco.shadow.autoUpdate = false; foco.shadow.needsUpdate = true; }
       return !!(farolas && foco);
     },
+    apaga(x, z) {
+      if (!farolas) return null;
+      const p = farolas.geometry.attributes.position; let best = -1, bd = 2.2;
+      for (let i = 0; i < p.count; i++) { const d = Math.hypot(p.getX(i) - x, p.getZ(i) - z); if (d < bd && p.getY(i) > -500) { bd = d; best = i; } }
+      if (best < 0) return null;
+      const y = p.getY(best); p.setY(best, -900); p.needsUpdate = true; t = 0; return [best, y];
+    },
+    prende(e) {
+      if (!farolas || !e) return;
+      const p = farolas.geometry.attributes.position; p.setY(e[0], e[1]); p.needsUpdate = true; t = 0;
+    },
     actualiza(dt, cam) {
       if (!farolas && !L.busca()) return;
       const noche = L.noche = farolas.material.opacity, S = g.S; cielo(noche, S.inside); // noche de pueblo: gris azulado y resplandor de farola, no un filtro azul
@@ -29,6 +40,7 @@ export function creaLuces(g) {
       if (S.inside) return;
       const pon = (x, y, z, r, cr, cg, cb, baja) => { if (L.n < MAX_L) { pos[L.n].set(x, y, z, r); col[L.n++].set(cr, cg, cb, baja); } };
       for (const c of g.cars) { // sirenas y frenos primero: son las que más se notan
+        if (!c.mesh) continue;
         const d = Math.hypot(c.x - cam.position.x, c.z - cam.position.z); if (d > 80) continue;
         const y = c.mesh.position.y, f0 = Math.sin(c.yaw), f1 = Math.cos(c.yaw), k = .25 + .75 * noche;
         if (c.police && c.mode === 'chase') { const azul = Math.sin(ahora * 17 + c.x) > 0; pon(c.x, y + 1.7, c.z, 20, azul ? .3 * k : 5 * k, .3 * k, azul ? 7 * k : .3 * k, 0); }
@@ -39,7 +51,7 @@ export function creaLuces(g) {
       if (noche < .05) return;
       if ((t -= dt) <= 0) {
         t = .2; cerca.length = 0; const p = farolas.geometry.attributes.position, c = cam.position;
-        for (let i = 0; i < p.count; i++) { const x = p.getX(i), z = p.getZ(i), d = Math.hypot(x - c.x, z - c.z); if (d < 78) cerca.push([d, x, p.getY(i), z]); }
+        for (let i = 0; i < p.count; i++) { const y = p.getY(i); if (y < -500) continue; const x = p.getX(i), z = p.getZ(i), d = Math.hypot(x - c.x, z - c.z); if (d < 78) cerca.push([d, x, y, z]); }
         cerca.sort((u, v) => u[0] - v[0]); vec.length = 0; for (const q of L.extra ?? []) if (q.s.g?.visible) { const d = Math.hypot(q.x - c.x, q.z - c.z); if (d < 95) vec.push([d, q]); } vec.sort((u, v) => u[0] - v[0]); if (vec.length > 9) vec.length = 9;
       }
       for (const [, q] of vec) { const d = Math.hypot(q.x - cam.position.x, q.z - cam.position.z), k = noche * Math.min(1, Math.max(0, (95 - d) / 25)); pon(q.x, q.y, q.z, q.r, q.c[0] * k, q.c[1] * k, q.c[2] * k, 0); } // neones

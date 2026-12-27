@@ -31,7 +31,7 @@ export function creaPanel(g, op, avisa) {
 #nx h2{margin:0;font-size:28px;font-weight:800;color:#ffd23f}#nx h3{margin:18px 0 4px;font-size:16px;font-weight:700;color:#c9cdd6}
 #nx label{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:44px;border-top:1px solid #ffffff1f;font-size:18px;cursor:pointer}
 #nx input[type=checkbox]{width:24px;height:24px;accent-color:#ffd23f;flex:none}#nx input[type=range]{width:100%;height:44px;accent-color:#ffd23f}
-#nx .f{display:grid;grid-template-columns:repeat(2,1fr);gap:8px}#nx .f.t{grid-template-columns:repeat(4,1fr)}
+#nx .f{display:grid;grid-template-columns:repeat(2,1fr);gap:8px}#nx .f.t{grid-template-columns:repeat(auto-fit,minmax(64px,1fr))}
 #nx button{min-height:44px;border-radius:8px;border:2px solid #ffffff3d;background:#1d2029;color:#fff;font:700 17px "Barlow Condensed",sans-serif;cursor:pointer}#nx button.on{background:#ffd23f;border-color:#ffd23f;color:#000}
 #nx button:focus-visible,#nx input:focus-visible,#nxB:focus-visible{outline:3px solid #5ec8ff;outline-offset:2px}#nx .c{position:sticky;bottom:0;width:100%;margin-top:16px;background:#ffd23f;color:#000;border-color:#ffd23f}
 #nxT{color:#ffd23f;font-weight:700;font-size:19px;margin:6px 0 0}`; document.head.append(css);

@@ -14639,6 +14639,7 @@ function updNav50(dt) {
 
 const JOLT50 = { st: 'off', J: null, ji: null, bi: null, floor: null, list: [], geo: null, mats: {}, v: null, fx: 0, fz: 0 };
 async function joltLoad50() {
+  if (JOLT50.st !== 'off') return;
   JOLT50.st = 'loading';
   try {
     const bin = await (await fetch('lib/jolt-physics-1.1.2.wasm')).arrayBuffer();
