@@ -6127,27 +6127,114 @@ function mkChar(o) {
   return c;
 }
 
+// ---------- el techo de placas de casa de la abuela de Gary (como en las fotos) ----------
+// Placas de porexpán con relieve de piedra puestas a matajunta, con su junta larga atravesando el salón y la bombilla colgando de la
+// cadena con su mancha. Según sube S.garyRoof el techo se comba hacia la bombilla, se abren grietas por la junta, cuelgan placas y
+// al final caen al suelo. La forma y el dibujo solo se rehacen al cambiar de fase (cuatro en total), nunca en cada fotograma.
+const TG = { stage: -1, k: -1, cae: [], polvo: null, colg: [], suelo: [] };
+function techoFase(v) { return v >= 85 ? 3 : v >= 60 ? 2 : v >= 20 ? 1 : 0; }
+function techoDibuja(g, W, H, st) {
+  const rnd = (() => { let s = 7; return () => (s = (s * 16807) % 2147483647) / 2147483647; })(); // siempre las mismas placas
+  g.fillStyle = '#f3efe8'; g.fillRect(0, 0, W, H);
+  const T = 56, filas = Math.ceil(H / T) + 1;
+  for (let r = 0; r < filas; r++) for (let c = -1; c * T < W + T; c++) {
+    const x = c * T + (r % 2) * T / 2 + (rnd() - .5) * 3, y = r * T + (rnd() - .5) * 2;
+    g.fillStyle = `hsl(38,${10 + rnd() * 6}%,${93 + rnd() * 4}%)`; g.fillRect(x, y, T - 2, T - 2);
+    for (let i = 0; i < 30; i++) { g.strokeStyle = `rgba(${rnd() < .5 ? '255,255,255' : '120,110,100'},${.12 + rnd() * .12})`; g.lineWidth = 1; const px = x + rnd() * (T - 6), py = y + rnd() * (T - 6); g.beginPath(); g.moveTo(px, py); g.lineTo(px + (rnd() - .5) * 9, py + (rnd() - .5) * 5); g.stroke(); } // relieve de piedra arrugada
+    g.fillStyle = 'rgba(90,80,70,.3)'; g.fillRect(x, y + T - 3, T - 2, 2); g.fillRect(x + T - 3, y, 2, T - 2); // sombra de la placa
+    g.fillStyle = 'rgba(255,255,255,.5)'; g.fillRect(x, y, T - 2, 1); g.fillRect(x, y, 1, T - 2);
+    if (rnd() < .05) { g.fillStyle = 'rgba(40,32,26,.45)'; g.fillRect(x - 1, y + T - 5, T, 5); } // una placa que no casa
+  }
+  // la junta larga que cruza el techo (la de las fotos) y la mancha de la bombilla
+  g.strokeStyle = 'rgba(60,50,40,.55)'; g.lineWidth = 3; g.beginPath(); g.moveTo(W * .12, H * .02); g.bezierCurveTo(W * .42, H * .35, W * .5, H * .55, W * .9, H * .98); g.stroke();
+  g.strokeStyle = 'rgba(255,255,255,.6)'; g.lineWidth = 1; g.beginPath(); g.moveTo(W * .12 + 3, H * .02); g.bezierCurveTo(W * .42 + 3, H * .35, W * .5 + 3, H * .55, W * .9 + 3, H * .98); g.stroke();
+  const m = g.createRadialGradient(W / 2, H / 2, 6, W / 2, H / 2, 70); m.addColorStop(0, 'rgba(60,50,40,.55)'); m.addColorStop(.5, 'rgba(90,80,70,.25)'); m.addColorStop(1, 'rgba(90,80,70,0)');
+  g.fillStyle = m; g.beginPath(); g.arc(W / 2, H / 2, 70, 0, 7); g.fill();
+  if (st >= 1) { // grietas: salen de la junta y del agujero de la bombilla, más largas en cada fase
+    g.strokeStyle = 'rgba(55,42,30,.8)'; g.lineCap = 'round';
+    const raja = (x, y, a, l, w) => { g.lineWidth = w; g.beginPath(); g.moveTo(x, y); for (let i = 0; i < 8; i++) { a += (rnd() - .5) * .9; x += Math.cos(a) * l / 8; y += Math.sin(a) * l / 8; g.lineTo(x, y); if (rnd() < .25 && w > 1) raja(x, y, a + (rnd() < .5 ? 1 : -1), l * .4, w * .6); } g.stroke(); };
+    const n = st * 5; for (let i = 0; i < n; i++) { const t = rnd(), x = W * (.12 + .78 * t), y = H * (.02 + .96 * t * t * .3 + .96 * t * .7); raja(x, y, rnd() * 6.3, 40 + st * 30 * rnd(), 1 + st * .8); }
+    for (let i = 0; i < st * 3; i++) raja(W / 2, H / 2, rnd() * 6.3, 50 + st * 25, 1.5 + st * .5);
+  }
+  if (st >= 2) { // manchas de humedad amarillentas
+    for (let i = 0; i < 4; i++) { const x = W * (.3 + rnd() * .4), y = H * (.3 + rnd() * .4), r = 40 + rnd() * 50, q = g.createRadialGradient(x, y, 4, x, y, r); q.addColorStop(0, 'rgba(160,120,50,.35)'); q.addColorStop(.8, 'rgba(160,120,50,.12)'); q.addColorStop(1, 'rgba(160,120,50,0)'); g.fillStyle = q; g.beginPath(); g.arc(x, y, r, 0, 7); g.fill(); }
+  }
+  if (st >= 3) { // huecos de las placas que se han caído: se ve el forjado
+    for (const [fx, fy] of [[.44, .4], [.5, .47], [.56, .55], [.38, .33]]) { g.fillStyle = '#5a4a3a'; g.fillRect(W * fx - 26, H * fy - 26, 52, 52); g.fillStyle = 'rgba(30,22,16,.6)'; g.fillRect(W * fx - 26, H * fy - 26, 52, 8); for (let i = 0; i < 5; i++) { g.fillStyle = '#7a6a58'; g.fillRect(W * fx - 26 + i * 11, H * fy - 26, 3, 52); } }
+  }
+}
+function buildTechoGary(R, y) {
+  const W = 9, D = 7, geo = new THREE.PlaneGeometry(W, D, 36, 28); geo.rotateX(Math.PI / 2); // mirando hacia abajo
+  geo.attributes.position.setUsage(THREE.DynamicDrawUsage); TG.base = Float32Array.from(geo.attributes.position.array);
+  const cv = document.createElement('canvas'); cv.width = 1024; cv.height = 800; TG.cv = cv; TG.tex = new THREE.CanvasTexture(cv); TG.tex.anisotropy = 4;
+  TG.mesh = new THREE.Mesh(geo, new THREE.MeshLambertMaterial({ map: TG.tex })); TG.mesh.position.set(R.ox, y + 3.39, R.oz); scene.add(TG.mesh);
+  // la bombilla: florón de latón, cadena y bombilla desnuda
+  const lam = new THREE.Group(), lat = new THREE.MeshLambertMaterial({ color: 0xb8902e });
+  const flo = new THREE.Mesh(new THREE.CylinderGeometry(.1, .12, .04, 14), lat); flo.position.y = -.02; lam.add(flo);
+  const cad = new THREE.Mesh(new THREE.CylinderGeometry(.008, .008, .34, 4), lat); cad.position.y = -.21; lam.add(cad);
+  const por = new THREE.Mesh(new THREE.CylinderGeometry(.025, .03, .06, 8), lat); por.position.y = -.41; lam.add(por);
+  TG.bomb = new THREE.Mesh(new THREE.SphereGeometry(.055, 10, 8), new THREE.MeshBasicMaterial({ color: 0xfff3cf })); TG.bomb.position.y = -.48; lam.add(TG.bomb);
+  TG.luz = new THREE.PointLight(0xffd6a0, 1.1 * LI, 7.5, 1.2); TG.luz.position.y = -.5; lam.add(TG.luz); // luz cálida de la bombilla (siempre en la escena: encenderla no recompila nada)
+  lam.position.set(R.ox, y + 3.39, R.oz); scene.add(lam); TG.lam = lam;
+  // placas que cuelgan (fase 2) y placas caídas en el suelo (fase 3): pocas piezas, todas con el mismo material
+  const pm = new THREE.MeshLambertMaterial({ color: 0xe8e1d5 }), pg = new THREE.BoxGeometry(.5, .025, .5);
+  for (const [fx, fz, rx, rz] of [[-.4, -.4, .5, .15], [.1, .2, -.4, .3], [.6, .8, .35, -.25]]) { const p = new THREE.Mesh(pg, pm); p.userData.f = [fx, fz, rx, rz]; p.visible = false; scene.add(p); TG.colg.push(p); }
+  for (const [x, z, a] of [[-.5, -.3, .4], [.3, .5, 1.3], [.9, -.1, 2.2], [-.1, .9, .2]]) { const p = new THREE.Mesh(pg, pm); p.position.set(R.ox + x, y + .03, R.oz + z); p.rotation.set((Math.random() - .5) * .3, a, (Math.random() - .5) * .3); p.visible = false; scene.add(p); TG.suelo.push(p); }
+  // polvillo que cae de las grietas
+  const N = 40, pp = new Float32Array(N * 3); for (let i = 0; i < N; i++) { pp[i * 3] = R.ox + (Math.random() - .5) * 2; pp[i * 3 + 1] = y + Math.random() * 3.3; pp[i * 3 + 2] = R.oz + (Math.random() - .5) * 2; }
+  const pgeo = new THREE.BufferGeometry(); pgeo.setAttribute('position', new THREE.BufferAttribute(pp, 3)); pgeo.attributes.position.setUsage(THREE.DynamicDrawUsage);
+  TG.polvo = new THREE.Points(pgeo, new THREE.PointsMaterial({ color: 0xd8d0c0, size: .03, transparent: true, opacity: .8 })); TG.polvo.visible = false; TG.polvo.frustumCulled = false; scene.add(TG.polvo);
+  TG.y = y; TG.R = R; techoPon(S.garyRoof || 0, true);
+}
+// cuánto baja el techo en (x, z), en metros: una panza hacia la bombilla y otra a lo largo de la junta, más las ondas de siempre
+function techoBaja(x, z, k) {
+  const onda = .012 * Math.sin(x * 2.3 + z * 1.7) + .008 * Math.sin(x * 5.1 - z * 3.3);
+  const panza = Math.exp(-(x * x + z * z) / 3.2), t = clamp((x + 3.4) / 6.8, 0, 1), jz = -3.4 + 6.8 * (t * t * .3 + t * .7), junta = Math.exp(-((z - jz) * (z - jz)) / .5) * Math.sin(t * Math.PI);
+  return onda + k * (.32 * panza + .12 * junta);
+}
+function techoPon(v, forzar) {
+  if (!TG.mesh) return; const st = techoFase(v), k = clamp((v - 10) / 90, 0, 1);
+  if (st !== TG.stage || forzar) { TG.stage = st; const g = TG.cv.getContext('2d'); techoDibuja(g, TG.cv.width, TG.cv.height, st); TG.tex.needsUpdate = true; }
+  if (Math.abs(k - TG.k) > .02 || forzar) {
+    TG.k = k; const a = TG.mesh.geometry.attributes.position, B = TG.base;
+    for (let i = 0; i < a.count; i++) a.array[i * 3 + 1] = B[i * 3 + 1] - techoBaja(B[i * 3], B[i * 3 + 2], k);
+    a.needsUpdate = true; TG.mesh.geometry.computeVertexNormals(); TG.mesh.geometry.computeBoundingSphere();
+    TG.lam.position.y = TG.y + 3.39 - techoBaja(0, 0, k);
+    for (const p of TG.colg) { const [fx, fz, rx, rz] = p.userData.f; p.position.set(TG.R.ox + fx, TG.y + 3.3 - techoBaja(fx, fz, k) - .12, TG.R.oz + fz); p.rotation.set(rx, 0, rz); }
+  }
+  for (const p of TG.colg) p.visible = st >= 2; for (const p of TG.suelo) p.visible = st >= 3;
+}
+// el techo se viene abajo con el jugador dentro: las placas caen y tiembla todo
+function techoCae() {
+  if (!TG.R || S.inside !== 'gary') return; camShake = Math.max(camShake, 1.2);
+  for (let i = 0; i < 12; i++) { const p = new THREE.Mesh(TG.colg[0].geometry, TG.colg[0].material), x = (Math.random() - .5) * 4, z = (Math.random() - .5) * 3.5; p.position.set(TG.R.ox + x, TG.y + 3.2, TG.R.oz + z); p.rotation.set(Math.random(), Math.random() * 3, Math.random()); scene.add(p); TG.cae.push({ p, vy: -Math.random(), r: (Math.random() - .5) * 6, t: 3 }); }
+}
+function updTecho(dt) {
+  const dentro = S.inside === 'gary';
+  if (TG.polvo) { const ver = dentro && TG.stage >= 1; TG.polvo.visible = ver; if (ver) { const a = TG.polvo.geometry.attributes.position, sp = .25 + TG.stage * .15; for (let i = 0; i < a.count; i++) { a.array[i * 3 + 1] -= sp * dt * (.6 + (i % 5) * .2); if (a.array[i * 3 + 1] < TG.y) { a.array[i * 3 + 1] = TG.y + 3.3 - techoBaja(0, 0, TG.k); a.array[i * 3] = TG.R.ox + (Math.random() - .5) * (1 + TG.stage); a.array[i * 3 + 2] = TG.R.oz + (Math.random() - .5) * (1 + TG.stage); } } a.needsUpdate = true; } }
+  if (TG.bomb) { const off = !!S.garyLuz; if (off !== TG.off) { TG.off = off; TG.bomb.material.color.set(off ? 0x6a6458 : 0xfff3cf); TG.luz.intensity = off ? 0 : 1.1 * LI; } }
+  for (let i = TG.cae.length - 1; i >= 0; i--) { const c = TG.cae[i]; c.t -= dt; if (c.p.position.y > TG.y + .03) { c.vy -= 9.8 * dt; c.p.position.y = Math.max(TG.y + .03, c.p.position.y + c.vy * dt); c.p.rotation.x += c.r * dt; } if (c.t <= 0 || !dentro) { scene.remove(c.p); TG.cae.splice(i, 1); } }
+}
 // ---------- casa de la abuela de Gary (encima del Bar Ortiz) ----------
 if (!S.stash) S.stash = { inv: {}, weap: {} };
 function buildGary() {
   const R = roomShell('gary', 18, 9, 7, '#93a4b5', '#d9bba3', '#f4f1ea'), G = R.G, ox = R.ox, oz = R.oz, y = IY, HW = 4.5, HD = 3.5;
   const L = m => new THREE.MeshLambertMaterial(m);
   // --- texturas: papel pintado de rayas, friso de madera, suelo de baldosa y techo de placas ---
-  const paper = canvasTex(128, 256, (g, w, h) => { for (let i = 0; i < 8; i++) { g.fillStyle = i % 2 ? '#8b9db0' : '#a3b3c3'; g.fillRect(i * 16, 0, 16, h); }
-    g.strokeStyle = 'rgba(255,255,255,.18)'; g.lineWidth = 2; for (let i = 0; i < 8; i++) { g.beginPath(); for (let yy = 0; yy <= h; yy += 8) g.lineTo(i * 16 + 8 + Math.sin(yy / 14 + i) * 4, yy); g.stroke(); } });
+  const paper = canvasTex(128, 256, (g, w, h) => { // rayas azul grisáceo con «aguas» (moaré), como el papel de verdad
+    for (let i = 0; i < 8; i++) { g.fillStyle = i % 2 ? '#93a3b2' : '#a6b4c1'; g.fillRect(i * 16, 0, 16, h); g.fillStyle = 'rgba(70,85,100,.25)'; g.fillRect(i * 16 + (i % 2 ? 12 : 2), 0, 2, h); }
+    g.strokeStyle = 'rgba(230,238,244,.13)'; g.lineWidth = 1; for (let i = 0; i < 8; i++) for (let yy = 10; yy < h; yy += 46) { for (const [a, b] of [[5, 18], [3, 11]]) { g.beginPath(); g.ellipse(i * 16 + 8 + Math.sin(yy + i) * 2, yy + (i % 3) * 9, a, b, .12, 0, 7); g.stroke(); } } });
   paper.repeat.set(4, 1);
-  const wood = canvasTex(256, 64, (g, w, h) => { g.fillStyle = '#d8b56c'; g.fillRect(0, 0, w, h); for (let i = 0; i < 16; i++) { g.fillStyle = `rgba(120,80,30,${.08 + (i % 3) * .04})`; g.fillRect(i * 16, 0, 1.5, h); }
+  const wood = canvasTex(256, 64, (g, w, h) => { g.fillStyle = '#d9b75e'; g.fillRect(0, 0, w, h); for (let i = 0; i < 16; i++) { g.fillStyle = `rgba(120,80,30,${.08 + (i % 3) * .04})`; g.fillRect(i * 16, 0, 1.5, h); }
     for (let i = 0; i < 40; i++) { g.strokeStyle = 'rgba(150,100,40,.15)'; g.beginPath(); const x0 = Math.random() * w; g.moveTo(x0, 0); g.bezierCurveTo(x0 + 4, h * .3, x0 - 4, h * .6, x0 + 2, h); g.stroke(); } });
   wood.repeat.set(3, 1);
   const tiles = canvasTex(256, 256, (g, w, h) => { g.fillStyle = '#dcc0a6'; g.fillRect(0, 0, w, h);
     for (let i = 0; i < 60; i++) { g.strokeStyle = `rgba(120,110,105,${.15 + Math.random() * .2})`; g.lineWidth = 1 + Math.random() * 2; g.beginPath(); let x = Math.random() * w, yy = Math.random() * h; g.moveTo(x, yy); for (let k = 0; k < 4; k++) { x += (Math.random() - .5) * 60; yy += (Math.random() - .5) * 60; g.lineTo(x, yy); } g.stroke(); }
     g.strokeStyle = '#b89c86'; g.lineWidth = 3; for (let i = 0; i <= 2; i++) { g.beginPath(); g.moveTo(i * 128, 0); g.lineTo(i * 128, h); g.stroke(); g.beginPath(); g.moveTo(0, i * 128); g.lineTo(w, i * 128); g.stroke(); } });
   tiles.repeat.set(9 / 1.2, 7 / 1.2);
-  const ceil = canvasTex(128, 128, (g, w, h) => { g.fillStyle = '#f2efe8'; g.fillRect(0, 0, w, h); for (let i = 0; i < 400; i++) { g.fillStyle = `rgba(0,0,0,${Math.random() * .06})`; g.fillRect(Math.random() * w, Math.random() * h, 2, 2); } g.strokeStyle = '#d8d3c8'; g.lineWidth = 2; g.strokeRect(1, 1, w - 2, h - 2); });
-  ceil.repeat.set(9 / .6, 7 / .6);
   const plane = (w, h, m, x, yy, z, ry, rx = 0) => { const p = new THREE.Mesh(new THREE.PlaneGeometry(w, h), m); p.position.set(x, yy, z); p.rotation.set(rx, ry, 0, 'YXZ'); scene.add(p); return p; };
   plane(9, 7, L({ map: tiles }), ox, y + .012, oz, 0, -Math.PI / 2);
-  plane(9, 7, L({ map: ceil }), ox, y + 3.39, oz, 0, Math.PI / 2);
+  buildTechoGary(R, y); // techo de placas que se comba y se cae (ver arriba)
   const mP = L({ map: paper }), mW = L({ map: wood });
   for (const [w, x, z, ry] of [[9, ox, oz - HD + .01, 0], [9, ox, oz + HD - .01, Math.PI], [7, ox - HW + .01, oz, Math.PI / 2], [7, ox + HW - .01, oz, -Math.PI / 2]]) {
     plane(w, 2.3, mP, x, y + 2.25, z, ry); plane(w, 1.1, mW, x, y + .55, z, ry);
@@ -6157,28 +6244,49 @@ function buildGary() {
     G.box(x, y + 1.08, z, hw, .05, hd, 1, 0, col('#b8924c')); G.box(x, y + 3.3, z, hw, .1, hd, 1, 0, col('#fbfaf6'));
   }
   // --- la mesa de los dos cajones, en medio del salón ---
-  G.box(ox, y, oz, .7, .74, .45, 1, 0, col('#5d3b22'), col('#7a4f2e'));
+  G.box(ox, y + .3, oz, .7, .32, .45, 1, 0, col('#4a2a18'), col('#6e3f22')); // mesa de madera oscura con cajones y patas torneadas
+  for (const [lx, lz] of [[-.62, -.38], [.62, -.38], [-.62, .38], [.62, .38]]) for (let k = 0; k < 3; k++) G.box(ox + lx, y + k * .1, oz + lz, k === 1 ? .045 : .03, .1, k === 1 ? .045 : .03, 1, 0, col('#3b2214'));
   for (const sx of [-.33, .33]) { G.box(ox + sx, y + .5, oz + .455, .28, .14, .01, 1, 0, col('#4a2e1a')); G.box(ox + sx, y + .57, oz + .47, .05, .025, .02, 1, 0, col('#c9a227')); }
-  G.box(ox, y + .742, oz, .5, .01, .3, 1, 0, col('#efe6d0'));
+  for (const [dx, dz, c] of [[-.3, -.1, 0xf2c200], [-.15, .12, 0xf2c200]]) { const lata = new THREE.Mesh(new THREE.CylinderGeometry(.033, .033, .12, 10), L({ color: c })); lata.position.set(ox + dx, y + .68, oz + dz); scene.add(lata); } // latas de Fanta
+  { const bot = new THREE.Mesh(new THREE.CylinderGeometry(.04, .045, .3, 8), new THREE.MeshLambertMaterial({ color: 0xcfe8f5, transparent: true, opacity: .55 })); bot.position.set(ox + .45, y + .77, oz - .2); scene.add(bot); }
+  G.box(ox + .15, y + .625, oz + .05, .09, .005, .09, 1, 0, col('#9e9e9e')); G.box(ox + .3, y + .625, oz + .18, .08, .006, .05, 1, 0, col('#e53935')); // cenicero y un paquete
   // --- puerta del balcón: doble hoja de aluminio blanco con visillos ---
   const bx = ox + HW - .02, bz = oz - 1.6;
   G.box(bx, y, bz, .04, 2.25, .8, 1, 0, col('#f3f3f3'));
   const glass = plane(1.45, 2.05, new THREE.MeshBasicMaterial({ color: 0x8fd3ff }), bx - .03, y + 1.07, bz, -Math.PI / 2); houseWins.push(glass.material);
   G.box(bx - .05, y + 1.07, bz, .03, 1.05, .03, 1, 0, col('#ffffff')); G.box(bx - .05, y + 2.1, bz, .03, .04, .76, 1, 0, col('#ffffff'));
-  for (const e of [-1, 1]) G.box(bx - .1, y + .1, bz + e * .95, .04, 2.1, .2, 1, 0, col('#f4f1ea')); // visillos
+  { // el hueco de la ventana con su marco de madera anaranjada y techito de friso gris, y visillos de encaje
+    const mo = col('#b4562a'); G.box(bx - .02, y + 2.42, bz, .05, .05, 1.12, 1, 0, mo); for (const e of [-1, 1]) G.box(bx - .02, y, bz + e * 1.1, .05, 2.47, .04, 1, 0, mo);
+    G.box(bx - .02, y + 2.3, bz, .02, .12, 1.06, 1, 0, col('#6f7378'));
+    const enc = canvasTex(128, 256, (g, w, h) => { g.clearRect(0, 0, w, h); g.fillStyle = 'rgba(245,240,228,.82)'; g.fillRect(0, 0, w, h); g.strokeStyle = 'rgba(120,115,105,.7)'; g.lineWidth = 2; for (let yy = 16; yy < h; yy += 40) for (let xx = 16; xx < w; xx += 40) { const o = (yy / 40 | 0) % 2 * 20; for (let p = 0; p < 4; p++) { g.beginPath(); g.ellipse(xx + o + Math.cos(p * 1.57) * 7, yy + Math.sin(p * 1.57) * 7, 6, 3, p * 1.57, 0, 7); g.stroke(); } } });
+    for (const e of [-1, 1]) plane(.7, 2.0, new THREE.MeshLambertMaterial({ map: enc, transparent: true, side: THREE.DoubleSide }), bx - .07, y + 1.1, bz + e * .37, -Math.PI / 2);
+  }
   // --- sofá granate con manta de flores, cojines y un trapo amarillo ---
-  sofa(G, ox + 1.9, oz - HD + .55, 0, '#7a1c22', 1.15);
-  G.box(ox + 1.9, y + .43, oz - HD + .62, 1.05, .03, .36, 1, 0, col('#4a4a6a'));
-  for (let i = 0; i < 12; i++) G.box(ox + 1.0 + Math.random() * 1.8, y + .465, oz - HD + .35 + Math.random() * .55, .06, .005, .06, 1, 0, col(pickM(['#c96f4a', '#e3c46b', '#6d8fb3', '#f0e4d0'])));
+  sofa(G, ox + 1.9, oz - HD + .55, 0, '#a81e2a', 1.15); // escay rojo, con el brazo pelado
+  for (let i = 0; i < 4; i++) G.box(ox + 1.0 + i * .6, y + .62, oz - HD + .2, .02, .02, .01, 1, 0, col('#6e1018')); // capitoné
+  G.box(ox + .8, y + .63, oz - HD + .55, .07, .015, .2, 1, 0, col('#d9b48a'));
+  G.box(ox + 1.9, y + .43, oz - HD + .62, 1.05, .03, .36, 1, 0, col('#e9a3a8')); // funda de cuadros rosa
+  for (let i = 0; i < 10; i++) G.box(ox + .9 + i * .21, y + .462, oz - HD + .62, .01, .002, .35, 1, 0, col('#f6d6d8'));
   for (const [x, c] of [[ox + 1.1, '#dfe9f3'], [ox + 1.55, '#8fb7d6'], [ox + 2.8, '#dfe9f3']]) G.box(x, y + .5, oz - HD + .36, .2, .2, .08, 1, 0, col(c));
   G.box(ox + 2.7, y + .82, oz - HD + .26, .18, .04, .1, 1, 0, col('#f4d03f'));
   // --- mesa camilla con mantel de ganchillo y botellas ---
-  const mc = new THREE.Mesh(new THREE.CylinderGeometry(.5, .56, .74, 18), L({ color: 0xf0eadf })); mc.position.set(ox + 3.6, y + .37, oz - .2); scene.add(mc);
-  const lace = canvasTex(128, 128, (g, w, h) => { g.fillStyle = '#f7f2e8'; g.fillRect(0, 0, w, h); g.strokeStyle = '#c9bca6'; for (let r = 8; r < 64; r += 8) { g.beginPath(); g.arc(64, 64, r, 0, 7); g.stroke(); } for (let a = 0; a < 16; a++) { g.beginPath(); g.moveTo(64, 64); g.lineTo(64 + Math.cos(a / 16 * 6.283) * 64, 64 + Math.sin(a / 16 * 6.283) * 64); g.stroke(); } }, false);
-  const top = new THREE.Mesh(new THREE.CircleGeometry(.56, 24), L({ map: lace })); top.rotation.x = -Math.PI / 2; top.position.set(ox + 3.6, y + .745, oz - .2); scene.add(top);
-  for (const [dx, dz, c, h] of [[-.15, .05, 0x2e7d32, .32], [.1, -.12, 0xf1f1f1, .26], [.2, .15, 0x6d4c41, .3], [-.05, -.2, 0x90caf9, .22]]) { const bt = new THREE.Mesh(new THREE.CylinderGeometry(.045, .05, h, 8), L({ color: c })); bt.position.set(ox + 3.6 + dx, y + .745 + h / 2, oz - .2 + dz); scene.add(bt); }
+  const flores = canvasTex(256, 128, (g, w, h) => { g.fillStyle = '#9a6a4c'; g.fillRect(0, 0, w, h); for (let i = 0; i < 40; i++) { const x = (i * 53) % w, yy = ((i * 37) % h); g.strokeStyle = 'rgba(240,215,170,.85)'; g.lineWidth = 1.5; for (let p = 0; p < 10; p++) { const a = p * .63; g.beginPath(); g.moveTo(x, yy); g.lineTo(x + Math.cos(a) * 12, yy + Math.sin(a) * 12); g.stroke(); } } });
+  const mc = new THREE.Mesh(new THREE.CylinderGeometry(.58, .66, .74, 20, 1, true), L({ map: flores, side: THREE.DoubleSide })); mc.position.set(ox + 3.55, y + .37, oz + 2.55); scene.add(mc);
+  const top = new THREE.Mesh(new THREE.CircleGeometry(.6, 24), L({ map: flores })); top.rotation.x = -Math.PI / 2; top.position.set(ox + 3.55, y + .742, oz + 2.55); scene.add(top);
+  const cris = new THREE.Mesh(new THREE.CylinderGeometry(.62, .62, .015, 24), new THREE.MeshLambertMaterial({ color: 0xcfe0e0, transparent: true, opacity: .35 })); cris.position.set(ox + 3.55, y + .755, oz + 2.55); scene.add(cris);
+  G.box(ox + 3.55, y + .76, oz + 2.6, .1, .04, .07, 1, 0, col('#222')); G.box(ox + 3.55, y + .8, oz + 2.62, .36, .25, .025, 1, 0, col('#151515')); G.box(ox + 3.55, y + .82, oz + 2.595, .32, .2, .005, 1, 0, col('#26323c')); // la tele
+  for (const [dx, dz, c, h] of [[.3, .2, 0xcfe8f5, .3], [.38, .05, 0xe8eef2, .26], [-.35, .2, 0xcfe8f5, .22]]) { const bt = new THREE.Mesh(new THREE.CylinderGeometry(.04, .045, h, 8), new THREE.MeshLambertMaterial({ color: c, transparent: true, opacity: .6 })); bt.position.set(ox + 3.55 + dx, y + .76 + h / 2, oz + 2.55 + dz); scene.add(bt); }
+  // la bandera de España en su palo, encima de la tele
+  const ban = canvasTex(96, 64, (g, w, h) => { g.fillStyle = '#c60b1e'; g.fillRect(0, 0, w, h); g.fillStyle = '#ffc400'; g.fillRect(0, h / 4, w, h / 2); }, false);
+  plane(.55, .37, new THREE.MeshLambertMaterial({ map: ban, side: THREE.DoubleSide }), ox + HW - .03, y + 2.45, oz + 2.4, -Math.PI / 2).rotation.z = .1;
+  G.box(ox + HW - .04, y + 2.62, oz + 2.25, .01, .01, .45, Math.cos(.35), Math.sin(.35), col('#c9a26b'));
+  // la otra puerta oscura y el cuadro de la custodia entre las dos, con su interruptor
+  G.box(ox - 1.95, y, oz + HD - .02, .48, 2.15, .02, 1, 0, col('#3e2418')); G.box(ox - 1.6, y + 1.0, oz + HD - .05, .03, .03, .03, 1, 0, col('#c0c0c0'));
+  const cus = canvasTex(64, 96, (g, w, h) => { g.fillStyle = '#e8eef4'; g.fillRect(0, 0, w, h); g.strokeStyle = '#c9a227'; g.fillStyle = '#d8b44a'; g.lineWidth = 2; g.beginPath(); g.arc(w / 2, h * .38, 14, 0, 7); g.stroke(); for (let a = 0; a < 16; a++) { g.beginPath(); g.moveTo(w / 2 + Math.cos(a * .39) * 15, h * .38 + Math.sin(a * .39) * 15); g.lineTo(w / 2 + Math.cos(a * .39) * 22, h * .38 + Math.sin(a * .39) * 22); g.stroke(); } g.fillRect(w / 2 - 2, h * .5, 4, h * .28); g.fillRect(w / 2 - 10, h * .78, 20, 4); }, false);
+  plane(.34, .46, L({ color: 0xb8902e }), ox - 1.05, y + 1.75, oz + HD - .02, Math.PI); plane(.28, .4, L({ map: cus }), ox - 1.05, y + 1.75, oz + HD - .03, Math.PI);
+  G.box(ox - 1.05, y + 1.25, oz + HD - .03, .05, .05, .01, 1, 0, col('#f2f0ea'));
   // --- dos sillones orejeros con mantas naranjas ---
-  const armchair = (x, z, ang) => { const c = Math.cos(ang), s = Math.sin(ang), P = (lx, lz) => [x + lx * c - lz * s, z + lx * s + lz * c], cr = col('#d8c79a');
+  const armchair = (x, z, ang) => { const c = Math.cos(ang), s = Math.sin(ang), P = (lx, lz) => [x + lx * c - lz * s, z + lx * s + lz * c], cr = col('#c9a94e');
     G.box(x, y, z, .42, .42, .4, c, s, cr); { const [a, b] = P(0, -.36); G.box(a, y + .42, b, .42, .62, .1, c, s, cr); }
     for (const e of [-1, 1]) { const [a, b] = P(e * .38, 0); G.box(a, y + .42, b, .07, .2, .4, c, s, cr); const [a2, b2] = P(e * .38, -.28); G.box(a2, y + .62, b2, .07, .38, .12, c, s, cr); }
     { const [a, b] = P(0, -.3); G.box(a, y + .85, b, .44, .3, .14, c, s, col('#f0a540')); } { const [a, b] = P(.05, .05); G.box(a, y + .43, b, .36, .02, .34, c, s, col('#e8952e')); }
@@ -6191,10 +6299,7 @@ function buildGary() {
   carved(ox - HW + .4, oz - 2.75, Math.PI / 2); enea(ox - HW + .4, oz + 1.35, Math.PI / 2); enea(ox - HW + .4, oz + 2.3, Math.PI / 2, '#a8232b');
   G.box(ox - HW + .4, y + .45, oz + 1.35, .06, .015, .06, 1, 0, col('#9e9e9e'));
   const chair = (x, z, a) => { const c = Math.cos(a), s = Math.sin(a); G.box(x, y, z, .2, .45, .2, c, s, col('#6b4423')); G.box(x - s * .18, y + .45, z - c * .18, .2, .45, .025, c, s, col('#6b4423')); };
-  for (const [x, z, a] of [[-.9, 0, Math.PI / 2], [.9, 0, -Math.PI / 2], [0, -.8, 0], [0, .8, Math.PI], [3.8, 1.6, -1.6], [3.8, 2.6, -1.5], [-1.4, -2.95, 0], [1.6, 2.95, Math.PI]]) chair(ox + x, oz + z, a);
-  // --- la tele en una mesa al lado de la puerta ---
-  G.box(ox - 2.2, y, oz + 2.9, .6, .7, .32, 1, 0, col('#5d3b22'));
-  G.box(ox - 2.2, y + .7, oz + 2.95, .38, .28, .05, 1, 0, col('#222')); G.box(ox - 2.2, y + .84, oz + 2.92, .32, .2, .01, 1, 0, col('#3c5a7a'));
+  for (const [x, z, a] of [[-1.4, -2.95, 0], [1.6, 2.95, Math.PI]]) chair(ox + x, oz + z, a);
   // --- cuadros: el lienzo grande encima de los sillones y una foto enmarcada ---
   const art = canvasTex(256, 384, (g, w, h) => { // óleo original: el castillo de la Coracera al anochecer
     const sk = g.createLinearGradient(0, 0, 0, h); sk.addColorStop(0, '#2b1d3a'); sk.addColorStop(.55, '#b5654a'); sk.addColorStop(.75, '#e8b070'); g.fillStyle = sk; g.fillRect(0, 0, w, h);
@@ -6209,11 +6314,11 @@ function buildGary() {
   plane(.42, .52, L({ color: 0xc9a227 }), ox + .3, y + 2.25, oz - HD + .02, 0); plane(.36, .45, L({ map: photo }), ox + .3, y + 2.25, oz - HD + .03, 0);
   // --- detalles: la cuerda en el suelo ---
   for (let i = 0; i < 9; i++) G.box(ox + .9 + i * .13, y + .015, oz + 1.4 + Math.sin(i * .9) * .12, .08, .012, .015, Math.cos(i * .4), Math.sin(i * .4), col('#d9d4c7'));
-  finishRoom(R); glow(ox, IY + 3.38, oz, 1, .3);
+  finishRoom(R);
   wallSign('Casa de la abuela de Gary', ox - 1.6, y + 2.75, oz - HD + .03, 0, 2.2, .4, '#5d3b22', '#efe6d0');
   DOORS.push({ room: 'gary', x: ox, z: oz + .7, r: 1.3, label: 'Abrir los cajones (alijo)', short: 'ALIJO', act: stashDlg });
   DOORS.push({ room: 'gary', x: ox + 3.7, z: oz - 1.6, r: 1.2, label: 'Salir al balcón', short: 'BALCÓN', act: () => { S.tox = Math.max(0, (S.tox || 0) - .1); hint('Sales al balcón: La Marquesina a tus pies. Aire fresco.', 3); } });
-  DOORS.push({ room: 'gary', x: ox - 2.2, z: oz + 2.3, r: 1.1, label: 'Ver la tele de la abuela', short: 'TELE', act: () => hint(pickM(['Echan un concurso de los de toda la vida. La abuela lo tendría puesto a todo volumen.', 'Noticias: «Aumentan los controles de la Guardia Civil en la Sierra Oeste».', 'Telenovela. Alguien ha descubierto que su hermano es su padre.']), 3.5) });
+  DOORS.push({ room: 'gary', x: ox + 2.8, z: oz + 2.2, r: 1.1, label: 'Ver la tele de la abuela', short: 'TELE', act: () => hint(pickM(['Echan un concurso de los de toda la vida. La abuela lo tendría puesto a todo volumen.', 'Noticias: «Aumentan los controles de la Guardia Civil en la Sierra Oeste».', 'Telenovela. Alguien ha descubierto que su hermano es su padre.']), 3.5) });
   const od = DOORS.find(d => d.id === 'ortiz'); const p = od ? { x: od.x + 3.2, z: od.z } : roadPointNear(POI.corredera);
   const g = new THREE.Group(); const ring = new THREE.Mesh(new THREE.TorusGeometry(.8, .06, 6, 24), new THREE.MeshBasicMaterial({ color: 0xc9a227 })); ring.rotation.x = Math.PI / 2; ring.position.y = .1; g.add(ring);
   const sp = textSprite('Portal · 2º piso', .5, '#fff', 'rgba(90,60,30,.9)'); sp.position.y = 2.4; g.add(sp); g.position.set(p.x, hgt(p.x, p.z), p.z); scene.add(g);
@@ -11147,7 +11252,7 @@ function updFiestas(dt) {
 let garyDark = null, garyCrack = null;
 function buildGaryProblems() {
   const R = ROOMS.gary; if (!R) return;
-  garyCrack = textSprite('El techo cruje…', .3, '#fff', 'rgba(120,60,0,.9)'); garyCrack.position.set(R.ox, IY + 3, R.oz); garyCrack.userData.sc = garyCrack.scale.clone(); garyCrack.scale.set(.0001, .0001, .0001); scene.add(garyCrack);
+  garyCrack = textSprite('El techo cruje…', .2, '#fff', 'rgba(120,60,0,.9)'); garyCrack.position.set(R.ox - 2.2, IY + 2.95, R.oz - 1.6); garyCrack.userData.sc = garyCrack.scale.clone(); garyCrack.scale.set(.0001, .0001, .0001); scene.add(garyCrack);
   garyDark = document.createElement('div'); garyDark.style.cssText = 'position:fixed;inset:0;background:radial-gradient(circle at 50% 55%,rgba(0,0,0,.55),rgba(0,0,0,.93) 60%);pointer-events:none;z-index:4;display:none'; document.body.appendChild(garyDark);
   DOORS.push({ room: 'gary', x: R.ox - 3.6, z: R.oz + 2.6, r: 1.2, get label() { return S.garyLuz ? 'Cuadro eléctrico: arreglarlo tú' : 'Cuadro eléctrico'; }, short: 'LUZ', act: () => S.garyLuz ? openDlg({ name: 'Cuadro eléctrico', text: 'Han saltado los plomos y hay cables sueltos. ¿Lo arreglas tú o llamas al Chispas?', opts: [['Arreglarlo yo (juego)', () => { closeDlg(); wireGame(); }], ['Escribir al Chispas por Gusap', () => { closeDlg(); openPhone(); phoneApp('gusap'); GUS.open = 'chispas'; gusRender(); }], ['Nada', closeDlg]] }) : hint('Todo funciona. De momento', 2) });
   DOORS.push({ room: 'gary', x: R.ox + 1.8, z: R.oz + .2, r: 1.2, label: 'Mirar el techo', short: 'TECHO', act: () => { const v = Math.round(S.garyRoof || 0); openDlg({ name: 'El techo', text: v < 20 ? 'El techo aguanta. Un poco amarillento, pero aguanta.' : v < 60 ? `Hay grietas y cae polvillo. Esto va a más (${v}%). Solo lo puede arreglar alguien que sepa: Dani Bao.` : `¡SE ESTÁ HUNDIENDO! (${v}%) Si se cae, adiós a todo lo del alijo. Escríbele YA a Dani Bao.`, opts: [['Escribir a Dani Bao', () => { closeDlg(); openPhone(); phoneApp('gusap'); GUS.open = 'dani'; gusRender(); }], ['Luego', closeDlg]] }); } });
@@ -11161,7 +11266,8 @@ function garyRoofCall() {
 }
 function garyLightCall() { if (!S.garyLuz) return gusSay('chispas', 0, 'Si la luz va bien, no me hagas venir, que cobro igual.'); if (S.money < 80) return gusSay('chispas', 0, 'Son 80 €, primo. Cuando los tengas, me llamas.'); S.money -= 80; updMoney(); S.garyLuz = 0; save(); gusSay('chispas', 0, 'Arreglado. 80 €. Y no toquéis el cuadro, que la abuela de Gary tenía la instalación del año de la polca ⚡'); }
 function updGary(dt) {
-  if (S.garyDay !== S.dayN) { if (S.garyDay !== undefined) { S.garyRoof = Math.min(100, (S.garyRoof || 0) + mr(6, 14)); if (!S.garyLuz && Math.random() < .3) S.garyLuz = 1; if (S.garyRoof >= 100) { S.stash.inv = {}; S.stash.weap = {}; S.garyRoof = 0; banner('¡SE HA CAÍDO EL TECHO!', 'En casa de la abuela de Gary. Has perdido todo el alijo', 4); pgPost('daperez', '😱 Se ha hundido el techo de un piso en la Corredera. Dicen que había «cosas» guardadas…', 'post'); } } S.garyDay = S.dayN; save(); }
+  if (S.garyDay !== S.dayN) { if (S.garyDay !== undefined) { S.garyRoof = Math.min(100, (S.garyRoof || 0) + mr(6, 14)); if (!S.garyLuz && Math.random() < .3) S.garyLuz = 1; if (S.garyRoof >= 100) { techoCae(); S.stash.inv = {}; S.stash.weap = {}; S.garyRoof = 0; banner('¡SE HA CAÍDO EL TECHO!', 'En casa de la abuela de Gary. Has perdido todo el alijo', 4); pgPost('daperez', '😱 Se ha hundido el techo de un piso en la Corredera. Dicen que había «cosas» guardadas…', 'post'); } } S.garyDay = S.dayN; save(); }
+  techoPon(S.garyRoof || 0); updTecho(dt);
   // la luz se puede ir en cualquier momento estando dentro
   if (S.inside === 'gary' && !S.garyLuz && Math.random() < dt / 400) { S.garyLuz = 1; save(); hint('¡Se ha ido la luz! Mira el cuadro eléctrico', 3); }
   if (garyDark) garyDark.style.display = S.inside === 'gary' && S.garyLuz ? 'block' : 'none';
