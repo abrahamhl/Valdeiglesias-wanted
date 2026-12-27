@@ -99,5 +99,35 @@ describe('Juegos, voz, promotora y mapa', async () => {
     expect(ob.siguienteDeco(0)?.[0]).toBe('trofeo');
     expect(ob.siguienteDeco(9999)).toBeNull();
   });
+  it('Pase de Batalla (20 niveles), Rangos, Peñas, Duelos Express y branding ismajaki.com', async () => {
+    const [ps, pj, ta, ma, ob] = await Promise.all([m('pase'), m('personaje'), m('taller'), m('mansion'), m('obra')]);
+    expect(ps.RECOMPENSAS_PASE).toHaveLength(20);
+    expect(ps.nivelPase(0)).toBe(1);
+    expect(ps.nivelPase(ps.XP_NIVEL * 4)).toBe(5);
+    expect(ps.nivelPase(999999)).toBe(20);
+    expect(ps.rangoDe(1000).id).toBe('bronce');
+    expect(ps.rangoDe(1400).id).toBe('oro');
+    expect(ps.rangoDe(2500).id).toBe('leyenda');
+    expect(ps.calculaElo(1000, { gano: true, conAmigos: true, expr: true })).toBeGreaterThan(ps.calculaElo(1000, { gano: true, conAmigos: false }));
+    expect(ps.calculaElo(800, { gano: false, puesto: 3, cuantos: 4 })).toBe(800);
+    expect(ps.limpiaTag('  ja-ki!99 ')).toBe('JAKI');
+    expect(ps.nivelClan(0)).toBe(1);
+    expect(ps.nivelClan(1800)).toBeGreaterThan(1);
+    const sane = ps.sanaPase({ pase: { xp: -50, cobrados: 'mal' }, comp: { elo: 10 }, clan: { tag: '<b>jaki</b>', nombre: '  Peña   Top  ', color: 'url(x)' } });
+    expect(sane.p.xp).toBe(0);
+    expect(sane.c.elo).toBe(800);
+    expect(sane.clan.tag).toBe('BJAK');
+    expect(sane.clan.color).toBe('#ffd23f');
+    for (const r of ps.RECOMPENSAS_PASE) if (r.tipo === 'skin' || r.tipo === 'leyenda') expect(pj.GENTE.some((q: any) => q[0] === r.id), r.id).toBe(true);
+    for (const [id, q] of Object.entries<any>(gr.EXPRES)) { expect(sa.PLANES).toContain(q.base); expect(id.length).toBeLessThanOrEqual(30); }
+    const vins = ta.PIEZAS.Vinilos[0][3].map((v: any) => v[0]);
+    expect(vins).toContain(7); expect(vins).toContain(8);
+    expect(sa.desempaqueta(sa.empaqueta('padel', { vin: 8, placa: 'ISMAJAKI' }), ['padel'])?.mods).toEqual({ vin: 8, placa: 'ISMAJAKI' });
+    expect(ma.ESTILOS.ismajaki).toBeTruthy();
+    expect(ma.REFORMAS.marca).toBeTruthy();
+    expect(ob.COSAS.cabina_jaki).toBeTruthy();
+    expect(ob.COSAS.monolito_jaki).toBeTruthy();
+  });
 });
+
 

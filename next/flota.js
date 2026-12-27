@@ -95,11 +95,37 @@ float nxVinilo(vec3 p,float t){ float x=abs(p.x),z=p.z/nxDi.z,y=p.y/nxDi.y;
       const met = new T.MeshStandardMaterial({ color: m.esc === 3 ? '#b7a6d8' : '#d9dde2', roughness: .22, metalness: .75 }), hueco = new T.MeshBasicMaterial({ color: '#050505' }), pon = (x, y, z, r, l, lado = 0) => { const a = new T.Mesh(new T.CylinderGeometry(r, r * .94, l, 14, 1, true).rotateX(Math.PI / 2), met), b = new T.Mesh(new T.CircleGeometry(r * .86, 14).rotateY(Math.PI), hueco); met.side = T.DoubleSide; b.position.z = -l / 2 + .03; const q = new T.Group(); q.add(a, b); q.position.set(x, y, z); q.rotation.y = lado; G.add(q); };
       const z = -L / 2 + .06, y = .27; if (m.esc === 1) for (const x of [-1, 1]) pon(x * W * .3, y, z, .05, .3); else if (m.esc === 2) pon(W * .27, y + .01, z, .095, .42); else if (m.esc === 3) for (const x of [-1, 1]) pon(x * W * .28, y + .01, z, .085, .42); else if (m.esc === 4) for (const x of [-1, 1]) for (const q of [0, .15]) pon(x * (W * .3 - q), y, z, .062, .34); else for (const x of [-1, 1]) for (const q of [0, .16]) pon(x * W * .45, .2, -.5 - q, .05, .24, x > 0 ? -Math.PI / 2 : Math.PI / 2);
     }
+    if (m.vin === 7 || m.vin === 8) {
+      const matV = marcaJaki(m.vin === 8, m.vcol || '#ffd23f');
+      for (const s of [-1, 1]) {
+        const p = new T.Mesh(new T.PlaneGeometry(L * .46, .26), matV);
+        p.position.set(s * (W * .492), .68, 0);
+        p.rotation.y = s * Math.PI / 2;
+        G.add(p);
+      }
+      const cap = new T.Mesh(new T.PlaneGeometry(W * .62, .26), matV);
+      cap.position.set(0, .86, L * .26);
+      cap.rotation.x = -Math.PI / 2 + .18;
+      G.add(cap);
+    }
     if (m.neon) { F.neonT ??= brillo(); const n = new T.Mesh(new T.PlaneGeometry(W + 1.5, L + 1.4).rotateX(-Math.PI / 2), new T.MeshBasicMaterial({ map: F.neonT, color: m.neon, transparent: true, opacity: .95, blending: T.AdditiveBlending, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -6, polygonOffsetUnits: -6 })); n.position.y = .035 - baja; G.add(n); }
     c.mesh.add(G); c.nxNeon = m.neon || null;
     const pl = c.mesh.children.filter((o) => o.geometry?.parameters?.width === .52); for (const o of pl) { o.userData.y0 ??= o.position.y; o.position.y = o.userData.y0 + baja; if (m.placa) { o.userData.m0 ??= o.material; o.material = placa(m.placa); } else if (o.userData.m0) o.material = o.userData.m0; }
   }
-  let nt = null; const placas = {}, brillo = () => { if (nt) return nt; const cv = document.createElement('canvas'); cv.width = cv.height = 64; const x = cv.getContext('2d'), im = x.createImageData(64, 64); for (let j = 0; j < 64; j++) for (let i = 0; i < 64; i++) { const u = Math.max(0, Math.abs(i / 31.5 - 1) - .5) / .5, v = Math.max(0, Math.abs(j / 31.5 - 1) - .72) / .28, a = Math.max(0, 1 - Math.hypot(u, v)), k = (j * 64 + i) * 4; im.data[k] = im.data[k + 1] = im.data[k + 2] = 255 * a * a; im.data[k + 3] = 255; } x.putImageData(im, 0, 0); return nt = new T.CanvasTexture(cv); };
+  let nt = null; const placas = {}, marcasJ = {}, brillo = () => { if (nt) return nt; const cv = document.createElement('canvas'); cv.width = cv.height = 64; const x = cv.getContext('2d'), im = x.createImageData(64, 64); for (let j = 0; j < 64; j++) for (let i = 0; i < 64; i++) { const u = Math.max(0, Math.abs(i / 31.5 - 1) - .5) / .5, v = Math.max(0, Math.abs(j / 31.5 - 1) - .72) / .28, a = Math.max(0, 1 - Math.hypot(u, v)), k = (j * 64 + i) * 4; im.data[k] = im.data[k + 1] = im.data[k + 2] = 255 * a * a; im.data[k + 3] = 255; } x.putImageData(im, 0, 0); return nt = new T.CanvasTexture(cv); };
+  function marcaJaki(oro, col) {
+    const key = `${oro ? 'o' : 'p'}:${col}`; if (marcasJ[key]) return marcasJ[key];
+    const cv = document.createElement('canvas'); cv.width = 512; cv.height = 96; const x = cv.getContext('2d');
+    const g2 = x.createLinearGradient(0, 0, 512, 96);
+    if (oro) { g2.addColorStop(0, '#120f08'); g2.addColorStop(.5, '#2b200c'); g2.addColorStop(1, '#120f08'); }
+    else { g2.addColorStop(0, '#120d1f'); g2.addColorStop(.5, '#2b123d'); g2.addColorStop(1, '#0d192c'); }
+    x.fillStyle = g2; x.fillRect(0, 8, 512, 80);
+    x.fillStyle = oro ? '#ffd23f' : '#ff2bd0'; x.fillRect(0, 8, 512, 7); x.fillRect(0, 81, 512, 7);
+    x.fillStyle = oro ? '#ffd23f' : col || '#ffffff'; x.font = 'italic 900 54px Impact,"Arial Narrow",sans-serif'; x.textAlign = 'center'; x.textBaseline = 'middle';
+    x.fillText('ISMAJAKI.COM', 256, 50, 470);
+    const tx = new T.CanvasTexture(cv); tx.colorSpace = T.SRGBColorSpace;
+    return marcasJ[key] = new T.MeshBasicMaterial({ map: tx, transparent: true, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -4 });
+  }
   function placa(t) { if (placas[t]) return placas[t]; const cv = document.createElement('canvas'); cv.width = 256; cv.height = 56; const x = cv.getContext('2d'); x.fillStyle = '#f6f6f2'; x.fillRect(0, 0, 256, 56); x.fillStyle = '#1a3fa0'; x.fillRect(3, 3, 28, 50); x.fillStyle = '#fff'; x.font = 'bold 15px sans-serif'; x.textAlign = 'center'; x.fillText('E', 17, 46); x.fillStyle = '#111'; x.font = 'bold 38px "Arial Narrow",Arial,sans-serif'; x.textBaseline = 'middle'; x.fillText(t, 144, 30, 206); return placas[t] = new T.MeshBasicMaterial({ map: new T.CanvasTexture(cv) }); }
   const quitaMat = (m) => { const i = window.STREET.mats.indexOf(m); if (i >= 0) window.STREET.mats.splice(i, 1); m.dispose(); };
 

@@ -6,9 +6,9 @@ import { mejora } from './taller.js';
 const T = window.THREE, D = document, e$ = (n) => Math.round(n).toLocaleString('es-ES', { useGrouping: 'always' }) + ' €', lim = (v, a, b) => Math.max(a, Math.min(b, v));
 /** Con lo que arrancas: el Golf y el Subaru preparados, una berlina ancha y el blindado. */
 export const COCHAZOS = {
-  padel: ['Pádel GTR', { pint: '#b8140f', vin: 1, vcol: '#0f1012', llanta: '#e0b52e', talla: 1, aler: 2, alto: 1, kit: 2, cris: 1, neon: '#ff2d2d', placa: 'JAKI 1', motor: 2, turbo: 2, gomas: 1, frenos: 1, nitro: 1, esc: 3 }],
+  padel: ['Pádel GTR', { pint: '#b8140f', vin: 7, vcol: '#ffd23f', llanta: '#e0b52e', talla: 1, aler: 2, alto: 1, kit: 2, cris: 1, neon: '#ff2d2d', placa: 'ISMAJAKI', motor: 2, turbo: 2, gomas: 1, frenos: 1, nitro: 1, esc: 3 }],
   pleya: ['Pléyade STR', { pint: '#13409f', vin: 2, vcol: '#e0b52e', llanta: '#e0b52e', aler: 3, alto: 1, kit: 1, placa: 'JAKI 2', motor: 2, turbo: 2, gomas: 2, frenos: 1, nitro: 1, esc: 2 }],
-  bav3: ['Baviera S3', { pint: '#101114', acab: 'mate', llanta: '#c9a227', talla: 1, aler: 1, alto: 1, kit: 2, cris: 2, neon: '#ffb400', placa: 'JAKI 3', motor: 1, turbo: 1, gomas: 1, esc: 4 }],
+  bav3: ['Baviera S3', { pint: '#101114', acab: 'mate', vin: 8, vcol: '#ffd23f', llanta: '#c9a227', talla: 1, aler: 1, alto: 1, kit: 2, cris: 2, neon: '#ffb400', placa: 'JAKI COM', motor: 1, turbo: 1, gomas: 1, esc: 4 }],
   titan: ['Titán G63 blindado', { pint: '#0c0d0f', llanta: '#c9a227', cris: 2, placa: 'JAKI 4', motor: 2, turbo: 1, gomas: 2, esc: 1 }],
 };
 /** Nota del salto a la piscina: cuenta la altura y si te has tirado con ganas. */

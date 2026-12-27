@@ -16,7 +16,7 @@ export function creaProgreso(g) {
   function da(cuanto, por = '') {
     const n = nx(), a = nivelDe(n.xp); n.xp += Math.round(cuanto); const b = nivelDe(n.xp), de = xpPara(b);
     E.children[0].textContent = 'Nivel ' + b; E.querySelector('u').style.transform = `scaleX(${(n.xp - de) / (xpPara(b + 1) - de)})`; E.lastChild.textContent = `+${Math.round(cuanto)}${por ? ' · ' + por : ''}`; E.classList.add('on'); clearTimeout(quita); quita = setTimeout(() => E.classList.remove('on'), 3200);
-    if (b > a) { let t = 0; for (let i = a + 1; i <= b; i++) t += paga(i); g.S.money += t; g.updMoney(); g.uiSnd('success'); g.banner('NIVEL ' + b, `+${t.toLocaleString('es-ES')} € · mira en el móvil qué se ha abierto`, 3.6); } g.save(); oye?.(por); return b;
+    if (b > a) { let t = 0; for (let i = a + 1; i <= b; i++) t += paga(i); g.S.money += t; g.updMoney(); g.uiSnd('success'); g.banner('NIVEL ' + b, `+${t.toLocaleString('es-ES')} € · mira en el móvil qué se ha abierto`, 3.6); } const ps = window.__next?.pase; if (ps && cuanto > 0 && por !== 'misión semanal') { ps.sumaXp(Math.max(10, Math.round(cuanto * .65)), por); if (/^(trabajillo|reparto|misión|2 misiones|3 misiones|carrera)/.test(por)) ps.apunta('trabajos', 1); } g.save(); oye?.(por); return b;
   }
   return {
     set alDar(f) { oye = f; }, nx, da, get nivel() { return nivelDe(nx().xp); }, get resto() { const n = nx(), b = nivelDe(n.xp); return { xp: n.xp, falta: xpPara(b + 1) - n.xp, parte: (n.xp - xpPara(b)) / (xpPara(b + 1) - xpPara(b)) }; },

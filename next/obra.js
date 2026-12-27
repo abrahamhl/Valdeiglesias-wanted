@@ -20,6 +20,7 @@ export const COSAS = {
   plaza: ['Plaza de garaje', 900, 2.9, 5.4, 'Coches', 1, 'f', 'coche'], cochera: ['Cochera con techo', 3800, 3.6, 6, 'Coches', 4, 'f', 'coche'], herramientas: ['Banco de taller', 1500, 1.8, .7, 'Coches', 2, '', 'taller'],
   bancal: ['Bancal de cultivo', 240, 3, 2.4, 'Campo', 1, 'f', 'cultivo'], riego: ['Riego por goteo', 1200, 1.2, 1.2, 'Campo', 4, 'f'], barril: ['Barril de vino', 210, .9, .9, 'Campo', 2, ''],
   trofeo: ['Copa de San Martín', 650, .8, .8, 'VIP', 1, '', 'brindar', 30], neon: ['Cartel neón Wanted', 1100, 2.2, .4, 'VIP', 1, '', 'tele', 60], recreativa: ['Máquina recreativa', 1400, .9, .9, 'VIP', 2, 'd', 'jugar', 90], barra: ['Barra de bar con neón', 2200, 2.6, 1.1, 'VIP', 2, '', 'brindar', 130], billar: ['Mesa de billar', 2800, 2.5, 1.5, 'VIP', 3, 'd', 'jugar', 180], bola: ['Foco de discoteca', 1800, 1.2, 1.2, 'VIP', 3, '', 'musica', 220], toro: ['Toro dorado del ruedo', 4500, 1.8, 1.2, 'VIP', 4, 'f', 'brindar', 320],
+  cabina_jaki: ['Cabina Ismajaki.com', 1900, 2.4, 1.1, 'VIP', 1, '', 'musica', 0, 10], monolito_jaki: ['Monolito Ismajaki.com', 3200, 1.4, 1.4, 'VIP', 1, 'f', 'brindar', 0, 19],
 };
 export const PESTANAS = ['Obra', 'Patio', 'Casa', 'Coches', 'Música', 'Campo', 'VIP'];
 /** Próxima decoración VIP bloqueada por fichas, o null si ya están todas abiertas. */

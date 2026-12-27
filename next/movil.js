@@ -4,11 +4,12 @@ import { PARCELAS, siguienteDeco } from './obra.js';
 import { CIRCUITOS } from './carreras.js';
 import { SITIOS, nombreSitio } from './salas.js';
 import { siguienteSkin } from './personaje.js';
-import { bonoRacha } from './grupo.js';
+import { bonoRacha, EXPRES } from './grupo.js';
+import { PENAS_BASE, nivelClan } from './pase.js';
 const euros = (n) => Math.round(n).toLocaleString('es-ES') + ' €';
-export const FONDOS = { atardecer: ['Atardecer', 'linear-gradient(165deg,#28335f,#a14a4e 62%,#e2934a)'], pantano: ['Pantano', 'linear-gradient(180deg,#0e3a46,#1d7a7d 55%,#c8c07a)'], noche: ['Noche', 'radial-gradient(circle at 70% 18%,#e9e6cf 0 5%,#20283d 6%,#0a0d16 70%)'], encina: ['Encina', 'linear-gradient(170deg,#1d2a17,#4c6130 60%,#b29a5c)'], granito: ['Granito', 'linear-gradient(150deg,#3b3d42,#6d6c6a 55%,#33343a)'], vino: ['Vino', 'linear-gradient(170deg,#1c0a14,#6a1532 70%,#a8324a)'], racing: ['Racing', 'repeating-linear-gradient(115deg,#12203f 0 46px,#1e3f8f 46px 60px,#d9a63a 60px 68px)'], negro: ['Negro', '#08090b'] };
-export const FUNDAS = { negra: ['Negra', '#0d0d10'], blanca: ['Blanca', '#e8e6df'], roja: ['Roja', '#b3261e'], azul: ['Azul', '#1c4fa8'], oro: ['Oro', '#b08a3c'], verde: ['Verde', '#2d6a43'], rosa: ['Rosa', '#c9538a'], naranja: ['Naranja', '#d8641f'] };
-const APPS = [['sala', 'Amigos', '#1f9d57', 'SA'], ['juegos', 'Jugar', '#c0392b', 'VS'], ['carrera', 'Carreras', '#d8451f', 'GO'], ['garaje', 'Garaje', '#3d4756', 'V8'], ['casas', 'Casas', '#b08a3c', 'm²'], ['reparto', 'Repartos', '#c8662a', 'KM'], ['encargos', 'Encargos', '#8a2f2a', 'XX'], ['trucos', 'Trucos', '#1b1b1f', '★'], ['musica', 'Música', '#7a2f62', '♪'], ['obras', 'Solares', '#1b7a43', '€€'], ['aspecto', 'Aspecto', '#5a6470', 'Aa']];
+export const FONDOS = { atardecer: ['Atardecer', 'linear-gradient(165deg,#28335f,#a14a4e 62%,#e2934a)'], pantano: ['Pantano', 'linear-gradient(180deg,#0e3a46,#1d7a7d 55%,#c8c07a)'], noche: ['Noche', 'radial-gradient(circle at 70% 18%,#e9e6cf 0 5%,#20283d 6%,#0a0d16 70%)'], encina: ['Encina', 'linear-gradient(170deg,#1d2a17,#4c6130 60%,#b29a5c)'], granito: ['Granito', 'linear-gradient(150deg,#3b3d42,#6d6c6a 55%,#33343a)'], vino: ['Vino', 'linear-gradient(170deg,#1c0a14,#6a1532 70%,#a8324a)'], racing: ['Racing', 'repeating-linear-gradient(115deg,#12203f 0 46px,#1e3f8f 46px 60px,#d9a63a 60px 68px)'], ismajaki: ['Ismajaki.com', 'linear-gradient(155deg,#140c24,#7a1464 52%,#ffd23f)'], negro: ['Negro', '#08090b'] };
+export const FUNDAS = { negra: ['Negra', '#0d0d10'], blanca: ['Blanca', '#e8e6df'], roja: ['Roja', '#b3261e'], azul: ['Azul', '#1c4fa8'], oro: ['Oro', '#b08a3c'], ismajaki: ['Ismajaki Oro', '#d4a12a'], verde: ['Verde', '#2d6a43'], rosa: ['Rosa', '#c9538a'], naranja: ['Naranja', '#d8641f'] };
+const APPS = [['pase', 'Pase', '#b31b8e', 'BP'], ['pena', 'Peña', '#d49a1a', 'CL'], ['sala', 'Amigos', '#1f9d57', 'SA'], ['juegos', 'Jugar', '#c0392b', 'VS'], ['carrera', 'Carreras', '#d8451f', 'GO'], ['garaje', 'Garaje', '#3d4756', 'V8'], ['casas', 'Casas', '#b08a3c', 'm²'], ['reparto', 'Repartos', '#c8662a', 'KM'], ['encargos', 'Encargos', '#8a2f2a', 'XX'], ['trucos', 'Trucos', '#1b1b1f', '★'], ['musica', 'Música', '#7a2f62', '♪'], ['obras', 'Solares', '#1b7a43', '€€'], ['aspecto', 'Aspecto', '#5a6470', 'Aa']];
 
 export function creaMovil(g, op, { prog, finca, salas, carreras, flota }) {
   const M = { app: '' }, ph = document.getElementById('phone'), casa = document.getElementById('phHome'), rej = casa.querySelector('.apps'), V = document.createElement('div'); let puesto = false, lento = 0, pintado = '';
@@ -32,6 +33,40 @@ export function creaMovil(g, op, { prog, finca, salas, carreras, flota }) {
   const titulo = (t) => { const c = el('div', 'cab'); c.append(bot('‹', () => g.phoneApp('home')), el('b', '', t)); c.firstChild.setAttribute('aria-label', 'Volver al inicio'); return c; };
 
   const VISTAS = {
+    pase() {
+      const ps = window.__next?.pase, { p, c, clan } = ps.est(), nv = ps.nivel, r = ps.rango, pend = ps.pendientes();
+      return [
+        titulo('Pase Ismajaki.com'),
+        el('p', '', 'Sube los 20 niveles jugando con tus amigos o en solitario. Desbloquea skins premium ismajaki.com, vinilos, letrero gigante en tu mansión y decoración VIP.'),
+        linea(`Nivel ${nv} / 20`, `${p.xp} XP de temporada · ${pend ? `${pend} recompensas listas` : 'Al día'}`, bot(pend ? `Reclamar (${pend})` : 'Abrir Pase', () => { cierra(); ps.abre(); }, 'si')),
+        linea(`Rango: ${r.n}`, `Elo ${c.elo} · ${c.victorias} victorias en ${c.jugadas} partidas`, bot('Jugar', () => g.phoneApp('nx-juegos'))),
+        ...(clan ? [linea(`Peña [${clan.tag}] ${clan.nombre}`, `Nivel ${nivelClan(clan.xp)} · +10 % en premios`, bot('Peña', () => g.phoneApp('nx-pena')))] : [linea('Sin peña todavía', 'Únete o crea una peña con tus amigos para ganar +10 % en premios', bot('Peña', () => g.phoneApp('nx-pena'), 'si'))]),
+        bot('Ver pista de 20 niveles y misiones', () => { cierra(); ps.abre(); }, 'si'),
+      ];
+    },
+    pena() {
+      const ps = window.__next?.pase, clan = ps.clan, T = [titulo('Peñas y Clanes')];
+      if (clan) {
+        const nv = nivelClan(clan.xp);
+        T.push(
+          linea(`[${clan.tag}] ${clan.nombre}`, `Nivel ${nv} · ${clan.xp} XP · +10 % en premios y +${nv * 4} % XP del Pase`),
+          linea('Caja de la peña', `Dividendos cobrados: ${euros(clan.fondos)}`),
+          fila(
+            ...(salas.estado === 'dentro' ? [bot('Invitar en la sala', () => { salas.escribe(`¡Únete a mi peña [${clan.tag}] ${clan.nombre}!`); g.hint('Invitación enviada al chat de la sala', 2.4); }, 'si')] : []),
+            bot('Salir de la peña', () => { ps.salClan(); pinta(); }, 'no f0')
+          )
+        );
+      } else {
+        T.push(el('p', '', 'Crea tu propia peña con 2-3 amigos o únete a una del pueblo. Da +10 % extra en premios, etiqueta en el marcador y dividendos al subir de nivel.'));
+      }
+      T.push(el('h3', '', 'Crear tu peña'));
+      const iTag = el('input'); iTag.placeholder = 'TAG (2-4)'; iTag.maxLength = 4; iTag.autocapitalize = 'characters'; iTag.setAttribute('aria-label', 'Tag de la peña');
+      const iNom = el('input'); iNom.placeholder = 'Nombre de la peña'; iNom.maxLength = 26; iNom.setAttribute('aria-label', 'Nombre de la peña');
+      T.push(fila(iTag, iNom), bot('Crear / cambiar peña', () => { if (!ps.uneClan({ tag: iTag.value, nombre: iNom.value, color: '#ffd23f' })) return g.hint('Pon una etiqueta de 2 a 4 letras o números', 2.4); pinta(); }, 'si'));
+      T.push(el('h3', '', 'Peñas de San Martín'));
+      for (const q of PENAS_BASE) T.push(linea(`[${q.tag}] ${q.nombre}`, q.lema, bot(clan?.tag === q.tag ? 'Tu peña' : 'Unirme', () => { ps.uneClan(q); pinta(); }, clan?.tag === q.tag ? '' : 'si')));
+      return T;
+    },
     sala() {
       const T = [titulo('Amigos')]; if (salas.error) T.push(el('p', 'err', salas.error));
       if (!salas.codigo) {
@@ -41,9 +76,9 @@ export function creaMovil(g, op, { prog, finca, salas, carreras, flota }) {
       T.push(el('div', 'cod', salas.codigo)); const cop = bot('Pasar el código', async () => { const t = `Entra en mi sala de Valdeiglesias Wanted. Código: ${salas.codigo}${/^https:$/.test(location.protocol) && window.top === window && !window.VWApp && location.hostname !== 'localhost' ? `\n${location.origin}${location.pathname}?sala=${salas.codigo}` : ''}`; try { if (window.VWApp?.comparte) window.VWApp.comparte(t); else if (navigator.share) await navigator.share({ text: t }); else { await navigator.clipboard.writeText(salas.codigo); cop.textContent = 'Copiado'; } } catch (e) { if (e.name !== 'AbortError') cop.textContent = 'Dicta el código: ' + salas.codigo; } }); T.push(fila(cop, bot('Salir de la sala', () => salas.sal(), 'no f0')));
       if (salas.estado !== 'dentro') { T.push(el('p', '', salas.estado === 'fuera' ? '' : 'Entrando…')); return T; }
       const vz = window.__next?.voz; if (vz) { T.push(fila(vz.on ? bot(vz.mudo ? 'Abrir el micro' : 'Silenciar el micro', () => { vz.calla(); pinta(); }) : bot('Entrar en el chat de voz', () => vz.entra(), 'si'), ...(vz.on ? [bot('Salir de la voz', () => vz.cuelga(), 'no f0')] : []))); if (vz.error) T.push(el('p', 'err', vz.error)); vz.alCambiar(() => { if (M.app === 'sala') pinta(); }); if (!vz.on) T.push(el('p', '', 'La voz va directa entre vuestros móviles. Eso implica que los de la sala pueden ver tu dirección de internet: úsalo con gente de confianza.')); }
-      const co = prog.nx().coop;
-      T.push(linea(`Fichas de sala: ${co.pts}`, `Racha ×${co.racha} (+${Math.round((bonoRacha(co.racha) - 1) * 100)} % premio) · sigue jugando aunque se vayan`, bot('Jugar', () => g.phoneApp('nx-juegos'), 'si')));
-      T.push(el('h3', '', 'En la sala')); for (const p of salas.gente) T.push(linea(p.n + (p.yo ? ' (tú)' : ''), [flota.NOMBRE?.[p.coche] ?? (p.coche || 'A pie'), p.d === null || p.yo ? '' : p.d < 1000 ? `a ${Math.round(p.d)} m` : `a ${(p.d / 1000).toFixed(1).replace('.', ',')} km`, { v: 'va', n: 'no va', a: 'ha llegado', c: 'corriendo', p: 'jugando' }[p.e]].filter(Boolean).join(' · '), ...(p.x !== undefined && !p.yo ? [bot('Ir', () => { g.routeTo({ x: p.x, z: p.z }); cierra(); })] : [])));
+      const co = prog.nx().coop, ps = window.__next?.pase;
+      T.push(linea(`Fichas: ${co.pts} · Pase Nv ${ps?.nivel ?? 1}`, `Racha ×${co.racha} (+${Math.round((bonoRacha(co.racha) - 1) * 100)} % premio) · sigue jugando aunque se vayan`, bot('Jugar', () => g.phoneApp('nx-juegos'), 'si')));
+      T.push(el('h3', '', 'En la sala')); for (const p of salas.gente) T.push(linea((p.yo ? (ps?.tag ?? '') : '') + p.n + (p.yo ? ' (tú)' : ''), [flota.NOMBRE?.[p.coche] ?? (p.coche || 'A pie'), p.d === null || p.yo ? '' : p.d < 1000 ? `a ${Math.round(p.d)} m` : `a ${(p.d / 1000).toFixed(1).replace('.', ',')} km`, { v: 'va', n: 'no va', a: 'ha llegado', c: 'corriendo', p: 'jugando' }[p.e]].filter(Boolean).join(' · '), ...(p.x !== undefined && !p.yo ? [bot('Ir', () => { g.routeTo({ x: p.x, z: p.z }); cierra(); })] : [])));
       const t = salas.tabla(); if (t) { T.push(el('h3', '', 'Carrera')); t.forEach((x, i) => T.push(linea(`${i + 1}. ${x.n}`, x.fin ? (x.fin > 9000 ? 'Abandona' : x.fin.toFixed(1) + ' s') : `${Math.round(x.s)} m`))); }
       const s = opciones(SITIOS), c = opciones([...CIRCUITOS.map((q) => [q.id, q.n]), ['libre', 'De un sitio a otro…']]), a = opciones(SITIOS, 'castillo'), b = opciones(SITIOS, 'estacion'), ab = fila(a, b); ab.hidden = true; ab.style.display = 'none'; s.setAttribute('aria-label', 'Sitio de la quedada'); c.setAttribute('aria-label', 'Carrera'); a.setAttribute('aria-label', 'Salida'); b.setAttribute('aria-label', 'Meta'); c.onchange = () => { ab.style.display = c.value === 'libre' ? '' : 'none'; };
       const lanza = async (k, q) => { if (k === 'carrera' && !carreras.circuito(q)) return g.hint('Elige una salida y una meta distintas', 2.4); if (await salas.propone(k, q)) cierra(); };
@@ -57,8 +92,24 @@ export function creaMovil(g, op, { prog, finca, salas, carreras, flota }) {
     },
     casas: () => [titulo('Casas'), el('p', '', 'Compra un terreno, levanta la casa y ponle piscina, huerto, música o cochera.'), ...PARCELAS.map((p) => linea(p.n, finca.resumen(p), bot('Ir', () => { finca.ve(p); cierra(); })))],
     juegos() {
-      const G = window.__next.grupo, nx = prog.nx(), co = nx.coop, r = nx.grupo ?? {}, un = (k, v) => String(v).replace('.', ',') + ' ' + G.JUEGOS[k].un, con = salas.estado === 'dentro' && salas.gente.length > 1; const hoy = window.__next.retos.hoy, sigS = siguienteSkin(nx), sigD = siguienteDeco(co.pts);
-      return [titulo('Jugar'), el('h3', '', `Recompensas de sala · ${co.pts} fichas`), linea(`Racha actual: ×${co.racha}${co.racha ? ` (+${Math.round((bonoRacha(co.racha) - 1) * 100)} % premio)` : ''}`, `${co.partidas} partidas jugadas · mejor racha ×${co.mejorRacha}`, bot('Skins', () => { cierra(); window.__next.personaje.abre(); })), ...(sigS ? [linea(`Siguiente skin: ${sigS[1]}`, `Faltan ${Math.max(0, sigS[3].fichas - co.pts)} fichas o ${euros(sigS[3].euros)}`, bot('Ver', () => { cierra(); window.__next.personaje.abre(); }))] : []), ...(sigD ? [linea(`Siguiente decoración VIP: ${sigD[1][0]}`, `Faltan ${Math.max(0, sigD[1][8] - co.pts)} fichas · ponla en Casas o Solares`, bot('Casas', () => g.phoneApp('nx-casas')))] : []), el('h3', '', `Retos de hoy${hoy.racha ? ` · racha ${hoy.racha}` : ''}`), ...hoy.L.map((q) => linea(q.t, q.h >= q.v ? 'Hecho' : `${q.h} de ${q.v} · 1.200 €`)), el('h3', '', 'Juegos'), el('p', '', con ? `Estás con ${salas.gente.length - 1} más en la sala: «Con la sala» avisa a todos y empieza en 12 segundos.` : 'Todo vale para jugar solo y seguir sumando fichas, skins y decoración VIP. Con amigos en sala da bono extra.'), ...(con ? [linea('Noche de juegos', 'Pruebas seguidas con todos, puntos que se suman y podio en el ruedo.', bot('Tres pruebas', async () => { if (await window.__next.noche.empieza(3)) cierra(); }), bot('Cinco pruebas', async () => { if (await window.__next.noche.empieza(5)) cierra(); }, 'si'))] : []), ...Object.entries(G.JUEGOS).map(([k, q]) => linea(q.n, q.txt + (r[k] ? ` Récord: ${un(k, r[k])}.` : ''), ...(con ? [bot(k === 'batalla' ? 'Todos a una' : 'Con la sala', async () => { if (await salas.propone(k, k)) cierra(); }, 'si'), ...(k === 'batalla' ? [bot('Todos contra todos', async () => { if (await salas.propone(k, 'todos')) cierra(); })] : [])] : []), bot('Solo', () => { cierra(); G.empieza(k); }, con ? '' : 'si'))), linea('Pescar a tu aire', 'Donde haya agua, sin reloj', bot(window.__next.caza.pesca ? 'Guardar la caña' : 'Sacar la caña', () => { cierra(); window.__next.caza.echa(); })), linea('Elegir personaje', 'Skins gratis y desbloqueables con fichas o dinero', bot('Cambiar', () => { cierra(); window.__next.personaje.abre(); }))];
+      const G = window.__next.grupo, ps = window.__next?.pase, nx = prog.nx(), co = nx.coop, r = nx.grupo ?? {}, un = (k, v) => String(v).replace('.', ',') + ' ' + (EXPRES[k] ?? G.JUEGOS[k]).un, con = salas.estado === 'dentro' && salas.gente.length > 1; const hoy = window.__next.retos.hoy, sigS = siguienteSkin(nx), sigD = siguienteDeco(co.pts), rg = ps?.rango, pend = ps?.pendientes() ?? 0;
+      return [
+        titulo('Jugar'),
+        el('h3', '', `Temporada Ismajaki.com · ${co.pts} fichas`),
+        linea(`Pase Nv ${ps?.nivel ?? 1} · ${rg ? rg.n : 'Bronce'} (${ps?.est().c.elo ?? 1000})`, `Racha ×${co.racha}${co.racha ? ` (+${Math.round((bonoRacha(co.racha) - 1) * 100)} %)` : ''} · ${co.partidas} partidas`, bot(pend ? `Pase (${pend})` : 'Pase', () => { cierra(); ps?.abre(); }, 'si')),
+        ...(sigS ? [linea(`Siguiente skin: ${sigS[1]}`, sigS[3].pase ? `Pase Nv ${sigS[3].pase} · ${euros(sigS[3].euros)}` : `Faltan ${Math.max(0, sigS[3].fichas - co.pts)} fichas o ${euros(sigS[3].euros)}`, bot('Skins', () => { cierra(); window.__next.personaje.abre(); }))] : []),
+        ...(sigD ? [linea(`Siguiente decoración VIP: ${sigD[1][0]}`, `Faltan ${Math.max(0, sigD[1][8] - co.pts)} fichas · ponla en Casas o Solares`, bot('Casas', () => g.phoneApp('nx-casas')))] : []),
+        el('h3', '', 'Duelos competitivos rápidos (2-3 amigos o solo)'),
+        ...Object.entries(EXPRES).map(([id, q]) => linea(q.n, q.txt + (r[id] ? ` Récord: ${un(id, r[id])}.` : ''), ...(con ? [bot('Con la sala', async () => { if (await salas.propone(q.base, id)) cierra(); }, 'si')] : []), bot('Solo', () => { cierra(); G.empieza(q.base, { modo: id }); }, con ? '' : 'si'))),
+        el('h3', '', `Retos de hoy${hoy.racha ? ` · racha ${hoy.racha}` : ''}`),
+        ...hoy.L.map((q) => linea(q.t, q.h >= q.v ? 'Hecho' : `${q.h} de ${q.v} · 1.200 €`)),
+        el('h3', '', 'Juegos clásicos'),
+        el('p', '', con ? `Estás con ${salas.gente.length - 1} más en la sala: «Con la sala» avisa a todos y empieza en 12 segundos.` : 'Todo vale para jugar solo y seguir subiendo el Pase, tu rango, skins y decoración VIP.'),
+        ...(con ? [linea('Noche de juegos', 'Pruebas seguidas con todos, puntos que se suman y podio en el ruedo.', bot('Tres pruebas', async () => { if (await window.__next.noche.empieza(3)) cierra(); }), bot('Cinco pruebas', async () => { if (await window.__next.noche.empieza(5)) cierra(); }, 'si'))] : []),
+        ...Object.entries(G.JUEGOS).map(([k, q]) => linea(q.n, q.txt + (r[k] ? ` Récord: ${un(k, r[k])}.` : ''), ...(con ? [bot(k === 'batalla' ? 'Todos a una' : 'Con la sala', async () => { if (await salas.propone(k, k)) cierra(); }, 'si'), ...(k === 'batalla' ? [bot('Todos contra todos', async () => { if (await salas.propone(k, 'todos')) cierra(); })] : [])] : []), bot('Solo', () => { cierra(); G.empieza(k); }, con ? '' : 'si'))),
+        linea('Pescar a tu aire', 'Donde haya agua, sin reloj', bot(window.__next.caza.pesca ? 'Guardar la caña' : 'Sacar la caña', () => { cierra(); window.__next.caza.echa(); })),
+        linea('Elegir personaje', 'Skins gratis, por fichas y edición ismajaki.com', bot('Cambiar', () => { cierra(); window.__next.personaje.abre(); })),
+      ];
     },
     obras() {
       const R = window.__next.promotor, L = R.SOLARES.map((s) => { const f = R.de(s.id), m = R.mercado(s.id, g.S.dayN); return linea(s.n, f.mio ? `Tuyo · ${f.pl.length} plantas` : `${f.quemado ? 'Quemado y barato' : s.monte ? 'Monte con pinos' : 'Libre'} · barrio ${m > 1.18 ? 'caro' : m < .86 ? 'barato' : 'normal'}`, bot('Ir', () => { cierra(); g.routeTo(g.POI['solar_' + s.id]); })); }); return [titulo('Solares'), el('p', '', 'Compra cuando el barrio esté barato, levanta plantas con la grúa, alquila y vende cuando suba.'), ...L];
