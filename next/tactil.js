@@ -24,7 +24,7 @@ export function pisa(L, x, de) {
 export const estira = (d, radio, ya) => d > radio * (ya ? 1.15 : 1.6);
 
 // Sitio de cada botón: centro desde la esquina de abajo a la derecha y tamaño (ancho, alto).
-const PIE = { bPunch: [88, 74, 84], bJump: [34, 148, 60], bRun: [172, 46, 60], aim49: [120, 156, 56], bWeap: [188, 116, 50], bAct: [70, 222, 60], bCar: [138, 222, 56], bSkate: [240, 40, 46] };
+const PIE = { bPunch: [88, 74, 84], bJump: [34, 148, 60], bRun: [172, 46, 60], aim49: [120, 156, 56], bWeap: [188, 116, 50], bAct: [62, 210, 54], bCar: [126, 213, 50], bSkate: [240, 40, 46] };
 const RUEDAS = { bGas: [40, 58, 80, 116], bHand: [119, 46, 62, 92], bBrk: [196, 42, 76, 84], bNitro: [40, 153, 54], bHorn: [104, 125, 44], bRadio: [158, 125, 44], bAct: [212, 125, 48] };
 const AIRE = { bGas: [40, 58, 80, 116], bBrk: [128, 42, 76, 84], bRadio: [104, 125, 44], bAct: [158, 125, 48] };
 const ARMADO = { bPunch: [44, 44, 88], bGas: [138, 52, 76, 104], bBrk: [218, 40, 68, 80], bRadio: [40, 122, 44], bAct: [98, 134, 48] };
