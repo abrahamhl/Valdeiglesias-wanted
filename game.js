@@ -14882,7 +14882,7 @@ function buildBlock52() {
   document.head.appendChild(st);
   // en todos los interiores, la cámara no se sale de las paredes (antes, pegado a una pared, se veía el cielo por detrás)
   const oCam = updCamera; updCamera = dt => {
-    oCam(dt); const Rm = S.inside && !cine ? ROOMS[S.inside] : null; if (!Rm || !Rm.w) return;
+    oCam(dt); const Rm = S.inside && !cine && !window.__next?.vista?.activa ? ROOMS[S.inside] : null; if (!Rm || !Rm.w) return; // con la cámara nueva de Next (vista), manda Next
     const p = camera.position, hw = Rm.w / 2 - .3, hd = Rm.d / 2 - .3, x = clamp(p.x, Rm.ox - hw, Rm.ox + hw), z = clamp(p.z, Rm.oz - hd, Rm.oz + hd);
     const y = Math.min(p.y, IY + 3.05); // y lejos del techo, que la cámara no lo corte en las esquinas
     if (x !== p.x || z !== p.z || y !== p.y) { p.x = camS.x = x; p.z = camS.z = z; p.y = camS.y = y; camera.lookAt(camS.tx, camS.ty + .15, camS.tz); }
