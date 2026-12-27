@@ -3460,7 +3460,7 @@ function update(dt) {
       const dx = bx - ax, dz = bz - az, d = Math.hypot(dx, dz); if (d >= 2.05 || d < 1e-4) continue;
       const nx = dx / d, nz = dz / d, pen = 2.05 - d, rv = (b.vx - a.vx) * nx + (b.vz - a.vz) * nz;
       if (rv < -2.5) {
-        if (a.mode === 'road') { a.mode = 'free'; a.idle = 0; } if (b.mode === 'road') { b.mode = 'free'; b.idle = 0; }
+        for (const c of [a, b]) if (c.mode === 'road') { c.mode = 'free'; c.idle = 0; }
         if (a === pc || b === pc) { const o = a === pc ? b : a; sfxHit(); pc.hp -= Math.max(0, -rv - 6) * 1.5; if (o.police && S.wanted < 2) crime(1, 1); gangAdd(Math.min(2, -rv / 12)); if (!o.police && Math.random() < .2) honk(o); camShake = Math.min(1, -rv / 20); }
       }
       const ka = a.mode === 'road' ? 0 : b.mode === 'road' ? 1 : .5, kb = 1 - ka;
