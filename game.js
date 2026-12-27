@@ -2758,7 +2758,8 @@ function updDayNight(dt) {
   const dusk = clamp(1 - Math.abs(el) / .25, 0, 1);
   SUNDIR.set(Math.sin(ang) * .8, clamp(el, .18, .62), .38).normalize(); // sol nunca muy alto: sombras largas todo el día
   // con color real: más sol y menos luz de relleno = sombras con cuerpo
-  sun.intensity = (1.36 * day + .38 * nightK) * LI; renderer.toneMappingExposure = .7 + (window.__comarca ? .22 : .36) * nightK; // la noche más clara solo en el juego normal: la luz de Next la ajusta Next sun.color.copy(tmpCol.set('#9fb4e8').lerp(col('#ffe4bd'), day).lerp(col('#ffb070'), dusk * .5)); hemi.intensity = (.5 + .12 * day) * LI * (window.__comarca ? .42 - .12 * day : .5 - .2 * day); // de noche, más luz de relleno (luna y farolas)
+  sun.intensity = (1.36 * day + .38 * nightK) * LI; renderer.toneMappingExposure = .7 + (window.__comarca ? .22 : .36) * nightK; sun.color.copy(tmpCol.set('#9fb4e8').lerp(col('#ffe4bd'), day).lerp(col('#ffb070'), dusk * .5)); hemi.intensity = (.5 + .12 * day) * LI * (window.__comarca ? .42 - .12 * day : .5 - .2 * day); // de noche, más luz de relleno (luna y farolas)
+  // la noche más clara solo en el juego normal: la luz de Next la ajusta Next
   hemi.color.copy(tmpCol.set('#8fa6dd').lerp(col('#c6dcff'), day)); hemi.groundColor.copy(tmpCol.set('#4a4a5a').lerp(col('#6e5a3e'), day));
   const U = scene.userData.sky.material.uniforms;
   U.top.value.copy(C_NIGHT.top).lerp(C_DAY.top, day); U.mid.value.copy(C_NIGHT.mid).lerp(C_DAY.mid, day).lerp(C_DUSK, dusk * .55); U.bot.value.copy(C_NIGHT.bot).lerp(C_DAY.bot, day).lerp(C_DUSK, dusk * .35);
