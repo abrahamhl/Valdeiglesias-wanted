@@ -109,7 +109,12 @@ Web: https://valdeiglesias.saiid.es (Vercel) y https://ismaelhaddioui-pixel.gith
     (`padelRound48`, `PADEL48.cb` recibe si ganas) y gente jugando. Enemigos de misión que nacen dentro de casas o se atascan aparecen cerca (`updStuck48`).
     49 disparar mejor: mirilla que sigue al arma, se abre al moverte o disparar y se pone roja con objetivo (`AIM49`), marca en el suelo, apuntar con el botón derecho o 🎯 en el móvil (más preciso y algo de zoom) y la puntería prefiere a quien te ataca.
     50 librerías libres que se cargan solo cuando hacen falta (`lib/`): Recast Navigation hace una malla de navegación alrededor de las peleas y misiones y los enemigos rodean las casas (`NAV50`, `b.nav`); Jolt Physics hace saltar piezas de verdad en choques fuertes y explosiones (`JOLT50`, `debris50`). Si no cargan, el juego sigue igual. Texturas nuevas: se pueden hacer con Material Maker (programa aparte) y guardarlas en `tex/` como `.webp`.
-  - No hay bloque 24. Si añades uno nuevo, el siguiente es el **51**: crea `buildBlock51()` (llámalo en `boot()`) y `updBlock51(dt)` (llámalo en `update(dt)`).
+    53 negocios propios: cuatro locales que se alquilan (`LOC53`: alquiler al día, fianza de tres días, gente que pasa), cuatro tipos de tienda
+    (`TIPOS53`: productos con coste, precio de mercado y clientes por hora), tres distribuidores (`DIST53`: precio, horas que tarda, pedido mínimo)
+    y el precio de venta = coste + comisión. Ventas en `updNeg53` (precio frente al mercado, hora, calle, fama, mejoras, quién atiende);
+    alquiler, sueldo y desahucio en `negDia53`. Ventana de gestión `#neg53` (en `isPaused`). Se guarda en `neg53` dentro de la partida.
+    Salas `neg_l_*` con los índices de interior 53 a 56. Los bloques 51 y 52 están en los PR #54 y #55.
+  - No hay bloque 24. Si añades uno nuevo, el siguiente es el **54**: crea `buildBlock54()` (llámalo en `boot()`) y `updBlock54(dt)` (llámalo en `update(dt)`).
 - Lo nuevo va mejor en un bloque o función nueva, en vez de reescribir lo que ya hay.
 - Piezas útiles:
   - `mk(id, lat, lon, ...)` / `placeDoor(...)`: poner una puerta o local en el mapa.

@@ -3471,7 +3471,7 @@ function update(dt) {
   updBrawlers(dt); updChars(dt); updPickups(dt); updBall(dt); updFire(dt); updDayNight(dt); updNightCrew(dt); updPhone(dt); updChecks(dt);
   if (S.inside) updInterior(dt);
   for (const t2 of [...tracers]) { t2.t -= dt; if (t2.t <= 0) { scene.remove(t2.o); tracers.splice(tracers.indexOf(t2), 1); } }
-  updMission(dt); updBlock4(dt); updBlock5(dt); updBlock6(dt); updBlock7(dt); updBlock8(dt); updKnees(); updBlock9(dt); updBlock10(); updBlock11(dt); updBlock12(dt); updBlock13(dt); updBlock14(dt); updPerf(dt); updBlock16(dt); updBlock17(dt); updBlock21(dt); updBlock22(dt); updBlock23(dt); updBlock25(dt); updBlock26(dt); updBlock27(dt); updBlock29(dt); updBlock30(dt); updBlock31(dt); updBlock32(dt); updBlock33(dt); updBlock34(dt); updBlock35(dt); updBlock36(dt); updBlock37(dt); updBlock38(dt); updBlock39(dt); updBlock40(dt); updBlock41(dt); updBlock42(dt); updBlock43(dt); updBlock45(dt); updBlock47(dt); updBlock48(dt); updBlock49(dt); updBlock50(dt);
+  updMission(dt); updBlock4(dt); updBlock5(dt); updBlock6(dt); updBlock7(dt); updBlock8(dt); updKnees(); updBlock9(dt); updBlock10(); updBlock11(dt); updBlock12(dt); updBlock13(dt); updBlock14(dt); updPerf(dt); updBlock16(dt); updBlock17(dt); updBlock21(dt); updBlock22(dt); updBlock23(dt); updBlock25(dt); updBlock26(dt); updBlock27(dt); updBlock29(dt); updBlock30(dt); updBlock31(dt); updBlock32(dt); updBlock33(dt); updBlock34(dt); updBlock35(dt); updBlock36(dt); updBlock37(dt); updBlock38(dt); updBlock39(dt); updBlock40(dt); updBlock41(dt); updBlock42(dt); updBlock43(dt); updBlock45(dt); updBlock47(dt); updBlock48(dt); updBlock49(dt); updBlock50(dt); updBlock53(dt);
   routeTimer -= dt;
   if (customRoute) { customRoute.t -= dt; if (customRoute.t <= 0 || Math.hypot(player.x - customRoute.x, player.z - customRoute.z) < (player.car ? 16 : 10)) { if (customRoute.user) hint('Has llegado a tu destino', 2); customRoute = null; } }
   const t = gpsGoal();
@@ -14686,6 +14686,207 @@ function updBlock50(dt) {
   if (player.car && JOLT50.st === 'off') joltLoad50(); // se prepara al subir a un coche, antes del primer choque
   updNav50(dt); updJolt50(dt);
 }
+// =====================================================================
+//  BLOQUE 53 · Negocios propios: alquilas un local vacío (fianza y alquiler cada día), eliges qué tienda montas, pides el género a
+//  distribuidores (más barato cuanto más tarda y más pedido mínimo) y pones el precio de venta como coste + tu comisión. Los clientes
+//  compran según el precio frente al de mercado, la hora, la calle, la fama del local y si hay quien atienda (tú o un dependiente).
+//  Si no pagas el alquiler se acumula deuda; con tres días de deuda, desahucio. Las estanterías se llenan y se vacían con el género.
+// =====================================================================
+const TIPOS53 = { // productos: [nombre, coste del distribuidor, precio de mercado, clientes por hora a precio de mercado]
+  chuches: { n: 'Chuches y alimentación', c: '#e67e22', h: [9, 22], p: [['Bolsa de chuches', .6, 1.5, 5], ['Refresco', .45, 1.3, 6], ['Patatas', .5, 1.4, 4], ['Barra de pan', .3, .95, 7], ['Cerveza', .5, 1.4, 5], ['Helado', .8, 2.2, 3]] },
+  ropa: { n: 'Tienda de ropa', c: '#8e44ad', h: [10, 21], p: [['Camiseta', 4, 15, 1.1], ['Sudadera', 11, 35, .55], ['Pantalón', 8, 28, .6], ['Zapatillas', 22, 75, .35], ['Gorra', 3, 12, .8]] },
+  moviles: { n: 'Bazar de móviles', c: '#2980b9', h: [10, 21], p: [['Funda', .8, 8, 1.6], ['Cargador', 2, 12, 1.1], ['Auriculares', 5, 20, .7], ['Móvil reacondicionado', 60, 140, .12], ['Protector de pantalla', .3, 6, 1.4]] },
+  bar: { n: 'Bar', c: '#c0392b', h: [11, 26], p: [['Caña', .35, 1.8, 12], ['Copa', 1.5, 6, 4], ['Tapa', .6, 2.5, 6], ['Café', .15, 1.3, 7], ['Bocadillo', .9, 3.5, 3]] },
+};
+const DIST53 = [ // distribuidores: multiplicador del coste, horas que tarda, pedido mínimo
+  { n: 'Distribuciones Pelayos', k: 1.15, h: 3, min: 0, t: 'Furgoneta del pueblo: caro, pero en 3 horas lo tienes.' },
+  { n: 'Cash & Carry Navalcarnero', k: 1, h: 14, min: 80, t: 'Precio normal. Llega mañana a primera hora.' },
+  { n: 'Mayorista de Madrid', k: .85, h: 40, min: 350, t: 'El más barato, pero tarda casi dos días y pide mínimo.' },
+];
+const LOC53 = [ // locales vacíos: alquiler al día y gente que pasa por la calle
+  { id: 'l_marq', n: 'Local en La Marquesina', base: 'corredera', dx: -26, dz: 12, renta: 110, gente: 1.3, sala: 53 },
+  { id: 'l_plaza', n: 'Local en la Plaza Real', base: 'ayto', dx: 14, dz: -16, renta: 150, gente: 1.55, sala: 54 },
+  { id: 'l_valder', n: 'Local en la calle Valderrábano', base: 'valder', dx: 10, dz: 14, renta: 70, gente: .9, sala: 55 },
+  { id: 'l_hogar', n: 'Local junto al Hogar del Pensionista', base: 'hogar', dx: -12, dz: -10, renta: 85, gente: 1.05, sala: 56 },
+];
+const N53 = { on: false, loc: null, tab: 'resumen', t: 0, aviso: {} };
+function negS53() { if (!S.neg53) S.neg53 = {}; return S.neg53; }
+function negT53() { return (S.dayN || 0) + gHour() / 24; } // tiempo del juego en días
+function negAbierto53(L, h) { const [a, b] = TIPOS53[L.tipo].h; const hh = h < 5 ? h + 24 : h; return hh >= a && hh < b; }
+const negHora53 = (tipo, h) => { // a qué horas va la gente
+  const hh = h < 5 ? h + 24 : h;
+  if (tipo === 'bar') return hh < 13 ? .7 : hh < 16 ? 1.4 : hh < 20 ? .8 : hh < 24 ? 1.5 : 1;
+  if (tipo === 'chuches') return hh < 11 ? 1.3 : hh < 14 ? 1 : hh < 17 ? .6 : 1.2;
+  return hh < 12 ? .6 : hh < 14 ? 1.1 : hh < 17 ? .5 : 1.3;
+};
+function negPrecio53(L, i) { const p = TIPOS53[L.tipo].p[i]; return Math.round(p[1] * (1 + (L.com[i] ?? 100) / 100) * 100) / 100; }
+function negNombre53(L, def) { return L && L.nom ? L.nom : def.n; }
+// ---------- la sala de cada local: mostrador, estanterías y el género (instanciado: una orden de dibujo para todas las cajas) ----------
+function negSala53(def) {
+  const id = 'neg_' + def.id, R = roomShell(id, def.sala, 10, 8, '#e9e4da', '#c8b8a2', '#f4f1ea'), G = R.G, ox = R.ox, oz = R.oz, y = IY;
+  G.box(ox + 2.6, y, oz + 1.2, 1.4, .95, .35, 1, 0, col('#6d4c33'), col('#3b2a1e')); // mostrador
+  G.box(ox + 3.4, y + .95, oz + 1.2, .25, .2, .2, 1, 0, col('#222'), col('#3a3a3a')); // caja registradora
+  const est = [[-4.6, -2.4, 0], [-4.6, 0, 0], [-4.6, 2.4, 0], [-1.6, -3.7, Math.PI / 2], [1, -3.7, Math.PI / 2]]; // estanterías
+  for (const [x, z, a] of est) { const c = Math.cos(a), s = Math.sin(a); G.box(ox + x, y, oz + z, .25, 2, 1.1, c, s, col('#d9d2c4')); for (let k = 0; k < 4; k++) G.box(ox + x + .05 * c, y + .3 + k * .5, oz + z + .05 * s, .3, .03, 1.1, c, s, col('#b9b0a0')); }
+  const N = est.length * 4 * 6, inst = new THREE.InstancedMesh(new THREE.BoxGeometry(.24, .32, .16), new THREE.MeshLambertMaterial({ color: 0xffffff }), N), M = new THREE.Matrix4(), Q = new THREE.Quaternion(), V = new THREE.Vector3(), U = new THREE.Vector3(1, 1, 1), C = new THREE.Color();
+  let n = 0; for (const [x, z, a] of est) { Q.setFromEuler(new THREE.Euler(0, a, 0)); for (let k = 0; k < 4; k++) for (let j = 0; j < 6; j++) { const lz = -.45 + j * .18; inst.setMatrixAt(n, M.compose(V.set(ox + x + .1 * Math.cos(a) - lz * Math.sin(a), y + .5 + k * .5, oz + z + .1 * Math.sin(a) + lz * Math.cos(a)), Q, U)); inst.setColorAt(n, C.setHSL(((n * 37) % 100) / 100, .55, .55)); n++; } }
+  inst.count = 0; inst.computeBoundingSphere(); scene.add(inst);
+  finishRoom(R); for (const x of [-2, 2]) glow(ox + x, y + 3.38, oz, 2.4, .3, 0xffffff);
+  const cartel = wallSign('', ox, y + 2.75, oz - 3.97, 0, 3.2, .5, '#fff', '#333');
+  const dep = roomNPC(id, ox + 2.6, oz + 1.9, Math.PI, ['#2c3e50', '#e0ac83', '#2c3e50', '#111'], 'Dependiente'); dep.g.visible = false;
+  const cli = []; for (const [x, z] of [[-3.6, -1.2], [-3.4, 1.4], [-.5, -2.6], [.9, .2]]) { const o = roomNPC(id, ox + x, oz + z, Math.random() * 6, [pickM(SHIRTS), pickM(SKINS), pickM(PANTS), pickM(['#111', '#5a3a1a', '#bbb'])], null); o.g.visible = false; cli.push(o); }
+  DOORS.push({ room: id, x: ox + 2.6, z: oz + .4, r: 1.4, label: 'Gestionar el negocio', short: 'GESTIONAR', act: () => negAbre53(def.id) });
+  return { R, inst, cartel, dep, cli, id };
+}
+function negCartel53(def) { // el rótulo de dentro con el nombre de la tienda
+  const L = negS53()[def.id], m = def.sala3.cartel, cv = m.material.map.image, g = cv.getContext('2d'), T = L ? TIPOS53[L.tipo] : null;
+  g.fillStyle = T ? T.c : '#555'; g.fillRect(0, 0, cv.width, cv.height); g.fillStyle = '#fff'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.font = `bold ${Math.round(cv.height * .5)}px sans-serif`; g.fillText(L ? negNombre53(L, T) : 'SE ALQUILA', cv.width / 2, cv.height / 2, cv.width - 20); m.material.map.needsUpdate = true;
+}
+function negEstante53(def) { // cuántas cajas se ven en las estanterías, según el género que queda
+  const L = negS53()[def.id], s = def.sala3; if (!s) return; let tot = 0, cap = 0;
+  if (L) TIPOS53[L.tipo].p.forEach((p, i) => { tot += Math.min(L.st[i] || 0, 60); cap += 60; });
+  s.inst.count = cap ? Math.round(s.inst.instanceMatrix.count * Math.min(1, tot / cap * 1.6)) : 0;
+}
+// ---------- en la calle: la puerta con su cartel (SE ALQUILA o el nombre de tu tienda) ----------
+function negPuerta53(def) {
+  const B = POI[def.base]; if (!B) return;
+  const d = placeDoor('loc_' + def.id, B.x + def.dx, B.z + def.dz, def.n, 'LOCAL', () => negPuertaAct53(def), 'SE ALQUILA', 'rgba(180,120,20,.9)');
+  Object.defineProperty(d, 'label', { get: () => { const L = negS53()[def.id]; return L ? 'Entrar en ' + negNombre53(L, TIPOS53[L.tipo]) : `${def.n} · se alquila (${def.renta} €/día)`; } });
+  def.door = d; negRotulo53(def);
+}
+function negRotulo53(def) {
+  const d = def.door; if (!d || !d.g) return; const L = negS53()[def.id], old = d.g.children[1];
+  const sp = textSprite(L ? negNombre53(L, TIPOS53[L.tipo]) : `SE ALQUILA · ${def.renta} €/día`, .75, '#fff', L ? TIPOS53[L.tipo].c : 'rgba(180,120,20,.9)'); sp.position.y = 2.6;
+  if (old) { d.g.remove(old); old.material.map?.dispose(); old.material.dispose(); } d.g.add(sp);
+}
+function negPuertaAct53(def) {
+  if (negS53()[def.id]) return enterRoom('neg_' + def.id);
+  const fianza = def.renta * 3;
+  openDlg({ name: def.n, text: `Local vacío. Alquiler: ${def.renta} € al día (se paga cada mañana de la caja o de tu bolsillo). Fianza: ${fianza} € (te la devuelven si lo dejas sin deudas). Por aquí pasa ${def.gente >= 1.4 ? 'muchísima' : def.gente >= 1.1 ? 'bastante' : 'poca'} gente. ¿Qué montas?`,
+    opts: [...Object.entries(TIPOS53).map(([k, T]) => [`Alquilar y montar: ${T.n}`, () => negAlquila53(def, k)]), ['Ahora no', closeDlg]] });
+}
+function negAlquila53(def, tipo) {
+  const fianza = def.renta * 3; if (!buy(fianza)) return;
+  const T = TIPOS53[tipo]; negS53()[def.id] = { tipo, desde: S.dayN || 0, caja: 0, deuda: 0, fianza, st: T.p.map(() => 0), com: T.p.map(p => Math.round((p[2] / p[1] - 1) * 10) * 10), acc: T.p.map(() => 0), emp: 0, rep: 50, mej: 0, ped: [], hoy: { v: 0, u: 0, g: 0 }, ayer: null, nom: '' };
+  save(); closeDlg(); negCartel53(def); negRotulo53(def); negEstante53(def); banner('¡LOCAL ALQUILADO!', `${T.n} · ${def.renta} €/día`, 3);
+  hint('Entra, toca GESTIONAR y pide género a un distribuidor. Sin género no se vende nada.', 6);
+}
+// ---------- la ventana de gestión ----------
+function negUI53() {
+  if ($('neg53')) return $('neg53');
+  const el = document.createElement('div'); el.id = 'neg53'; el.innerHTML = '<div class="nb53"><div class="nh53"><b id="nT53"></b><button id="nX53">Cerrar ✕</button></div><div class="nt53" id="nTabs53"></div><div id="nB53"></div></div>'; document.body.appendChild(el);
+  const st = document.createElement('style');
+  st.textContent = `#neg53{position:fixed;inset:0;z-index:39;display:none;align-items:center;justify-content:center;background:#000a;font-family:inherit}#neg53.on{display:flex}
+  .nb53{background:#f7f3ea;color:#222;border-radius:16px;padding:12px;width:min(96vw,720px);max-height:94vh;overflow:auto;box-shadow:0 8px 40px #000a}
+  .nh53{display:flex;align-items:center;gap:8px}.nh53 b{font-size:20px}.nh53 button{margin-left:auto;background:#333;color:#fff;border:none;border-radius:10px;padding:8px 12px;font-family:inherit}
+  .nt53{display:flex;gap:6px;margin:8px 0;flex-wrap:wrap}.nt53 button{background:#e3dccd;border:none;border-radius:10px;padding:7px 12px;font:700 14px inherit;font-family:inherit;color:#333}.nt53 button.on{background:#2c3e50;color:#fff}
+  #nB53 table{width:100%;border-collapse:collapse;font-size:14px}#nB53 td,#nB53 th{padding:5px 4px;border-bottom:1px solid #e2dccf;text-align:left}#nB53 th{font-size:12px;color:#777}
+  #nB53 button{background:#2c3e50;color:#fff;border:none;border-radius:8px;padding:5px 9px;font-family:inherit;font-size:13px;margin:1px}#nB53 button.big{background:#27ae60;font-size:15px;padding:8px 14px}#nB53 button.mal{background:#c0392b}#nB53 button.off{background:#bbb}
+  .nk53{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:6px;margin:6px 0}.nk53 div{background:#fff;border-radius:10px;padding:8px}.nk53 small{display:block;color:#777;font-size:11px}.nk53 b{font-size:18px}
+  .nd53{background:#fff;border-radius:10px;padding:8px;margin:6px 0;border:2px solid transparent}.nd53.on{border-color:#27ae60}.np53{color:#777;font-size:12px}
+  @media (max-height:480px){.nb53{padding:8px}#nB53 td,#nB53 th{padding:3px}.nk53 b{font-size:15px}}`;
+  document.head.appendChild(st); $('nX53').onclick = negCierra53; return el;
+}
+function negAbre53(id) { negUI53().classList.add('on'); N53.on = true; N53.loc = id; N53.carro = {}; N53.dist = N53.dist ?? 1; if (document.pointerLockElement) document.exitPointerLock(); closeDlg(); negPinta53(); }
+function negCierra53() { N53.on = false; $('neg53').classList.remove('on'); save(); relockSoon(); }
+function negPinta53() {
+  const def = LOC53.find(d => d.id === N53.loc), L = negS53()[N53.loc]; if (!def || !L) return negCierra53();
+  const T = TIPOS53[L.tipo], E = (n) => n.toLocaleString('es-ES', { maximumFractionDigits: 2 }) + ' €';
+  $('nT53').textContent = negNombre53(L, T) + ' · ' + def.n.replace('Local ', '');
+  const tabs = [['resumen', 'Resumen'], ['precios', 'Precios y comisión'], ['pedir', 'Pedir género'], ['local', 'Local y personal']];
+  $('nTabs53').innerHTML = tabs.map(([k, t]) => `<button data-t="${k}" class="${N53.tab === k ? 'on' : ''}">${t}</button>`).join('');
+  for (const b of $('nTabs53').querySelectorAll('button')) b.onclick = () => { N53.tab = b.dataset.t; negPinta53(); };
+  let h = '';
+  if (N53.tab === 'resumen') {
+    const ab = negAbierto53(L, gHour()), atiende = L.emp || S.inside === 'neg_' + def.id;
+    h = `<div class="nk53"><div><small>En la caja</small><b>${E(Math.floor(L.caja))}</b></div><div><small>Vendido hoy</small><b>${E(Math.round(L.hoy.v))}</b><small>${L.hoy.u} ventas · ganancia ${E(Math.round(L.hoy.g))}</small></div>
+      <div><small>Ayer</small><b>${L.ayer ? E(Math.round(L.ayer.v)) : '—'}</b><small>${L.ayer ? 'ganancia ' + E(Math.round(L.ayer.g)) + ' · gastos ' + E(L.ayer.gas) : ''}</small></div>
+      <div><small>Alquiler</small><b>${E(def.renta)}/día</b><small>${L.deuda ? '<span style="color:#c0392b">Debes ' + E(L.deuda) + '</span>' : 'Al día'}</small></div>
+      <div><small>Fama del local</small><b>${Math.round(L.rep)}/100</b></div><div><small>Ahora</small><b>${ab ? (atiende ? 'Abierto' : 'Sin nadie') : 'Cerrado'}</b><small>Horario ${T.h[0]}:00–${T.h[1] % 24}:00</small></div></div>
+      <p class="np53">${!atiende && ab ? 'Ahora mismo no atiende nadie: contrata un dependiente o quédate dentro para vender. ' : ''}${L.st.every(x => !x) ? 'No te queda género: pide a un distribuidor. ' : ''}${L.ped.length ? 'Pedidos en camino: ' + L.ped.map(p => p.n + ' ud. de ' + T.p[p.i][0].toLowerCase() + ' (llega ' + negCuando53(p.t) + ')').join(', ') : ''}</p>
+      <button class="big" id="nCob53">Cobrar la caja (${E(Math.floor(L.caja))})</button>${L.deuda ? ` <button class="mal" id="nDeu53">Pagar la deuda (${E(L.deuda)})</button>` : ''}`;
+  } else if (N53.tab === 'precios') {
+    h = `<p class="np53">El precio de venta es lo que te cuesta en el distribuidor normal más tu comisión. Muy caro y no compra nadie (y baja la fama); muy barato y vendes mucho pero ganas poco.</p><table><tr><th>Producto</th><th>Coste</th><th>Comisión</th><th>Venta</th><th>Mercado</th><th>Quedan</th></tr>` +
+      T.p.map((p, i) => { const pv = negPrecio53(L, i), r = pv / p[2]; return `<tr><td>${p[0]}</td><td>${E(p[1])}</td><td><button data-c="${i}" data-d="-10">−</button> <b>${L.com[i]}%</b> <button data-c="${i}" data-d="10">+</button></td><td><b style="color:${r > 1.25 ? '#c0392b' : r < .8 ? '#2980b9' : '#27ae60'}">${E(pv)}</b></td><td>${E(p[2])}</td><td>${L.st[i] || 0}</td></tr>`; }).join('') + '</table>';
+  } else if (N53.tab === 'pedir') {
+    const D = DIST53[N53.dist], tot = T.p.reduce((a, p, i) => a + (N53.carro[i] || 0) * p[1] * D.k, 0);
+    h = DIST53.map((d, k) => `<div class="nd53 ${k === N53.dist ? 'on' : ''}" data-k="${k}"><b>${d.n}</b> · ${d.k === 1 ? 'precio normal' : d.k > 1 ? '+' + Math.round((d.k - 1) * 100) + '%' : '−' + Math.round((1 - d.k) * 100) + '%'} · tarda ${d.h} h${d.min ? ' · mínimo ' + d.min + ' €' : ''}<div class="np53">${d.t}</div></div>`).join('') +
+      `<button id="nTodo53">+50 de todo</button> <button id="nVac53" class="off">Vaciar el pedido</button><table><tr><th>Producto</th><th>Precio</th><th>Pedido</th><th></th></tr>` + T.p.map((p, i) => `<tr><td>${p[0]}<div class="np53">tienes ${L.st[i] || 0}</div></td><td>${E(Math.round(p[1] * D.k * 100) / 100)}</td><td><b>${N53.carro[i] || 0}</b></td><td><button data-q="${i}" data-n="-10">−10</button><button data-q="${i}" data-n="10">+10</button><button data-q="${i}" data-n="50">+50</button></td></tr>`).join('') + '</table>' +
+      `<p>Total: <b>${E(Math.round(tot * 100) / 100)}</b>${D.min && tot < D.min ? ` <span style="color:#c0392b">(mínimo ${D.min} €)</span>` : ''}</p><button class="big ${!tot || tot < D.min ? 'off' : ''}" id="nPed53">Hacer el pedido</button>`;
+  } else {
+    const sueldo = 45;
+    h = `<div class="nk53"><div><small>Dependiente</small><b>${L.emp ? 'Contratado' : 'Sin contratar'}</b><small>${sueldo} €/día · vende cuando tú no estás</small></div><div><small>Mejoras del local</small><b>${['Básico', 'Reformado', 'Con letrero luminoso', 'De lujo'][L.mej]}</b><small>más gente entra</small></div></div>
+      <button id="nEmp53">${L.emp ? 'Despedir al dependiente' : `Contratar dependiente (${sueldo} €/día)`}</button> ${L.mej < 3 ? `<button id="nMej53">Mejorar el local (${E([800, 2000, 5000][L.mej])})</button>` : ''} <button id="nNom53">Cambiar el nombre</button>
+      <p class="np53">Si lo dejas, te devuelven la fianza (${E(L.fianza)}) menos lo que debas. El género que quede se pierde.</p><button class="mal" id="nDej53">Dejar el local</button>`;
+  }
+  $('nB53').innerHTML = h;
+  const B = $('nB53'), q = s => B.querySelector(s);
+  if (q('#nCob53')) q('#nCob53').onclick = () => { const c = Math.floor(L.caja); if (!c) return; S.money += c; L.caja -= c; updMoney(); uiSnd('cash'); save(); negPinta53(); };
+  if (q('#nDeu53')) q('#nDeu53').onclick = () => { if (S.money < L.deuda) return hint('No te llega para pagar la deuda', 2); S.money -= L.deuda; L.deuda = 0; updMoney(); save(); negPinta53(); };
+  for (const b of B.querySelectorAll('[data-c]')) b.onclick = () => { const i = +b.dataset.c; L.com[i] = clamp((L.com[i] ?? 100) + +b.dataset.d, 0, 400); negPinta53(); };
+  for (const b of B.querySelectorAll('[data-k]')) b.onclick = () => { N53.dist = +b.dataset.k; negPinta53(); };
+  for (const b of B.querySelectorAll('[data-q]')) b.onclick = () => { const i = +b.dataset.q; N53.carro[i] = Math.max(0, (N53.carro[i] || 0) + +b.dataset.n); negPinta53(); };
+  if (q('#nTodo53')) q('#nTodo53').onclick = () => { T.p.forEach((p, i) => { N53.carro[i] = (N53.carro[i] || 0) + 50; }); negPinta53(); };
+  if (q('#nVac53')) q('#nVac53').onclick = () => { N53.carro = {}; negPinta53(); };
+  if (q('#nPed53')) q('#nPed53').onclick = () => {
+    const D = DIST53[N53.dist], tot = Math.round(T.p.reduce((a, p, i) => a + (N53.carro[i] || 0) * p[1] * D.k, 0) * 100) / 100;
+    if (!tot) return; if (tot < D.min) return hint(`${D.n} pide un mínimo de ${D.min} €`, 2.5); if (S.money < tot) return hint('No te llega el dinero para el pedido', 2.5);
+    S.money -= tot; updMoney(); const t = negT53() + D.h / 24; for (const i in N53.carro) if (N53.carro[i] > 0) L.ped.push({ i: +i, n: N53.carro[i], t }); N53.carro = {}; save();
+    hint(`Pedido hecho a ${D.n}: llega ${negCuando53(t)}`, 3); N53.tab = 'resumen'; negPinta53();
+  };
+  if (q('#nEmp53')) q('#nEmp53').onclick = () => { L.emp = L.emp ? 0 : 1; save(); negVista53(def); negPinta53(); };
+  if (q('#nMej53')) q('#nMej53').onclick = () => { const pr = [800, 2000, 5000][L.mej]; if (S.money < pr) return hint('No te llega para la reforma', 2); S.money -= pr; L.mej++; updMoney(); save(); negPinta53(); };
+  if (q('#nNom53')) q('#nNom53').onclick = () => { const n = (prompt('¿Cómo se llama tu tienda?', negNombre53(L, T)) || '').trim().slice(0, 28); if (n) { L.nom = n; save(); negCartel53(def); negRotulo53(def); negPinta53(); } };
+  if (q('#nDej53')) q('#nDej53').onclick = () => { const dev = Math.max(0, L.fianza - L.deuda) + Math.floor(L.caja); S.money += dev; updMoney(); delete negS53()[def.id]; save(); negCartel53(def); negRotulo53(def); negEstante53(def); negVista53(def); negCierra53(); exitRoom(); banner('LOCAL DEVUELTO', `Te llevas ${dev} € (fianza y caja)`, 3); };
+}
+function negCuando53(t) { const d = Math.floor(t), h = Math.floor((t - d) * 24); return (d === (S.dayN || 0) ? 'hoy' : d === (S.dayN || 0) + 1 ? 'mañana' : `en ${d - (S.dayN || 0)} días`) + ` a las ${h}:00`; }
+function negVista53(def) { // dentro: el dependiente detrás del mostrador y clientes si se está vendiendo
+  const s = def.sala3, L = negS53()[def.id]; if (!s) return; s.dep.g.visible = !!(L && L.emp);
+  const n = L && negAbierto53(L, gHour()) && L.st.some(x => x > 0) ? Math.min(4, Math.round(1 + L.rep / 30 + L.mej * .5)) : 0; s.cli.forEach((o, i) => { o.g.visible = i < n; });
+}
+// ---------- cada día: alquiler, sueldo y desahucio. Cada momento: llegan pedidos y se vende ----------
+function negDia53() {
+  for (const def of LOC53) {
+    const L = negS53()[def.id]; if (!L) continue;
+    const gas = def.renta + (L.emp ? 45 : 0); let falta = gas; const deCaja = Math.min(L.caja, falta); L.caja -= deCaja; falta -= deCaja;
+    const deBol = Math.min(Math.max(0, S.money), falta); S.money -= deBol; falta -= deBol; L.deuda += Math.round(falta);
+    L.ayer = { v: L.hoy.v, g: L.hoy.g, u: L.hoy.u, gas }; L.hoy = { v: 0, u: 0, g: 0 };
+    if (L.deuda >= def.renta * 3) { delete negS53()[def.id]; negCartel53(def); negRotulo53(def); negEstante53(def); banner('¡DESAHUCIO!', `${def.n}: tres días sin pagar el alquiler. Pierdes el local, la fianza y el género`, 4); if (S.inside === 'neg_' + def.id) exitRoom(); continue; }
+    if (L.deuda) hint(`${def.n}: debes ${L.deuda} € de alquiler. A los tres días te echan.`, 4);
+  }
+  updMoney();
+}
+function updNeg53(dt) {
+  const st = negS53(); if (N53.dia !== S.dayN) { if (N53.dia !== undefined && S.dayN > N53.dia) negDia53(); N53.dia = S.dayN; }
+  N53.t += dt; if (N53.t < .5) return; const paso = N53.t; N53.t = 0; // las cuentas, dos veces por segundo
+  const ahora = negT53(), h = gHour(), dH = paso / DAY_LEN * 24;
+  for (const def of LOC53) {
+    const L = st[def.id]; if (!L) continue; const T = TIPOS53[L.tipo];
+    for (let k = L.ped.length - 1; k >= 0; k--) if (L.ped[k].t <= ahora) { const p = L.ped[k]; L.st[p.i] = (L.st[p.i] || 0) + p.n; L.ped.splice(k, 1); hint(`Ha llegado el pedido: ${p.n} ud. de ${T.p[p.i][0].toLowerCase()}`, 3); negEstante53(def); }
+    const dentro = S.inside === 'neg_' + def.id;
+    if (!negAbierto53(L, h) || !(L.emp || dentro)) continue;
+    const gente = def.gente * negHora53(L.tipo, h) * (.55 + L.rep / 110) * (1 + L.mej * .18) * (dentro && !L.emp ? 1.1 : 1);
+    let vendido = false;
+    T.p.forEach((p, i) => {
+      const pv = negPrecio53(L, i), r = pv / p[2], ganas = Math.exp(-2.4 * (r - 1)); // a más caro que el mercado, menos compran
+      L.acc[i] = (L.acc[i] || 0) + p[3] * gente * Math.min(2.2, ganas) * dH;
+      while (L.acc[i] >= 1) { L.acc[i] -= 1; if ((L.st[i] || 0) <= 0) { L.rep = Math.max(0, L.rep - .03); if (!N53.aviso[def.id + i]) { N53.aviso[def.id + i] = 1; hint(`${negNombre53(L, T)}: se ha acabado ${p[0].toLowerCase()}`, 3); } continue; }
+        N53.aviso[def.id + i] = 0; L.st[i]--; L.caja += pv; L.hoy.v += pv; L.hoy.u++; L.hoy.g += pv - p[1]; vendido = true; L.rep = clamp(L.rep + (r <= 1.1 ? .04 : r > 1.5 ? -.12 : 0), 0, 100); }
+    });
+    if (vendido) negEstante53(def);
+  }
+  if (N53.on && N53.tab === 'resumen') negPinta53();
+  const def = LOC53.find(d => 'neg_' + d.id === S.inside); if (def) negVista53(def);
+}
+function buildBlock53() {
+  try { const sv = JSON.parse(localStorage.getItem('valdeiglesias') || '{}'); if (sv.neg53) S.neg53 = sv.neg53; } catch (e) { } // la partida guarda los locales en «neg53»
+  const oSave = save; save = () => { oSave(); try { const sv = JSON.parse(localStorage.getItem('valdeiglesias') || '{}'); sv.neg53 = S.neg53 || {}; localStorage.setItem('valdeiglesias', JSON.stringify(sv)); } catch (e) { } };
+  for (const def of LOC53) { def.sala3 = negSala53(def); ROOM_NAMES['neg_' + def.id] = def.n; negPuerta53(def); negCartel53(def); negEstante53(def); }
+  const oPz = isPaused; isPaused = () => oPz() || N53.on;
+  const oAp = applySave; applySave = sv => { oAp(sv); S.neg53 = sv.neg53 || {}; for (const d of LOC53) { negCartel53(d); negRotulo53(d); negEstante53(d); } }; // al cargar la partida de la nube
+  if (window.__game) Object.assign(window.__game, { N53, LOC53, TIPOS53, DIST53, negAbre53, negAlquila53, negPrecio53, updNeg53, negDia53 });
+}
+function updBlock53(dt) { updNeg53(dt); }
 const PERF = { u: 0, r: 0, x: 0, n: 0 };
 function loop(t) {
   requestAnimationFrame(loop);
@@ -14739,7 +14940,7 @@ async function boot() {
     { const r2 = spawnPoint(60, 160); if (r2) { startOnEdge(furti, r2.s, true, Math.min(r2.t, r2.s.len - .1)); const [x, z, y] = edgePos(furti); furti.x = x; furti.z = z; furti.yaw = y; } }
     const prc = { x: (POI.ayto.x + POI.iglesia.x) / 2, z: (POI.ayto.z + POI.iglesia.z) / 2 };
     for (const [p, gc] of [[prc, false], [POI.corredera, true], [{ x: POI.castillo.x, z: POI.castillo.z + 26 }, true]]) { const q = roadPointNear(p), b = newCop(q.x, q.z, gc); b.patrol = true; b.st = 'patrol'; }
-    spawnPelayosGang(); buildProps(); buildStoryMarker(); buildBlock7(); buildBlock8(); buildBlock9(); buildBlock10(); buildBlock13(); buildBlock11(); buildBlock16(); buildBlock17(); buildBlock18(); buildBlock21(); buildBlock22(); buildBlock23(); buildBlock25(); buildBlock26(); buildBlock27(); buildBlock28(); buildBlock29(); buildBlock31(); buildBlock32(); buildBlock33(); buildBlock34(); buildBlock35(); buildBlock36(); buildBlock37(); buildBlock38(); buildBlock39(); buildBlock40(); buildBlock41(); buildBlock42(); buildBlock43(); buildBlock44(); buildBlock45(); buildBlock46(); buildBlock47(); buildBlock48(); buildBlock49(); buildBlock50(); wireTouch12(); wireMap14(); hookPerf(); buildNight(); buildNightCrew(); buildChecks(); updDayNight(0); updWeapHUD(); updHandMesh(); if (S.quests.wisimis === 1) spawnWisimis();
+    spawnPelayosGang(); buildProps(); buildStoryMarker(); buildBlock7(); buildBlock8(); buildBlock9(); buildBlock10(); buildBlock13(); buildBlock11(); buildBlock16(); buildBlock17(); buildBlock18(); buildBlock21(); buildBlock22(); buildBlock23(); buildBlock25(); buildBlock26(); buildBlock27(); buildBlock28(); buildBlock29(); buildBlock31(); buildBlock32(); buildBlock33(); buildBlock34(); buildBlock35(); buildBlock36(); buildBlock37(); buildBlock38(); buildBlock39(); buildBlock40(); buildBlock41(); buildBlock42(); buildBlock43(); buildBlock44(); buildBlock45(); buildBlock46(); buildBlock47(); buildBlock48(); buildBlock49(); buildBlock50(); buildBlock53(); wireTouch12(); wireMap14(); hookPerf(); buildNight(); buildNightCrew(); buildChecks(); updDayNight(0); updWeapHUD(); updHandMesh(); if (S.quests.wisimis === 1) spawnWisimis();
     fixDoors(); // con las casas del Catastro, ninguna puerta puede quedar dentro de una pared
     for (let i = 0; i < 6; i++) populate();
     updMoney(); setWanted(0); applyQuality();
