@@ -12,8 +12,8 @@ algo más clara y un repaso de rendimiento de todo el juego (gráficos, tráfico
 - Botón APUNTAR (sin emoji) dentro de `#btns` en el juego normal, al final del cuadro: no se solapa (comprobado midiendo los
   rectángulos de todos los botones y del HUD en un móvil apaisado de 844×390). En Next no se crea.
 - Móvil apaisado bajo (≤ 430 px de alto): botones a 56 px; antes, con arma, la fila de arriba pisaba la barra de gánster.
-- Noche: exposición del juego `.7 + .36·noche` (antes .22), más luz de relleno; en Next el ojo busca más luz de noche
-  (`clave` .078, tope 1,7) y el hemisferio `3 + 1,1·noche`.
+- Noche: exposición del juego `.7 + .36·noche` (antes .22) y más luz de relleno (también se nota en Next). Los archivos de
+  `next/` no se tocan: son del hermano de Ismael (decisión de Ismael).
 - Rendimiento (swiftshader, `node scripts/perf-juego.mjs --raiz=…`, antes → después):
   - Juego normal: 461 → 378 órdenes de dibujo quieto, 475 → 395 conduciendo; en el móvil 367 → 257. Basura en memoria por
     fotograma 775 → 330 KB (la mayor parte salía de leer `c.x` de coches de formas distintas en las comprobaciones de
@@ -23,6 +23,10 @@ algo más clara y un repaso de rendimiento de todo el juego (gráficos, tráfico
 
 ## Qué falta, en orden
 1. Probarlo en un móvil de verdad de noche y decir si hay que subir o bajar la luz.
+
+## Decisiones de la persona
+- Lo que hace su hermano (Next, PR #53) manda: si algo choca, se queda lo suyo y se quita lo de este PR. Este PR se junta
+  después del #53, comprobando que todas sus líneas siguen igual (con #53 tal y como estaba el 27/12: 1.896 líneas suyas, ninguna pisada).
 
 ## Cuidado con
 - La rama `valdeiglesias-next` (PR #53, Next 0.8) toca las mismas zonas: el bloque 49 (`updAim49`), el choque entre coches

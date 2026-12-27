@@ -115,7 +115,7 @@ Web: https://valdeiglesias.saiid.es (Vercel) y https://ismaelhaddioui-pixel.gith
     tráfico y peatones lejanos piensan a menos ritmo (a 150/120 m uno de cada 2 fotogramas, a 300/220 m uno de cada 4: `c.lodN`, `p.lodN`);
     posiciones de los coches copiadas en listas de números para las comprobaciones de todos contra todos (`POSC`, `copiaPosCoches()`: leer `c.x`
     de coches con formas distintas creaba basura en memoria); `edgePos()` devuelve siempre la misma lista (léela en el momento);
-    el HUD de vida y velocidad solo se escribe si cambia y el sonido del motor se ajusta 20 veces por segundo (`HUDC`). Noche algo más clara.
+    el HUD de vida y velocidad solo se escribe si cambia y el sonido del motor se ajusta 20 veces por segundo (`HUDC`). Noche algo más clara (exposición del juego).
     Para medir: `node scripts/perf-juego.mjs [--next] [--movil] [--perfil] [--lineas]` (con `--raiz=otra/copia` compara antes y después).
   - No hay bloque 24. Si añades uno nuevo, el siguiente es el **52**: crea `buildBlock52()` (llámalo en `boot()`) y `updBlock52(dt)` (llámalo en `update(dt)`).
 - Lo nuevo va mejor en un bloque o función nueva, en vez de reescribir lo que ya hay.
