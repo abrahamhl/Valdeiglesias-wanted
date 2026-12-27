@@ -109,7 +109,11 @@ Web: https://valdeiglesias.saiid.es (Vercel) y https://ismaelhaddioui-pixel.gith
     (`padelRound48`, `PADEL48.cb` recibe si ganas) y gente jugando. Enemigos de misión que nacen dentro de casas o se atascan aparecen cerca (`updStuck48`).
     49 disparar mejor: mirilla que sigue al arma, se abre al moverte o disparar y se pone roja con objetivo (`AIM49`), marca en el suelo, apuntar con el botón derecho o 🎯 en el móvil (más preciso y algo de zoom) y la puntería prefiere a quien te ataca.
     50 librerías libres que se cargan solo cuando hacen falta (`lib/`): Recast Navigation hace una malla de navegación alrededor de las peleas y misiones y los enemigos rodean las casas (`NAV50`, `b.nav`); Jolt Physics hace saltar piezas de verdad en choques fuertes y explosiones (`JOLT50`, `debris50`). Si no cargan, el juego sigue igual. Texturas nuevas: se pueden hacer con Material Maker (programa aparte) y guardarlas en `tex/` como `.webp`.
-  - No hay bloque 24. Si añades uno nuevo, el siguiente es el **51**: crea `buildBlock51()` (llámalo en `boot()`) y `updBlock51(dt)` (llámalo en `update(dt)`).
+    52 casino en BET SMV: sala nueva de 18 × 12 m (`buildBetSMV`: moqueta, madera, arañas, mesas, tragaperras instanciadas, barra);
+    ruleta con plenos, semiplenos, calles, cuadros y seisenas además de docenas, columnas y sencillas (claves `g{pago}:{números}`, `grupo52`),
+    historial y «doblar»; blackjack con crupier (`BJ52`, paga 3 a 2) y tragaperras (`SL52`, devuelve de media un 84 %).
+    En todos los interiores la cámara no se sale de las paredes ni corta el techo (amplía `updCamera`). El 51 lo usa el PR #54 (optimización).
+  - No hay bloque 24. Si añades uno nuevo, el siguiente es el **53** (el 51 está en el PR #54): crea `buildBlock53()` (llámalo en `boot()`) y `updBlock53(dt)` (llámalo en `update(dt)`).
 - Lo nuevo va mejor en un bloque o función nueva, en vez de reescribir lo que ya hay.
 - Piezas útiles:
   - `mk(id, lat, lon, ...)` / `placeDoor(...)`: poner una puerta o local en el mapa.
