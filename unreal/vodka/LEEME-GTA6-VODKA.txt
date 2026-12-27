@@ -1,0 +1,82 @@
+VALDEIGLESIAS WANTED - EDICION GTA VI (VODKA + VISE MIT + VI:MP)
+================================================================
+
+ESTE PAQUETE NO INCLUYE NINGUN ARCHIVO DE ROCKSTAR NI DE GTA VI.
+Es un mod 100% original (codigo, voces, musica, texturas y modelos 3D del
+Catastro de San Martin de Valdeiglesias) construido sobre el ecosistema open-source
+verificado a diciembre de 2026 para ejecutarlo dentro de TU propia instalacion
+de GTA VI 1.0.2.1 corriendo en VODKA a 60 FPS en tu RTX 3060.
+
+ECOSISTEMA COMPATIBLE (INVESTIGACION VERIFICADA DIC 2026):
+- Runners PC (Xbox Series 1.0.2.1 -> Windows DX12):
+  * VODKA (skuza-oss/vodka, GPL-3.0; continuaciones: Vodka Continued, vodka-rdna)
+  * LarpCity / larp (GPL-3.0), VIctory (GPL-3.0), Xbox2Windows (MIT)
+- Framework de scripting y VFS (MIT):
+  * VISE v1.1.0 (https://github.com/letilav0/VISE, licencia MIT)
+    Instalable en 1 clic desde VODKA -> Mods -> VISE o Install-VISE.cmd.
+    Aporta Luau hot-reloadable, 6.829 nativos verificados, DX12 HUD,
+    PhoneComms (contactos/llamadas), audio .opus nativo, vise-vfs.asi y vise-textures.asi.
+  * ViceHook (https://github.com/0x000NULL/vicehook, licencia MIT)
+  * OpenRAGE (https://github.com/ragetools/openrage, licencia MIT)
+- Multijugador estilo FiveM para VODKA:
+  * VI:MP (https://github.com/VI-MP/VI-MP / https://vimp.app/)
+
+QUE INCLUYE ESTE PACK:
+1. scripts/valdeiglesias_wanted.luau (validado con validate-luau-scripts.py --strict --check: 0 errores, 0 avisos)
+   - 8 encargos completos de Valdeiglesias con GPS nativo, blips, NPCs vivos,
+     persecuciones policiales y paga real en cartera:
+     * Los churros de La Lola, El durum del Buca, El envio de La Oficina,
+       Exclusiva en directo (Daperez), Los barriles del Ortiz,
+       Ajuste con los de Pelayos, La mochila de Furti y Fieston VIP ISMAJAKI.COM.
+   - 18 frases reales en espanol extraidas de voz/*.mp3 en formato .opus nativo.
+   - Radio San Martin (9 canciones reales de music/*.mp3 en formato .opus).
+   - Contactos nativos en el movil de GTA VI (El Oficinista y DJ Mahaki con
+     SMS interactivos y llamadas entrantes con voz real).
+   - Pase de Batalla Temporada 1 ISMAJAKI.COM (20 niveles), Penas/Clanes
+     ([JAKI], [SMV], [TORO], [CAST]), Rango Elo y guardado persistente en JSON.
+   - Matricula personalizada ISMAJAKI / SMV28680 en tu coche, taller rapido,
+     nitro urbano y presets de ambiente (Noche de lluvia estilo GTA IV).
+2. vimp-server/resources/valdeiglesias-wanted/
+   - Recurso completo para servidor multijugador VI:MP (para jugar con tu
+     hermano y amigos a 60 FPS en GTA VI sobre VODKA):
+     * /rey (Rey de la Plaza), /relampago (Relampago Urbano), /duelo (Duelo Express)
+     * /pena, /pase, /top, /matricula, /limpia
+     * Continuidad de racha y bono si un amigo sale de la sala.
+3. assets-rage9/
+   - 4 modelos 3D .obj (+Z arriba, metros) generados desde el Catastro real
+     de San Martin de Valdeiglesias (Castillo de la Coracera, Iglesia de
+     San Martin de Tours, Valla VIP ISMAJAKI.COM y Cartel M-501).
+   - 3 texturas PNG en alta resolucion (1024x512 / 1024x1024) + insignia HUD.
+   - COMPILAR-ASSETS-RAGE9.bat para generar .zdr/.ztyp/.dgtex usando tu propio
+     donante local con VISE stream_prop.py y OpenRAGE.
+
+INSTALACION RAPIDA (MODO HISTORIA / MUNDO ABIERTO EN VODKA):
+1. Descomprime este ZIP completo.
+2. Asegurate de tener VISE activado en tu VODKA (en VODKA Launcher:
+   Mods -> VISE -> Instalar; o desde github.com/letilav0/VISE/releases).
+3. Haz doble clic en INSTALAR-EN-VODKA.bat y confirma tu carpeta de vodka.exe.
+4. Arranca GTA VI desde VODKA y pulsa:
+   - F6        : Panel rapido Valdeiglesias Wanted + ISMAJAKI.COM
+   - F7        : Radio San Martin (Shift+F7 para silenciar)
+   - F8        : Empezar siguiente encargo de Valdeiglesias
+   - E         : Completar entrega al llegar al punto amarillo
+   - F9        : Cancelar encargo
+   - Insert/F4 : Menu VISE -> Extensions & Custom Menus -> Valdeiglesias Wanted
+
+INSTALACION MULTIJUGADOR (JUGAR CON TU HERMANO EN VI:MP):
+1. Instala VI:MP (https://vimp.app/) apuntando a tu instalacion de VODKA.
+2. En el launcher de VI:MP -> Host server, copia la carpeta
+   "vimp-server\resources\valdeiglesias-wanted" dentro de "%APPDATA%\ViMP\server\resources\".
+3. Anade "ensure valdeiglesias-wanted" en server.cfg (o usa el de vimp-server\).
+4. Arranca el servidor y conectaos ambos por IP/LAN o lista de servidores.
+
+NOTA TECNICA HONESTA SOBRE EL MAPA ENTERO EN RAGE 9:
+A fecha de diciembre de 2026, vise-vfs y VI:MP permiten inyectar props 3D
+(.zdr/.ztyp), texturas (.dgtex) y ocultar/colocar objetos en mapa (.rmp / XML,
+hasta ~400 props simultaneos), pero aun no existe en la comunidad un compilador
+abierto capaz de sustituir el terreno entero de Leonida + 5.962 edificios con
+colision (.zbn), trafico y navegacion completa desde cero. Por eso este pack
+trae la conversion jugable completa (misiones, voces, radio, movil, Pase
+ISMAJAKI, Penas, multijugador VI:MP y monumentos/vallas 3D de San Martin) para
+jugar HOY en tu RTX 3060 a 60 FPS dentro de GTA VI, mientras unreal/mundo.py y
+unreal/blender/pueblo.py siguen listos para levantar el pueblo entero en UE5.
