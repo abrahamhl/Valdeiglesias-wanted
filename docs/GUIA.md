@@ -107,9 +107,20 @@ Web: https://valdeiglesias.saiid.es (Vercel) y https://ismaelhaddioui-pixel.gith
     Hambre (`S.hunger`, barra naranja bajo la vida): baja con el tiempo, a 0 pierdes vida y bien comido te curas solo; la comida la sube según su `hp`.
     Piscina municipal (11–20:30): 100 m con récord (`swim48`), trampolín (`dive48`) y tomar el sol. Pádel: toda la pista sirve para jugar, torneo de 3 rondas
     (`padelRound48`, `PADEL48.cb` recibe si ganas) y gente jugando. Enemigos de misión que nacen dentro de casas o se atascan aparecen cerca (`updStuck48`).
-    49 disparar mejor: mirilla que sigue al arma, se abre al moverte o disparar y se pone roja con objetivo (`AIM49`), marca en el suelo, apuntar con el botón derecho o 🎯 en el móvil (más preciso y algo de zoom) y la puntería prefiere a quien te ataca.
+    49 disparar mejor: mirilla que sigue al arma, se abre al moverte o disparar y se pone roja con objetivo (`AIM49`), marca en el suelo, apuntar con el botón derecho o el botón APUNTAR del cuadro de botones en el móvil (en Next no sale: allí se apunta arrastrando el de disparar) (más preciso y algo de zoom) y la puntería prefiere a quien te ataca.
     50 librerías libres que se cargan solo cuando hacen falta (`lib/`): Recast Navigation hace una malla de navegación alrededor de las peleas y misiones y los enemigos rodean las casas (`NAV50`, `b.nav`); Jolt Physics hace saltar piezas de verdad en choques fuertes y explosiones (`JOLT50`, `debris50`). Si no cargan, el juego sigue igual. Texturas nuevas: se pueden hacer con Material Maker (programa aparte) y guardarlas en `tex/` como `.webp`.
-  - No hay bloque 24. Si añades uno nuevo, el siguiente es el **51**: crea `buildBlock51()` (llámalo en `boot()`) y `updBlock51(dt)` (llámalo en `update(dt)`).
+    51 optimización: en el juego normal las mallas pequeñas se dejan de pintar por tamaño aparente (radio entre distancia) y vuelven al acercarse (`PODA51`, la misma idea que `next/poda.js`; en Next no hace nada).
+    Repartido por el juego (no en el bloque): árboles, piedras y viñas de `instParcelas(…, alcance)` solo hasta su alcance (`PARCELAS`, en `populate`);
+    tráfico y peatones lejanos piensan a menos ritmo (a 150/120 m uno de cada 2 fotogramas, a 300/220 m uno de cada 4: `c.lodN`, `p.lodN`);
+    posiciones de los coches copiadas en listas de números para las comprobaciones de todos contra todos (`POSC`, `copiaPosCoches()`: leer `c.x`
+    de coches con formas distintas creaba basura en memoria); `edgePos()` devuelve siempre la misma lista (léela en el momento);
+    el HUD de vida y velocidad solo se escribe si cambia y el sonido del motor se ajusta 20 veces por segundo (`HUDC`). Noche algo más clara solo en el juego normal (la de Next la lleva Next).
+    Para medir: `node scripts/perf-juego.mjs [--next] [--movil] [--perfil] [--lineas]` (con `--raiz=otra/copia` compara antes y después).
+    52 casino en BET SMV: sala nueva de 18 × 12 m (`buildBetSMV`: moqueta, madera, arañas, mesas, tragaperras instanciadas, barra);
+    ruleta con plenos, semiplenos, calles, cuadros y seisenas además de docenas, columnas y sencillas (claves `g{pago}:{números}`, `grupo52`),
+    historial y «doblar»; blackjack con crupier (`BJ52`, paga 3 a 2) y tragaperras (`SL52`, devuelve de media un 84 %).
+    En todos los interiores la cámara no se sale de las paredes ni corta el techo (amplía `updCamera`). El 51 lo usa el PR #54 (optimización).
+  - No hay bloque 24. Si añades uno nuevo, el siguiente es el **53**: crea `buildBlock53()` (llámalo en `boot()`) y `updBlock53(dt)` (llámalo en `update(dt)`).
 - Lo nuevo va mejor en un bloque o función nueva, en vez de reescribir lo que ya hay.
 - Piezas útiles:
   - `mk(id, lat, lon, ...)` / `placeDoor(...)`: poner una puerta o local en el mapa.

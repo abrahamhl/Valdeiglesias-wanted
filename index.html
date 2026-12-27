@@ -124,6 +124,8 @@ body:not(.touch) #mDrv{display:none!important}
  body.touch.incar:not(.drvjoy) #btns .cb{width:48px;height:48px;font-size:10px}
 }
 @media (orientation:portrait){.touch #mis{left:max(12px,env(safe-area-inset-left));top:calc(max(10px,env(safe-area-inset-top)) + 178px);max-width:64vw}}
+/* móvil apaisado bajo: con tres filas de botones (arma en mano) el cuadro llegaba a la barra de gánster; un poco más compacto, sin taparse */
+@media (max-height:430px){body.touch:not(.incar):not(.nxh) #btns{grid-template-columns:repeat(2,56px);gap:8px}body.touch:not(.incar):not(.nxh) #btns .cb{width:56px;height:56px;font-size:12px}}
 </style>
 <style>
 /* ---- bloque 14: mapa ---- */
