@@ -52,6 +52,41 @@ export function creaObrador(g, op, comarca) {
     G.position.set(s.x, Y0, s.z); G.rotation.y = s.yaw; G.updateMatrixWorld(true); g.scene.add(G); if (!solo) s.alHacer?.(s);
   }
   let ma = null; const malla = () => { if (ma) return ma; const q = document.createElement('canvas'); q.width = q.height = 32; const C = q.getContext('2d'); C.strokeStyle = '#fff'; C.lineWidth = 2.4; C.beginPath(); C.moveTo(0, 0); C.lineTo(32, 32); C.moveTo(32, 0); C.lineTo(0, 32); C.stroke(); const X = new T.CanvasTexture(q); X.wrapS = X.wrapT = T.RepeatWrapping; ma = new T.MeshLambertMaterial({ vertexColors: true, map: X, transparent: true, side: 2, depthWrite: false, opacity: .8 }); MIDE.malla = .3; return ma; }; MIDE.malla = .3;
+  const deco = new Map();
+  /** Viste los interiores del pueblo (g.ROOMS) con rodapiés, cornisa, lámparas, cuadros, alfombra, macetas y luz cálida. */
+  function visteSala(id) {
+    if (deco.has(id)) return deco.get(id);
+    const Rm = g.ROOMS?.[id]; if (!Rm || !Rm.w || !Rm.d || salas.some((s) => s.id === id)) { deco.set(id, null); return null; }
+    const G = new T.Group(), m = new Molde(), lz = new Molde(), w = Rm.w, d = Rm.d, h = 3.25;
+    // rodapié de madera oscura y cornisa superior en las cuatro paredes
+    for (const s of [-1, 1]) {
+      m.caja(0, 0, s * (d / 2 - .04), w - .1, .14, .06, '#3b2a1e'); m.caja(s * (w / 2 - .04), 0, 0, .06, .14, d - .1, '#3b2a1e');
+      m.caja(0, h - .14, s * (d / 2 - .05), w - .08, .12, .08, '#d8d1c5'); m.caja(s * (w / 2 - .05), h - .14, 0, .08, .12, d - .08, '#d8d1c5');
+    }
+    // plafones de techo con marco y luz cálida
+    const nx = Math.max(1, Math.min(3, Math.round(w / 5.5))), nz = Math.max(1, Math.min(3, Math.round(d / 5.5)));
+    for (let i = 0; i < nx; i++) for (let j = 0; j < nz; j++) {
+      const lx = (i + .5 - nx / 2) * (w / nx), lz2 = (j + .5 - nz / 2) * (d / nz);
+      m.caja(lx, h - .08, lz2, .72, .06, .72, '#2a2c30'); lz.caja(lx, h - .1, lz2, .56, .03, .56, '#fff1d0');
+    }
+    // cuadros enmarcados a altura de los ojos en las paredes laterales
+    const tonos = ['#c48c4f', '#5d7d8a', '#9c4333', '#6b7e4c'];
+    for (const s of [-1, 1]) for (let i = 0; i < Math.max(1, Math.min(3, Math.floor(d / 4.2))); i++) {
+      const cz = (i - (Math.min(3, Math.floor(d / 4.2)) - 1) / 2) * 3.4, cx = s * (w / 2 - .04);
+      m.caja(cx, 1.45, cz, .05, .95, 1.25, '#2b2017'); m.caja(cx - s * .02, 1.53, cz, .03, .78, 1.08, tonos[(i + (s > 0 ? 1 : 0)) % tonos.length]);
+    }
+    // alfombra central y maceteros en las esquinas del fondo
+    m.caja(0, .01, 0, Math.min(3.8, w * .45), .02, Math.min(2.8, d * .38), '#7a2e28');
+    m.caja(0, .014, 0, Math.min(3.4, w * .4), .02, Math.min(2.4, d * .33), '#9c4338');
+    for (const s of [-1, 1]) {
+      const px = s * (w / 2 - .55), pz = -(d / 2 - .55);
+      m.tubo(px, 0, pz, .22, .28, .44, '#8c4b32', 0, 0, 0, 8).tubo(px, .42, pz, .18, .42, .65, '#3b6b3a', 0, 0, 0, 8);
+    }
+    const o1 = new T.Mesh(m.hecho(), matDe('')); o1.receiveShadow = true; o1.userData.nxP = true; G.add(o1);
+    const o2 = new T.Mesh(lz.hecho(), LUZ); o2.userData.nxP = true; G.add(o2);
+    if (!op.directo) { const pl = new T.PointLight('#ffe4bc', 1.4, Math.max(w, d) * 1.4, 1.5); pl.position.set(0, h - .35, 0); G.add(pl); }
+    G.position.set(Rm.ox, g.IY, Rm.oz); G.visible = false; G.name = 'deco-' + id; g.scene.add(G); deco.set(id, G); return G;
+  }
   return {
     lista, LUZ, NEON, HALO, focos,
     /** { id, n, x, z, yaw, r (radio), lejos (hasta dónde se ve), haz(k), cada(s, dt, d) } */
@@ -68,6 +103,7 @@ export function creaObrador(g, op, comarca) {
     salida(s, x, z, label, a) { g.DOORS.push({ room: s.id, x: s.ox + x, z: s.oz + z, r: 1.9, label, short: 'SALIR', act: () => { if (a) g.S.ret = typeof a === 'function' ? a() : { x: a[0], z: a[1] }; g.exitRoom(); } }); },
     antes(dt, noche) {
       CRISTAL.emissive.setRGB(1, .72, .38); CRISTAL.emissiveIntensity = .4 * noche; for (const s of salas) { const ve = g.S.inside === s.id; if (ve !== s.ve) { s.ve = ve; s.g.visible = ve; for (const q of s.gente) q.visible = ve; if (ve) s.entra?.(s); else s.sale?.(s); } if (ve) { for (const [o, f] of s.k.movil) f(o, dt, t); s.cada?.(s, dt); } }
+      if (g.S.inside) visteSala(g.S.inside); for (const [id, G] of deco) if (G) G.visible = g.S.inside === id;
       t += dt; LUZ.color.setScalar(.35 + .75 * noche); { const v = .8 + noche * (op.directo ? .3 : 1.9) * (1 + .05 * Math.sin(t * 9) * Math.sin(t * 2.3)); NEON.color.setScalar(v); HALO.color.setScalar(noche * (op.directo ? .3 : .12)); for (const m of rot) m.color.setScalar(.9 + (v - .8) * .3); } ORO.color.setScalar(1 - .62 * noche); const p = g.cine ? g.camera.position : g.player, V = op.directo ? .75 : 1; let una = null, cer = 1e9;
       for (const s of lista) { const d = Math.hypot(s.x - p.x, s.z - p.z) - s.r; if (!s.hecho) { if (d < cer && d < s.lejos * V && !g.S.inside) { una = s; cer = d; } continue; } const ve = d < s.lejos * V * 1.05 && !g.S.inside; s.g.visible = ve; const cerca = d < (op.directo ? 70 : 130); for (const q of s.gente) q.visible = ve && cerca && !s.vacio; if (ve) { if (d < 300) for (const [o, f] of s.k.movil) f(o, dt, t); s.cada?.(s, dt, d + s.r, noche); } }
       if (una) levanta(una); // uno por fotograma, el más cercano primero
