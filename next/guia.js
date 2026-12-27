@@ -2,10 +2,11 @@
 // cerca de ti, los avisos del pueblo marcados en el mapa y una lista con todo (misiones, trabajillos, tu casa, armas, mecánico…).
 const T = window.THREE, R = Math.random, D = window.document, ID = 'curro-';
 import { DONDE } from './retos.js';
+import { creaDescubre, ritmoOfertas } from './descubre.js';
 export const TIPOS = {
   reto: { c: '#ffb52e', s: '★' },
   historia: { c: '#ff7b00', s: 'H', n: 'Historia' }, mision: { c: '#ffd23f', s: 'M', n: 'Encargo' }, curro: { c: '#37d67a', s: '€', n: 'Trabajillo' }, suceso: { c: '#ff4a3d', s: '!', n: 'Está pasando' },
-  gente: { c: '#c77dff', s: '?', n: 'Alguien te busca' }, casa: { c: '#2ecc71', s: '⌂', n: 'Tu casa' }, sitio: { c: '#5ec8ff', s: '·', n: 'Sitio' },
+  gente: { c: '#c77dff', s: '?', n: 'Alguien te busca' }, casa: { c: '#2ecc71', s: '⌂', n: 'Tu casa' }, sitio: { c: '#5ec8ff', s: '·', n: 'Nuevo en el mapa' },
 };
 /** Lo que paga un trabajillo: algo fijo, lo que haya de camino y un poco más según tu nivel. */
 export const cobra = (base, metros, nivel = 1) => Math.round((base + metros * .28) * (1 + Math.min(12, nivel - 1) * .06) / 10) * 10;
@@ -85,16 +86,17 @@ export function creaGuia(g, op, { guion: G, cronica, incendio, prog, extra }) {
   };
   const NC = Object.keys(CURROS); let rueda = Math.floor(R() * NC.length);
   function repone() {
-    for (let i = curros.length - 1; i >= 0; i--) if (dist(curros[i]) > 650) quitaCurro(curros[i]); if (curros.length >= 6 || S.mission) return;
+    for (let i = curros.length - 1; i >= 0; i--) if (dist(curros[i]) > 650) quitaCurro(curros[i]); const tope = ritmo().curros; while (curros.length > tope) curros.pop(); if (curros.length >= tope || S.mission) return;
     const cercaN = curros.filter((c) => dist(c) < 160).length;
-    const q = cercaN < 2 ? ruido(g.player, 35, 130) : ruido(g.player, 90, 320); if (!q || puntos.some((o) => Math.hypot(o.x - q.x, o.z - q.z) < 40)) return;
+    const q = cercaN < ritmo().cerca ? ruido(g.player, 35, 130) : ruido(g.player, 90, 320); if (!q || puntos.some((o) => Math.hypot(o.x - q.x, o.z - q.z) < 40)) return;
     const k = NC[rueda++ % NC.length], m = CURROS[k](q); if (!m) return; curros.push({ tipo: 'curro', k, x: q.x, z: q.z, n: m.n, txt: m.txt, pay: m.pay, al() { quitaCurro(this); g.startMission2({ id: ID + k, hidden: 1, name: m.n, pay: m.pay, steps: m.steps }); } });
   }
   function quitaCurro(c) { const i = curros.indexOf(c); if (i >= 0) curros.splice(i, 1); }
 
   // ---------- quien te ofrece el trabajo está ahí, te ve pasar y te silba ----------
   const VOCES = { paquete: ['Ni preguntes', 'Tú tienes cara de no abrir paquetes'], deuda: ['¿Quieres cobrar cobrando?', 'Me deben dinero y paciencia'], fugitivo: ['¿Has visto a este?', 'Hay recompensa, ¿te haces el valiente?'], contra: ['¿Eso corre o solo hace ruido?', 'A que no llegas en ese tiempo'], encargo: ['Necesito un coche. El de otro', '¿Se te da bien abrir puertas?'], reparto: ['¡Que se enfría!', 'El repartidor está en el bar. ¿Subes tú?'], banda: ['Papi dice que vengas', 'Es fácil. Bueno, fácil no'], cebo: ['¿Corres mucho?', 'Necesito a alguien que moleste'], rescate: ['¡Que le están dando!', '¡Echa un cable, que son de Pelayos!'], persecucion: ['¡Al ladrón!', '¡Se ha llevado la caja del bar!'], verbena: ['¡Sin hielo no hay fiesta!', '¡Corre, que nos quedamos sin música!'] }, GRITO = ['¡Eh, tú! ¡Ven aquí!', '¡Ismajaki! ¡Que te necesito!', '¡Oye, que no muerdo!', '¡Para, para, para!'];
-  const figuras = new Map(), llamado = new Set(); let globo = null, tLl = 35, tG = 0;
+  const figuras = new Map(), llamado = new Set(); let globo = null, tG = 0, tSil = 0;
+  const ritmo = () => ritmoOfertas(S.chap || 0, g.STORY.length, op.encargos), espera = () => { const [a, b] = ritmo().llamada; return a + R() * b; }; let tLl = espera(); const descubre = creaDescubre(g, { prog, ofrece, ve: (q) => ve(q), libre: () => !of1, ruta: () => ruta0() });
   function silba() { const A = g.AC; if (!A || !g.master || !S.snd) return; const t = A.currentTime, o = A.createOscillator(), v = A.createGain(); o.type = 'sine'; for (const [d, f] of [[0, 1500], [.1, 2500], [.2, 2350], [.27, 1500], [.42, 2750], [.62, 1250]]) o.frequency.linearRampToValueAtTime(f, t + d + .001); v.gain.setValueAtTime(0, t); v.gain.linearRampToValueAtTime(.09, t + .04); v.gain.setValueAtTime(.09, t + .2); v.gain.linearRampToValueAtTime(.01, t + .25); v.gain.linearRampToValueAtTime(.1, t + .33); v.gain.linearRampToValueAtTime(0, t + .64); o.connect(v); v.connect(g.master); o.start(t); o.stop(t + .7); }
   function suena() { for (let i = 0; i < 3; i++) setTimeout(() => { for (const [d, f] of [[0, 1046], [90, 1318], [180, 1568]]) setTimeout(() => g.beep(f, .08, 'triangle', .13), d); }, i * 620); }
   function habla(q, txt) { if (!globo) { const c = D.createElement('canvas'); c.width = 512; c.height = 128; globo = new T.Sprite(new T.SpriteMaterial({ map: new T.CanvasTexture(c), transparent: true, depthWrite: false })); globo.material.map.colorSpace = T.SRGBColorSpace; globo.scale.set(3.4, .85, 1); globo.renderOrder = 5; g.scene.add(globo); } const m = globo.material.map, C = m.image.getContext('2d'); C.clearRect(0, 0, 512, 128); let f = 46; C.textAlign = 'center'; C.textBaseline = 'middle'; do C.font = `700 ${f}px "Barlow Condensed","Arial Narrow",sans-serif`; while (C.measureText(txt).width > 460 && (f -= 3) > 18); const w = C.measureText(txt).width + 40; C.fillStyle = '#fffdf6'; C.beginPath(); C.roundRect(256 - w / 2, 14, w, 74, 10); C.fill(); C.beginPath(); C.moveTo(240, 86); C.lineTo(256, 118); C.lineTo(276, 86); C.fill(); C.fillStyle = '#14181c'; C.fillText(txt, 256, 52); m.needsUpdate = true; globo.position.set(q.x, q.y, q.z); globo.visible = true; tG = 4.5; }
@@ -104,12 +106,14 @@ export function creaGuia(g, op, { guion: G, cronica, incendio, prog, extra }) {
     for (const q of curros) {
       let G = figuras.get(q); const d = dist(q); if (!G) { if (d > 140 || !ve) continue; G = g.personMesh(g.pickM(g.SHIRTS), g.pickM(g.SKINS), g.pickM(g.PANTS), '#1d1613'); const a = R() * 6.283; let X = q.x + Math.sin(a) * 1.1, Z = q.z + Math.cos(a) * 1.1; G.position.set(X, g.hgt(X, Z) + (g.firme?.(X, Z) || 0) + .02, Z); G.rotation.y = a; G.userData.accion = { n: g.pickM(['Telefono', 'Hablar']), bucle: true, t: R() * 2, v: .9 }; g.scene.add(G); figuras.set(q, G); }
       G.visible = ve && d < 120; if (!G.visible || d > 26) { if (d > 60) llamado.delete(q); continue; } const a = Math.atan2(p.x - G.position.x, p.z - G.position.z); G.rotation.y += Math.atan2(Math.sin(a - G.rotation.y), Math.cos(a - G.rotation.y)) * Math.min(1, dt * 4);
-      if (!llamado.has(q) && d > 4) { llamado.add(q); G.userData.accion = { n: 'Brazos', bucle: true, t: 0, v: 1.2 }; silba(); habla({ x: G.position.x, y: G.position.y + 2.75, z: G.position.z }, v > 9 ? '¡Para, para, para!' : g.pickM([...GRITO, ...(VOCES[q.k] ?? [])])); } else if (d < 5 && G.userData.accion?.n === 'Brazos') { G.userData.accion = { n: 'Hablar', bucle: true, t: 0, v: 1 }; if (VOCES[q.k]) habla({ x: G.position.x, y: G.position.y + 2.75, z: G.position.z }, VOCES[q.k][0]); }
+      if (!llamado.has(q) && d > 4 && tSil <= 0) { tSil = ritmo().silba; llamado.add(q); G.userData.accion = { n: 'Brazos', bucle: true, t: 0, v: 1.2 }; silba(); habla({ x: G.position.x, y: G.position.y + 2.75, z: G.position.z }, v > 9 ? '¡Para, para, para!' : g.pickM([...GRITO, ...(VOCES[q.k] ?? [])])); } else if (d < 5 && G.userData.accion?.n === 'Brazos') { G.userData.accion = { n: 'Hablar', bucle: true, t: 0, v: 1 }; if (VOCES[q.k]) habla({ x: G.position.x, y: G.position.y + 2.75, z: G.position.z }, VOCES[q.k][0]); }
     }
-    if (ve && !p.car) for (const q of gente) { const d = dist(q); if (d < 17 && d > 3.5 && !llamado.has(q.c)) { llamado.add(q.c); silba(); habla({ x: q.x, y: (q.c.g?.position.y ?? g.hgt(q.x, q.z)) + 2.75, z: q.z }, g.pickM(GRITO)); if (q.c.g) { q.c.g.userData.accion = { n: 'Brazos', t: 0, v: 1.1 }; } break; } }
+    tSil -= dt; if (ve && !p.car && tSil <= 0) for (const q of gente) { const d = dist(q); if (d < 17 && d > 3.5 && !llamado.has(q.c)) { tSil = ritmo().silba; llamado.add(q.c); silba(); habla({ x: q.x, y: (q.c.g?.position.y ?? g.hgt(q.x, q.z)) + 2.75, z: q.z }, g.pickM(GRITO)); if (q.c.g) { q.c.g.userData.accion = { n: 'Brazos', t: 0, v: 1.1 }; } break; } }
   }
   /** De vez en cuando suena el móvil: un trabajo, un chivatazo del monte… Se coge o se cuelga. */
   function llamada() {
+    const h = cerca('historia'), k = cap(); // mientras quede historia, quien llama es la historia
+    if (h && k && !op.encargos) { if (dist(h) < 60) return; suena(); return ofrece({ tipo: 'historia', n: g.pickM(['Llama Fonsi', 'Llama Papi']), txt: `«¿Vienes o qué? Te están esperando.» Capítulo ${(S.chap || 0) + 1}: ${k.title}, a ${lejos(dist(h))}.`, si: 'Llévame', no: 'Luego', seg: 15, al: () => ve(h) }); }
     const u = window.__next?.cumbres, c = u?.cuenta(), L = []; const q = curros[0] ?? null; if (q) L.push({ n: g.pickM(['Llama Fonsi', 'Llama Papi', 'Llama un número oculto']), txt: `«${(VOCES[q.k] ?? ['Tengo algo para ti'])[0]}.» ${q.n}: ${q.txt}`, pay: q.pay, si: 'Cuenta conmigo', al: q.al.bind(q) });
     const pm = window.__next?.promotor; if (pm) { const bar = pm.SOLARES.find((s) => !pm.de(s.id).mio && pm.mercado(s.id, S.dayN) < .92); if (bar) L.push({ n: 'Llama El Chispas', txt: `«${bar.n} está hoy tirado de precio. Si lo pillas, metes la grúa y lo decoras, te forras.»`, si: 'Llévame', al: () => ve({ x: bar.x, z: bar.z, n: bar.n }) }); }
     if (c && c.cimas < c.de) { const n = prog.nx().cimas ?? {}, w = u.CIMAS.filter(([id]) => n[id] !== 2).map(([id, m]) => ({ id, m, x: P[id].x, z: P[id].z })).sort((a, b) => dist(a) - dist(b))[0]; if (w) L.push({ n: 'Llama La Trini', txt: `«Hay un cofre arriba de ${w.m}. Se sube escalando y se baja volando. ¿Te atreves o te da cosita?»`, si: 'Llévame', al: () => ve({ x: w.x, z: w.z, n: w.m }) }); }
@@ -176,12 +180,14 @@ export function creaGuia(g, op, { guion: G, cronica, incendio, prog, extra }) {
   }
   const cerca = (t2) => puntos.filter((q) => q.tipo === t2 && !q.hecha).sort((a, b) => dist(a) - dist(b))[0];
 
+  if (g.evt && !g.evt.cur && (S.chap || 0) < g.STORY.length && !op.encargos) g.evt.next = Math.max(g.evt.next, ritmo().suceso[0]);
   return {
     on: true, ofrece, llamada, figuras, get globo() { return globo; }, abre, cierra, contesta, ve, sitios, desc: (id) => sitios().find((q) => q.id === id)?.txt, /** Turno de reparto o de la banda, desde donde estés. */ trabaja(k) { if (S.mission || S.inside) { g.hint(S.mission ? 'Termina antes la misión' : 'Sal a la calle primero', 2); return false; } const m = CURROS[k](g.player); if (!m) { g.hint('Aquí no hay a quién repartir: acércate al pueblo', 2.6); return false; } g.startMission2({ id: ID + k, hidden: 1, name: m.n, pay: m.pay, steps: m.steps }); return true; }, curros, CURROS, get abierto() { return ab; }, get oferta() { return of1; }, get puntos() { return puntos; }, get gente() { return gente; }, get radar() { return radar; }, junta, repone,
     /** Primera partida: en vez de empezar la historia de golpe, se pregunta. */
     bienvenida() { junta(); const c = cap(); if (!c) return false; ofrece({ tipo: 'historia', n: `Capítulo 1: ${c.title}`, txt: 'Empieza la historia o date una vuelta. Lo que toca ahora sale siempre debajo del radar.', si: 'Empezar', no: 'A mi aire', seg: 20, al: () => g.startChapter(), alNo: () => { pasa.add('historia'); ruta0(); } }); return true; },
-    /** Algo pasa en el pueblo: se marca y se pregunta. */
-    suceso(c) { junta(); ofrece({ tipo: 'suceso', n: c.E.n, txt: `${c.E.sub} · a ${lejos(dist(c))}`, si: 'Voy', no: 'Paso', seg: 16, al: () => ve({ x: c.x, z: c.z, n: c.E.n }), alNo: () => { if (g.evt.cur === c) g.endEvent(); } }); },
+    descubre, /** Segundos hasta el próximo suceso. */ pausaSuceso: () => { const [a, b] = ritmo().suceso; return a + R() * b; },
+    /** Algo pasa en el pueblo: se marca y, si la historia ya ha arrancado, se pregunta. */
+    suceso(c) { junta(); if (!ritmo().tarjetas) return; ofrece({ tipo: 'suceso', n: c.E.n, txt: `${c.E.sub} · a ${lejos(dist(c))}`, si: 'Voy', no: 'Paso', seg: 16, al: () => ve({ x: c.x, z: c.z, n: c.E.n }), alNo: () => { if (g.evt.cur === c) g.endEvent(); } }); },
     enMapa: () => [...(window.__next?.bandas?.enMapa() ?? []).map((q) => ({ zona: 1, ...q })), ...[...puntos.filter((q) => q.tipo !== 'mision'), ...gente, ...sitios().filter((q) => q.tipo === 'casa')].map((q) => ({ n: `${TIPOS[q.tipo].n}: ${q.n}`, t: TIPOS[q.tipo].n, x: q.x, z: q.z }))],
     pintaMapa(c, W2S, ve2, pill, u) {
       const M = window.__next?.mapa; if (M) { if (!M.ver || M.ver === 'zona') extra.pintaZonas?.(c, W2S, ve2, pill, u); return; }
@@ -200,7 +206,7 @@ export function creaGuia(g, op, { guion: G, cronica, incendio, prog, extra }) {
           if (q0 && !of1) { const k = q0.id ?? q0.tipo + (q0.k ?? ''); ofrece({ ...q0, q: q0.n, al: () => q0.al(), alNo: () => pasa.add(k) }); }
         }
       }
-      duenos(dt); if (!S.mission && !S.inside && !g.cine && !of1 && !g.uiOpen() && !g.player.ocupado && S.wanted === 0 && (tLl -= dt) <= 0) { tLl = 75 + R() * 50; llamada(); }
+      descubre.antes(dt); duenos(dt); if (!S.mission && !S.inside && !g.cine && !of1 && !g.uiOpen() && !g.player.ocupado && S.wanted === 0 && (tLl -= dt) <= 0) { tLl = espera(); llamada(); }
       pintaAros(ms); if ((tQ -= dt) <= 0) { tQ = .5; toca(); }
     },
   };

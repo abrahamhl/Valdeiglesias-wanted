@@ -7,11 +7,12 @@ export const NIVELES = {
   ultra: { directo: false, ligero: false, ultra: true, rtx: false, msaa: 2, oclusion: true, reflejos: true, pasos: 48, luces: true, rayos: true, bruma: true, movimiento: true, brillo: true, exposicion: true, cine: true }, // solo ordenador
   rtx: { directo: false, ligero: false, ultra: true, rtx: true, msaa: 4, oclusion: true, reflejos: true, pasos: 64, luces: true, rayos: true, bruma: true, movimiento: true, brillo: true, exposicion: true, cine: true }, // PC RTX 3060+ / Extremo
 };
-const FISICA = { sonido: true, musica: true, radio: true, flota: true, charla: true, escenas: true, pueblo: true, cielo: true, hierba: true, calle: true, vecinos: true, heroe: true, peso: true, abolladuras: true, cuerpos: true, camara: true, estira: true, arribaSube: false };
+const FISICA = { sonido: true, musica: true, radio: true, flota: true, charla: true, escenas: true, pueblo: true, cielo: true, hierba: true, calle: true, vecinos: true, heroe: true, peso: true, abolladuras: true, cuerpos: true, camara: true, estira: true, arribaSube: false, encargos: false };
 const NOMBRES = [
   ['Pueblo'], ['pueblo', 'Suelos, fachadas y tejados reales'], ['cielo', 'Nubes y horizonte real de la sierra'], ['hierba', 'Hierba en 3D (calidad media o alta)'], ['calle', 'Coches, contenedores y sombras de contacto'], ['vecinos', 'Vecinos nuevos'], ['heroe', 'Protagonista nuevo (no enseña la ropa comprada)'],
   ['Imagen'], ['reflejos', 'Calle mojada con reflejos'], ['luces', 'Farolas, faros y sirenas que alumbran'], ['oclusion', 'Sombras de contacto'], ['rayos', 'Rayos de sol'], ['bruma', 'Bruma'], ['movimiento', 'Desenfoque al correr'], ['brillo', 'Brillo de las luces'], ['exposicion', 'El ojo se acostumbra a la luz'], ['cine', 'Color de cine'],
   ['Coches'], ['flota', 'Coches nuevos: ruedas, interior y puertas'], ['charla', 'Cámara y gestos al hablar'], ['escenas', 'Escenas al descubrir sitios'],
+  ['Misiones'], ['encargos', 'Más encargos, llamadas y sucesos (sin esto, manda la historia)'],
   ['Sonido'], ['sonido', 'Ambiente del pueblo y motores'], ['musica', 'Música al pasear'], ['radio', 'Radio al subir al coche'],
   ['Física'], ['peso', 'Conducción de Next'], ['abolladuras', 'Chapa que se abolla'], ['cuerpos', 'Caídas con peso'], ['camara', 'Cámara que acompaña'],
 ];

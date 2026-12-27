@@ -4,6 +4,8 @@
 /** Punto n (desde 1) de la serie de Halton en la base b: reparte las muestras sin repetirlas. */
 export function halton(n, b) { let f = 1, r = 0; while (n > 0) { f /= b; r += f * (n % b); n = Math.floor(n / b); } return r; }
 
+/** Lo que se mueve con el jugador (su coche o su avión) estaba, un fotograma antes, un paso más atrás: sin esto sale doble y borroso. dYo.w: cuánto baja desde su centro sin contar el suelo. */
+export const CONMIGO = 'vec3 conmigo(vec3 w){ return w - dYo.xyz * (1. - smoothstep(yo.w * .85, yo.w, distance(w, yo.xyz))) * step(yo.y - dYo.w, w.y); }';
 export const PASES = (COMUN) => ({
   // rgb: luz que llega rebotada de lo que se ve alrededor; a: cuánto cielo se ve desde el punto
   rebote: `${COMUN} uniform float cua; void main(){ float d = texture2D(tPro, u).r; if (d >= 1.) { gl_FragColor = vec4(0., 0., 0., 1.); return; }
@@ -25,12 +27,12 @@ export const PASES = (COMUN) => ({
       gl_FragColor = vec4(so, ai * aireK, -p.z, 1.); }`,
   solBlur: `${COMUN} uniform sampler2D tA; void main(){ vec4 c = texture2D(tA, u), s = c; float w = 1.; for (int i = -2; i <= 2; i++) for (int j = -2; j <= 2; j++) { if (i == 0 && j == 0) continue; vec4 q = texture2D(tA, u + vec2(float(i), float(j)) * px * 1.5); float k = exp(-abs(q.b - c.b) / (.04 * c.b + .06)) * exp(-float(i * i + j * j) * .22); s += q * k; w += k; } gl_FragColor = vec4(mix(c.r, s.r / w, .7), s.g / w, c.b, 1.); }`,
   // junta este fotograma (movido una fracción de píxel) con los anteriores, siguiendo el movimiento de la cámara
-  junta: `${COMUN} uniform sampler2D tA, tH; uniform mat4 ant; uniform float vale, cerca;
+  junta: `${COMUN} uniform sampler2D tA, tH; uniform mat4 ant; uniform float vale, cerca; uniform vec4 yo; uniform vec4 dYo; ${CONMIGO}
     vec3 a(vec3 c){ return vec3(dot(c, vec3(.25, .5, .25)), dot(c, vec3(.5, 0., -.5)), dot(c, vec3(-.25, .5, -.25))); } vec3 b(vec3 c){ return vec3(c.x + c.y - c.z, c.x + c.z, c.x - c.y - c.z); }
     vec3 T1(vec3 c){ return c / (1. + lum(c)); } vec3 T2(vec3 c){ return c / max(1e-3, 1. - lum(c)); }
     void main(){ vec3 c0 = T1(texture2D(tA, u).rgb); if (vale < .5) { gl_FragColor = vec4(T2(c0), 1.); return; } vec3 m = vec3(0.), m2 = vec3(0.); float dz = 1.; vec2 qz = u;
       for (int i = -1; i <= 1; i++) for (int j = -1; j <= 1; j++) { vec2 q = u + vec2(float(i), float(j)) * px; vec3 c = a(T1(texture2D(tA, q).rgb)); m += c; m2 += c * c; float z = texture2D(tPro, q).r; if (z < dz) { dz = z; qz = q; } }
-      m /= 9.; vec3 si = sqrt(max(m2 / 9. - m * m, 0.)); vec3 vi = vista(qz, dz); vec4 k = ant * (iV * vec4(vi, 1.)); vec2 h = -vi.z < cerca ? u : u + (k.xy / k.w * .5 + .5) - qz; if (h.x < 0. || h.x > 1. || h.y < 0. || h.y > 1. || k.w <= 0.) { gl_FragColor = vec4(T2(c0), 1.); return; }
+      m /= 9.; vec3 si = sqrt(max(m2 / 9. - m * m, 0.)); vec3 vi = vista(qz, dz); vec4 k = ant * vec4(conmigo((iV * vec4(vi, 1.)).xyz), 1.); vec2 h = -vi.z < cerca ? u : u + (k.xy / k.w * .5 + .5) - qz; if (h.x < 0. || h.x > 1. || h.y < 0. || h.y > 1. || k.w <= 0.) { gl_FragColor = vec4(T2(c0), 1.); return; }
       // la historia se lee con cinco toques (Catmull-Rom): con uno solo la imagen se va quedando borrosa
       vec2 tm = 1. / px, sp = h * tm, t1 = floor(sp - .5) + .5, f = sp - t1, w0 = f * (-.5 + f * (1. - .5 * f)), w1 = 1. + f * f * (-2.5 + 1.5 * f), w2 = f * (.5 + f * (2. - 1.5 * f)), w3 = f * f * (-.5 + .5 * f), w12 = w1 + w2, t0 = (t1 - 1.) * px, t3 = (t1 + 2.) * px, t12 = (t1 + w2 / w12) * px;
       vec4 s = vec4(T1(texture2D(tH, vec2(t12.x, t0.y)).rgb), 1.) * w12.x * w0.y + vec4(T1(texture2D(tH, vec2(t0.x, t12.y)).rgb), 1.) * w0.x * w12.y + vec4(T1(texture2D(tH, t12).rgb), 1.) * w12.x * w12.y + vec4(T1(texture2D(tH, vec2(t3.x, t12.y)).rgb), 1.) * w3.x * w12.y + vec4(T1(texture2D(tH, vec2(t12.x, t3.y)).rgb), 1.) * w12.x * w3.y;

@@ -4608,7 +4608,7 @@ function startEvent(k) {
   const feed = $('feed'); feed.textContent = 'Daperez: «' + E.n + ' Corred, que lo emito en Pinchegram»'; feed.classList.add('on'); setTimeout(() => feed.classList.remove('on'), 4500);
   (EV_START[k] || (() => { }))(evt.cur); window.__next?.guia?.suceso(evt.cur);
 }
-function endEvent(msg) { const c = evt.cur; if (!c) return; (EV_END[c.k] || (() => { }))(c); for (const o of c.obj) scene.remove(o); evt.cur = null; evt.next = window.__next ? mr(320, 560) : mr(130, 230); if (msg) hint(msg, 3); }
+function endEvent(msg) { const c = evt.cur; if (!c) return; (EV_END[c.k] || (() => { }))(c); for (const o of c.obj) scene.remove(o); evt.cur = null; evt.next = window.__next?.guia?.pausaSuceso?.() ?? mr(130, 230); if (msg) hint(msg, 3); }
 const EV_START = {
   partido(c) {
     const F = ball.F; ball.x = F.x; ball.z = F.z; ball.vx = ball.vz = 0; c.score = [0, 0]; c.pl = [];
@@ -4879,7 +4879,7 @@ function updWeather(dt) {
   if (!rain) return; weatherT -= dt;
   if (weatherT <= 0) { weatherT = mr(180, 360); const r = Math.random(); setWeather(r < .25 ? 'lluvia' : r < .37 ? 'niebla' : 'sol'); }
   if (rain.visible) { rain.position.set(camera.position.x, camera.position.y - 12 - ((performance.now() / 1000 * 26) % 3), camera.position.z); }
-  if (!S.inside) { const far = weather === 'niebla' ? 160 : weather === 'lluvia' ? 520 : (S.hq ? 1500 : 950); scene.fog.far = lerp(scene.fog.far, far, 1 - Math.exp(-.8 * dt)); scene.fog.near = Math.min(180, scene.fog.far * .25); }
+  if (!S.inside) { const far = weather === 'niebla' ? 160 : weather === 'lluvia' ? 520 : (window.__next?.lejos ?? (S.hq ? 1500 : 950)); scene.fog.far = lerp(scene.fog.far, far, 1 - Math.exp(-.8 * dt)); scene.fog.near = Math.min(180, scene.fog.far * .25); }
   hemi.intensity *= weather === 'sol' ? 1 : .82; sun.intensity *= weather === 'sol' ? 1 : .55;
 }
 // ---------- policía: controles de carretera y helicóptero ----------
