@@ -41,3 +41,6 @@
     return { ...d, chales, copa, via, allana, expl: EXPL, elev: E, calles, pistas: d.pistas.map(([t, n, p]) => [t, n, des(p)]), lago: des(d.lago), picadas: des(d.picadas) };
   }).catch((e) => { console.warn('Next: sin la comarca, se queda el mapa corto:', e.message); return null; });
 })();
+// Con la vista larga del ordenador (más de 1800 m), la bruma no llega a tapar del todo: si lo hace, las lomas del fondo salen blancas
+// delante de una sierra oscura. Tiene que ir aquí, antes de que el juego prepare ningún material.
+if (window.THREE?.ShaderChunk) THREE.ShaderChunk.fog_fragment = THREE.ShaderChunk.fog_fragment.replace(/(float fogFactor = smoothstep\(\s*fogNear, fogFar, vFogDepth\s*\);)/, '$1 fogFactor *= mix(1., .72, smoothstep(1800., 2400., fogFar));');

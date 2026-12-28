@@ -33,6 +33,9 @@ Misiones, partida guardada y controles son los de siempre. **O** abre los ajuste
 | `hud.js` | Iconos translúcidos en los botones y datos que solo salen cuando cambian |
 | `vista.js` | Desde dónde se mira: al hombro al apuntar, mira del rifle de precisión y primera persona en todo (tecla C o botón del ojo). También a qué da la bala (`rayo`) |
 | `../presenta/` | Página de presentación con descargas. Ver el final de este documento |
+| `descubre.js` | Campaña primero: al avanzar capítulos enseña un sitio nuevo (plano del lugar y «Llévame») y separa las llamadas de encargos |
+| `copas.js` | Árboles a lo lejos: láminas sacadas del modelo de verdad, solo en ordenador |
+| `escritorio.js` | Lo que solo existe en la aplicación de Windows: «Salir del juego» y ventana / pantalla completa |
 | `interfaz.css` | Portada y avisos en pantallas pequeñas |
 
 Para rehacer los recursos: `scripts/next-gente.mjs`, `npm run modelos -- next/gente/*.glb` `scripts/next-texturas.py` y `scripts/next-horizonte.py`.
@@ -200,3 +203,19 @@ Para rehacer los recursos: `scripts/next-gente.mjs`, `npm run modelos -- next/ge
 - **iPhone y ordenador:** se instala desde el navegador (`next.webmanifest`).
 - **Ponerla de portada:** hoy la raíz sigue siendo el juego. Para que sea la presentación, en el Vercel del dominio: `"redirects": [{ "source": "/", "destination": "/presenta/", "permanent": false }]`. El juego de siempre queda en `/index.html`. Quien lo tenga instalado abre la raíz, así que también pasaría por la presentación.
 - Seguridad: `docs/seguridad-web.md`.
+
+## Aplicación de Windows
+`npm run app:pc` deja `escritorio/salida/Valdeiglesias-Wanted-PC-<versión>.zip`: el juego entero en Electron, para descomprimir y jugar.
+- `escritorio/principal.cjs`: la ventana, la gráfica buena, pantalla completa y los archivos, que se sirven en `juego://valdeiglesias/`. No cambies ese nombre: la partida guardada va con él.
+- `escritorio/puente.cjs`: lo único que la página puede pedir (salir y cambiar la ventana). La página no tiene acceso a Node ni al disco.
+- Electron se baja una vez y se comprueba con su SHA256. Para usar uno ya bajado: `VW_ELECTRON=ruta.zip`.
+- El `.exe` no lleva firma de pago: Windows avisa la primera vez.
+
+## Capturas y tráiler
+```
+node scripts/captura.mjs --fotos                    una captura por escena, en captura/
+node scripts/captura.mjs --video --fps=30           los fotogramas (con --sigue continúa donde se quedó)
+node scripts/montaje.mjs --a=captura/trailer.mp4    rótulos, música y cierre (hace falta ffmpeg)
+```
+Las escenas están en `scripts/captura-escenas.mjs`. Con una RTX: `--grafica --ancho=3840 --alto=2160 --fps=60`, y los mismos números en `montaje.mjs`.
+Es el juego en calidad RTX con el reloj controlado: sirve para enseñar cómo se ve, **no para medir fluidez**.

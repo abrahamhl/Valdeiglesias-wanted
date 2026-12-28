@@ -1,6 +1,6 @@
 // Capturas y vídeo del juego de verdad, fotograma a fotograma: el reloj lo lleva este programa, así que salen fluidos aunque el equipo sea lento.
 //   node scripts/captura.mjs --fotos                       una captura por escena
-//   node scripts/captura.mjs --video --fps=30              los fotogramas de cada escena (después: scripts/montaje.sh)
+//   node scripts/captura.mjs --video --fps=30              los fotogramas de cada escena (después: scripts/montaje.mjs)
 //   Opciones: --solo=a,b  --ancho=1920 --alto=1080  --calidad=rtx  --sal=carpeta  --grafica (usa la tarjeta gráfica del equipo)
 // Con --grafica en un PC con RTX 3060 se puede sacar a 3840×2160 y 60 fps en minutos; sin tarjeta tarda segundos por fotograma.
 import { chromium } from '@playwright/test';
@@ -44,6 +44,6 @@ for (const e of lista) {
   if (video) { await p.evaluate(() => { window.__cap.E.t = 0; }); await pasos(6, 1, false); } else await pasos(10, 33.3, false);
   const fin = () => e.fin && p.evaluate((f) => new Function('return ' + f)()(), e.fin);
   if (!video) { await p.screenshot({ path: `${sal}/${e.id}.png`, timeout: 120_000 }); await fin(); dice(e.id); continue; }
-  const n = Math.round(e.dur * fps); for (let i = 0; i < n; i++) { const f = `${dir}/${String(i).padStart(4, '0')}.jpg`; if (existsSync(f) && si('sigue')) { await pasos(1, 1000 / fps, true); continue; } await pasos(1, 1000 / fps, false); await p.screenshot({ path: f, type: 'jpeg', quality: 96, timeout: 120_000 }); } await fin(); dice(e.id, n + ' fotogramas');
+  const n = Math.min(+arg('max', 1e9), Math.round(e.dur * fps)); for (let i = 0; i < n; i++) { const f = `${dir}/${String(i).padStart(4, '0')}.jpg`; if (existsSync(f) && si('sigue')) { await pasos(1, 1000 / fps, true); continue; } await pasos(1, 1000 / fps, false); await p.screenshot({ path: f, type: 'jpeg', quality: 96, timeout: 120_000 }); } await fin(); dice(e.id, n + ' fotogramas');
 }
 await b.close(); server.close(); process.exit(0);

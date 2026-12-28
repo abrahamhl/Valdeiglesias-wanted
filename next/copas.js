@@ -2,7 +2,7 @@
 // cerca. La foto se hace al arrancar con los mismos modelos del juego, así que de cerca y de lejos es el mismo árbol.
 const T = globalThis.window?.THREE;
 // medidas típicas con las que el juego planta cada copa: s = radio, th = tronco, h = alto del árbol entero, cy = centro de la copa, ky = escala vertical
-const TIPO = { pino: { s: 3.4, th: 5.5, alto: .9, sube: .5, ky: 1, base: '#4e6b35', tono: '#a9a080' }, roble: { s: 2.3, th: 1.9, alto: 1.7, sube: 2.3 * .7, ky: .82, base: '#5b6b3c', tono: '#d8e6c0' } };
+const TIPO = { pino: { s: 3.4, th: 5.5, alto: .9, sube: .5, ky: 1, base: '#4e6b35', tono: '#a9a080' }, roble: { s: 2.3, th: 1.9, alto: 1.7, sube: 2.3 * .7, ky: .82, base: '#5b6b3c', tono: '#b3b98f' } };
 const L = 512;
 
 /** Rellena el color de lo transparente con el de alrededor (si no, las hojas salen con un filo negro) y oscurece por dentro y por abajo. */
@@ -34,7 +34,7 @@ export function creaCopas(g) {
     const d = new Uint8Array(L * 2 * L * 4); for (let y = 0; y < L; y++) { d.set(lado.px.subarray(y * L * 4, (y + 1) * L * 4), y * L * 8); d.set(techo.px.subarray(y * L * 4, (y + 1) * L * 4), y * L * 8 + L * 4); }
     const tx = Object.assign(new T.DataTexture(d, L * 2, L), { colorSpace: T.SRGBColorSpace, magFilter: T.LinearFilter, minFilter: T.LinearMipmapLinearFilter, generateMipmaps: true, anisotropy: 4, needsUpdate: true });
     const a = new T.Color(q.tono), b = new T.Color(q.base), m = new T.MeshLambertMaterial({ map: tx, alphaTest: .45, side: 2 }); m.color.setRGB(a.r / b.r, a.g / b.g, a.b / b.b); m.name = 'copa-' + tipo;
-    m.onBeforeCompile = (sh) => { sh.fragmentShader = sh.fragmentShader.replace('#include <alphatest_fragment>', 'vec2 nxU = vMapUv * vec2(textureSize(map, 0)); float nxLv = .5 * log2(max(dot(dFdx(nxU), dFdx(nxU)), dot(dFdy(nxU), dFdy(nxU))) + 1e-6); diffuseColor.a *= 1. + max(0., nxLv) * .34;\n#include <alphatest_fragment>').replace('#include <normal_fragment_begin>', '#include <normal_fragment_begin>\nnormal = normalize(vNormal);'); };
+    m.onBeforeCompile = (sh) => { sh.fragmentShader = sh.fragmentShader.replace('#include <alphatest_fragment>', 'vec2 nxU = vMapUv * vec2(textureSize(map, 0)); float nxLv = .5 * log2(max(dot(dFdx(nxU), dFdx(nxU)), dot(dFdy(nxU), dFdy(nxU))) + 1e-6); diffuseColor.a *= 1. + max(0., nxLv) * .34; vec3 nxC = normalize(cross(dFdx(vViewPosition), dFdy(vViewPosition))); if (abs(dot(nxC, normalize(vViewPosition))) < .48) discard; // la lámina que se ve de canto no se pinta: desde el aire haría una estrella\n#include <alphatest_fragment>').replace('#include <normal_fragment_begin>', '#include <normal_fragment_begin>\nnormal = normalize(vNormal);'); };
     m.customProgramCacheKey = () => 'nx-copa'; return { G, m };
   }
   return {
