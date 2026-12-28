@@ -51,6 +51,8 @@ export function creaFlota(g, op) {
     cargador.load(`${DIR}${n}.glb`, (x) => { const q = M[n]; llega(n, x); q.geos.cerca = M[n].geos.cerca; q.geos.cristal = M[n].geos.cristal; M[n].mapa?.dispose(); M[n] = q; }, undefined, () => { /* sin interior se conduce igual */ });
   }
 
+  /** ¿Está ya su foto en la gráfica? Antes de eso saldría negro: se espera con el coche de siempre. */
+  const pintado = (e) => !e.mapa || e.mapa.version > 0;
   function material(e, color, vidrio) {
     const mc = g.matCar, comun = { map: e.mapa, vertexColors: true, transparent: vidrio, opacity: vidrio ? .5 : 1, depthWrite: !vidrio, side: vidrio ? T.DoubleSide : T.FrontSide }, simple = op.directo, m = simple ? new T.MeshLambertMaterial(comun) : new T.MeshStandardMaterial({ map: e.mapa, vertexColors: true, roughness: vidrio ? .06 : .7, metalness: 0, envMap: mc.envMap, envMapIntensity: mc.envMapIntensity, transparent: vidrio, opacity: vidrio ? .5 : 1, depthWrite: !vidrio, side: vidrio ? T.DoubleSide : T.FrontSide });
     const u = m.userData.u = { nxEje: e.uEje, nxBis: e.uBis, nxMov: { value: new T.Vector4(0, 0, 0, 0) }, nxPint: { value: new T.Color(color) }, nxLuz: { value: new T.Vector3(0, 0, 1) }, nxRu: { value: new T.Vector4(1, 0, 0, 0) }, nxLl: { value: new T.Vector4(0, 0, 0, 0) }, nxAc: { value: new T.Vector3(.24, .18, 0) }, nxVi: { value: new T.Vector4(0, 0, 0, 0) }, nxRo: { value: new T.Vector2(0, 0) }, nxDi: e.uDi, nxAl: { value: 0 } };
@@ -138,8 +140,8 @@ float nxVinilo(vec3 p,float t){ float x=abs(p.x),z=p.z/nxDi.z,y=p.y/nxDi.y;
     else if (cg && /^#[0-9a-f]{3,6}$/i.test(cg[0]) && REPARTO[cg[1]]) { color = c.col && c.mine ? c.col : cg[0]; if (!c.nxQ) { const v = g.CARSHOP.find((q) => q.color === cg[0] && q.v === cg[1]); if (v?.nx) c.nxQ = [v.nx, color]; } tipo = cg[1]; az = Math.abs(Math.sin(parseInt(cg[0].slice(1), 16) * .37 + tipo.length)) * 97 % 1; }
     else return;
     if (!c.nxQ && tipo === 'civil' && !c.ownId && !c.mine && g.zonaCara?.(c)) c.nxQ = [CAROS[Math.random() * CAROS.length | 0], color]; // por Costa de Madrid solo andan cochazos
-    if (!c.mods && !c.ownId && !c.mine && !c.police && tipo === 'civil' && c.mode !== 'nx' && Math.random() < .16) c.mods = { nx: preparado() };
-    let n = c.nxQ?.[0] ?? elige(tipo, az); if (c.nxQ) color = c.nxQ[1]; if (!M[n]) { if (cola.length || pidiendo) return; n = Object.keys(M)[0]; if (!n) return; }
+    if (!c.mods && !c.ownId && !c.mine && !c.police && tipo === 'civil' && c.mode !== 'nx' && !c.nxEsp && Math.random() < .16) c.mods = { nx: preparado() };
+    let n = c.nxQ?.[0] ?? elige(tipo, az); if (c.nxQ) color = c.nxQ[1]; if (!M[n]) { if (cola.length || pidiendo) return; n = Object.keys(M)[0]; if (!n) return; } if (!pintado(M[n])) { c.nxQ = [n, color]; c.nxEsp = true; return; }
     const e = M[n], mat = material(e, color, false), F = c.nxF = { n, e, geo0: geo, mat0: me.material, mat, vid: null, look: [n, color], col: c.col, giro: 0, luz: 0, pue: 0, roto: c.nxRoto ??= [0, 0], nivel: '' };
     me.material = mat; me.geometry = e.geos.lejos; vivos.set(c, F);
     for (const o of me.children) if (o.geometry?.parameters?.width === .52) { const k = o.position.z > 0 ? 1 : 0; o.position.z = e.placa[k]; }

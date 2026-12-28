@@ -1,5 +1,5 @@
 // Escenas del tráiler y de las capturas. Cada función se ejecuta dentro del juego: g = juego, N = Next, E = estado de la escena (E.t = segundos).
-// E.cam(x, y, z, mira x, y, z, fov) mueve la cámara. Con hud: true se graba como se juega, con la cámara y los marcadores del juego.
+// fin (opcional) deja todo como estaba al acabar. E.cam(x, y, z, mira x, y, z, fov) mueve la cámara. Con hud: true se graba como se juega, con la cámara y los marcadores del juego.
 const nada = () => { };
 /** Vuelta lenta alrededor de un sitio del mapa. */
 const gira = (id, r, alto, a0, vel, mira = 6, fov = 45) => ({ prep: `(g,N,E)=>{const q=g.POI['${id}'];E.q=q;Object.assign(g.player,{x:q.x+${r}*.3,z:q.z});g.player.y=g.hgt(g.player.x,g.player.z);}`, cada: `(g,N,E)=>{const q=E.q,a=${a0}+E.t*${vel},y=g.hgt(q.x,q.z),X=q.x+Math.sin(a)*${r},Z=q.z+Math.cos(a)*${r};E.cam(X,Math.max(y+${alto},g.hgt(X,Z)+2),Z,q.x,y+${mira},q.z,${fov});}` });
@@ -18,10 +18,13 @@ const DETRAS = `(E,X,y,Z,s,n,t)=>E.cam(X-s*6.4+n*1.5,y+1.55,Z-n*6.4-s*1.5,X+s*7,
 export const ESCENAS = [
   { id: 'castillo', dur: 4.5, hora: .735, ...gira('castillo', 78, 30, .7, .07, 8) },
   { id: 'plaza', dur: 4, hora: .42, ...gira('iglesia', 52, 11, 2.2, .06, 9, 50) },
-  { id: 'coche_tarde', dur: 4.5, hora: .73, ...ruta('saba', '#c0201c', 'iglesia', 'mansion', 22, MORRO, 140) },
+  { id: 'coche_tarde', dur: 4.5, hora: .7, ...ruta('saba', '#c0201c', 'ayto', 'toros', 14, MORRO, 30) },
   { id: 'coche_noche', dur: 5, hora: .93, lluvia: 1, ...ruta('saba', '#e8b21a', 'ayto', 'toros', 14, DETRAS, 30) },
-  { id: 'mansion', dur: 4, hora: .74, ...gira('mansion', 62, 24, 3.4, .07, 5) },
-  { id: 'pantano', dur: 4, previo: 420, hora: .72, ...gira('pantano', 130, 42, .4, .05, 4, 50) },
+  { id: 'mansion', dur: 4, hora: .72, ...gira('mansion', 58, 22, 2.1, .07, 4) },
+  { id: 'mansion_noche', dur: 4, hora: .9, ...gira('mansion', 50, 17, 2.6, -.07, 4) },
+  { id: 'heli_noche', dur: 4, previo: 240, hora: .785, ...vuelo('heli', -350, 420, 2.4, 75, 24, `(E,X,y,Z,s,n,t)=>{const a=2.6-t*.1;E.cam(X+Math.sin(E.yaw+a)*15,y+4,Z+Math.cos(E.yaw+a)*15,X,y,Z,50);}`) },
+  { id: 'corre_hud', dur: 4, hora: .7, hud: true, prep: `(g,N,E)=>{const q=g.roadPointNear?.(g.POI.iglesia)??g.POI.iglesia,R=g.findRoute(q.x,q.z,g.POI.mansion.x,g.POI.mansion.z).map(a=>Array.isArray(a)?{x:a[0],z:a[1]}:a),A=R[1],B=R[2]??R[1];Object.assign(g.player,{x:A.x,z:A.z,yaw:Math.atan2(B.x-A.x,B.z-A.z)});g.player.y=g.hgt(A.x,A.z);E.yaw=g.player.yaw;g.camS.yaw=E.yaw+Math.PI;for(const k of ['KeyW','ShiftLeft'])dispatchEvent(new KeyboardEvent('keydown',{code:k,key:k==='KeyW'?'w':'Shift',bubbles:true}));}`, cada: nada, fin: `()=>{for(const k of ['KeyW','ShiftLeft'])dispatchEvent(new KeyboardEvent('keyup',{code:k,bubbles:true}));}` },
+  { id: 'pantano', dur: 4, previo: 420, hora: .66, ...gira('pantano', 130, 34, .35, .05, 6, 50) },
   { id: 'avioneta', dur: 4.5, previo: 240, hora: .72, ...vuelo('avioneta', -300, 500, 2.6, 95, 38, `(E,X,y,Z,s,n,t)=>{const a=2.5+t*.12;E.cam(X+Math.sin(E.yaw+a)*13,y+3.2,Z+Math.cos(E.yaw+a)*13,X,y,Z,48);}`) },
   { id: 'caza', dur: 3.5, previo: 420, hora: .5, ...vuelo('caza', 900, -900, 3.6, 210, 120, `(E,X,y,Z,s,n,t)=>{const a=2.7-t*.16;E.cam(X+Math.sin(E.yaw+a)*22,y+5,Z+Math.cos(E.yaw+a)*22,X,y,Z,50);}`) },
   { id: 'calle_hud', dur: 4, hora: .45, hud: true, prep: `(g,N,E)=>{const q=g.POI.corredera;Object.assign(g.player,{x:q.x,z:q.z});g.player.y=g.hgt(q.x,q.z);g.S.weap.pistola=true;g.S.ammo=60;}`, cada: nada },

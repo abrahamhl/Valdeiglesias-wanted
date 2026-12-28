@@ -36,6 +36,7 @@ export function creaDescubre(g, { prog, ofrece, ve, libre, ruta }) {
   function pon(i) {
     const q = VITRINA[i], p = q && g.POI[q[0]]; if (!p) return false; const c = { x: p.x, z: p.z, y: g.hgt(p.x, p.z) + 4 }, a = i * 1.7;
     g.playCine([g.orbitShot(c, q[3], q[4], a, a + .75, 5.5, q[1], q[2])], () => {
+      if (Math.hypot(p.x - g.player.x, p.z - g.player.z) < 150) return ruta(); // ya estás aquí: no hay adónde llevarte
       ofrece({ tipo: 'sitio', n: q[1], txt: q[2], si: 'Llévame', no: 'Sigo con la historia', seg: 20, al: () => ve({ x: p.rp?.x ?? p.x, z: p.rp?.z ?? p.z, n: q[1] }), alNo: ruta });
     }); return true;
   }

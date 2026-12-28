@@ -3,6 +3,7 @@ import { conduce } from './fisica.js';
 import { creaImagen } from './imagen.js';
 import { creaLuces } from './luces.js';
 import { creaCoches } from './coches.js';
+import { creaEscritorio } from './escritorio.js';
 import { creaFlota } from './flota.js';
 import { creaRobo } from './robo.js';
 import { creaTaller } from './taller.js';
@@ -112,7 +113,7 @@ else {
   const avisa = (t) => { aviso.textContent = t; aviso.style.opacity = 1; clearTimeout(quita); quita = setTimeout(() => { aviso.style.opacity = 0; }, 2600); };
   sesion(false);
   const mandosMovil = creaTactil(g, op, manejo); aereo.tactil = mandosMovil;
-  const panel = creaPanel(g, op, avisa), r = g.renderer, pos = new THREE.Vector3(), giro = new THREE.Quaternion();
+  creaEscritorio(g); const panel = creaPanel(g, op, avisa), r = g.renderer, pos = new THREE.Vector3(), giro = new THREE.Quaternion();
   let ult = performance.now(), roto = false, lento = 0;
   const mapa = document.getElementById('ovMap'), pausa = document.getElementById('ovPause'), portada = document.getElementById('start'), parado = () => mapa?.classList.contains('on') || pausa?.classList.contains('on') || document.hidden;
 

@@ -36,11 +36,14 @@ for (const e of lista) {
     document.body.classList.toggle('limpio', !cfg.hud); const E = C.E = { t: 0 }, toma = { p0: new T.Vector3(), l0: new T.Vector3(), dur: 1e9 };
     E.cam = (x, y, z, a, b2, c, fov = 50) => { if (!g.cine) g.playCine([toma]); toma.p0.set(x, y, z); toma.l0.set(a, b2, c); if (g.camera.fov !== fov) { g.camera.fov = fov; g.camera.updateProjectionMatrix(); } };
     if (cfg.hud) { g.camera.fov = 60; g.camera.updateProjectionMatrix(); }
-    const f = new Function('return ' + prep)(), h = new Function('return ' + cada)(); f(g, N, E); C.cada = (dt) => { E.t += dt; g.setClock(cfg.hora ?? .5); h(g, N, E, dt); }; h(g, N, E, 0);
+    const f = new Function('return ' + prep)(), h = new Function('return ' + cada)(); f(g, N, E); const capa = (o, si) => o.traverse((x) => { x.layers.mask = si ? 1 : 0; }), limpia = () => { const si = !!cfg.hud; g.scene.traverse((o) => { if (o.userData.rotulo) o.layers.mask = si ? 1 : 0; }); for (const m of Object.values(g.markers ?? {})) capa(m.g, si); if (g.beam) capa(g.beam, si); }; let nL = 0; limpia();
+    C.cada = (dt) => { E.t += dt; if (++nL % 20 === 0) limpia(); g.setClock(cfg.hora ?? .5); h(g, N, E, dt); }; h(g, N, E, 0);
   }, [e.prep.toString(), e.cada.toString(), { hora: e.hora, lluvia: e.lluvia, hud: e.hud }]);
   await pasos(e.previo ?? 60, 33.3, true); await p.waitForTimeout(1500); await pasos(6, 33.3, true);
+  for (let i = 0; i < 60 && await p.evaluate(() => window.__next.sube.n.fotos > 0); i++) { await pasos(6, 1, true); await p.waitForTimeout(50); } // que no quede ninguna foto por subir
   if (video) { await p.evaluate(() => { window.__cap.E.t = 0; }); await pasos(6, 1, false); } else await pasos(10, 33.3, false);
-  if (!video) { await p.screenshot({ path: `${sal}/${e.id}.png`, timeout: 120_000 }); dice(e.id); continue; }
-  const n = Math.round(e.dur * fps); for (let i = 0; i < n; i++) { const f = `${dir}/${String(i).padStart(4, '0')}.jpg`; if (existsSync(f) && si('sigue')) { await pasos(1, 1000 / fps, true); continue; } await pasos(1, 1000 / fps, false); await p.screenshot({ path: f, type: 'jpeg', quality: 96, timeout: 120_000 }); } dice(e.id, n + ' fotogramas');
+  const fin = () => e.fin && p.evaluate((f) => new Function('return ' + f)()(), e.fin);
+  if (!video) { await p.screenshot({ path: `${sal}/${e.id}.png`, timeout: 120_000 }); await fin(); dice(e.id); continue; }
+  const n = Math.round(e.dur * fps); for (let i = 0; i < n; i++) { const f = `${dir}/${String(i).padStart(4, '0')}.jpg`; if (existsSync(f) && si('sigue')) { await pasos(1, 1000 / fps, true); continue; } await pasos(1, 1000 / fps, false); await p.screenshot({ path: f, type: 'jpeg', quality: 96, timeout: 120_000 }); } await fin(); dice(e.id, n + ' fotogramas');
 }
 await b.close(); server.close(); process.exit(0);

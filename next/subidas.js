@@ -15,6 +15,9 @@ export function vacia(cola, tope, sube, reloj = () => performance.now()) {
   return n;
 }
 
+/** Mete en la cola lo recién llegado de la red por delante de lo que solo se adelanta: sin su foto, un coche o un vecino salen negros. */
+export function encola(cola, q) { let i = cola.length; if (q.nueva) while (i > 0 && !cola[i - 1].nueva) i--; cola.splice(i, 0, q); }
+
 export function creaSubidas(g, pinta) {
   const r = g.renderer, tactil = document.body.classList.contains('touch'), crudas = [], fotos = [], mallas = [], vistas = new WeakSet(), esperan = new WeakSet();
   const de = Object.getOwnPropertyDescriptor(T.Texture.prototype, 'needsUpdate'), ya = (t) => de.set.call(t, true);
@@ -22,11 +25,11 @@ export function creaSubidas(g, pinta) {
   const deRed = (t) => { const i = t.image; return !!i && (i instanceof HTMLImageElement || (globalThis.ImageBitmap && i instanceof ImageBitmap) || t.userData.enCola) && i.width * i.height >= 65536; };
   if (de?.set) Object.defineProperty(T.Texture.prototype, 'needsUpdate', { ...de, set(v) {
     if (v !== true || this.version > 0 || this.isRenderTargetTexture || !deRed(this)) { de.set.call(this, v); return; }
-    if (esperan.has(this)) return; esperan.add(this); crudas.push({ t: this, mb: pesa(this.image.width, this.image.height), nueva: true });
+    if (esperan.has(this)) return; esperan.add(this); encola(crudas, { t: this, mb: pesa(this.image.width, this.image.height), nueva: true });
   } });
 
   // descomprimir cada foto fuera del hilo del juego: si no, lo hace la subida y son 10 o 20 ms parados. De 24 en 24, que ocupan
-  let abriendo = 0; const abre = () => { while (crudas.length && fotos.length + abriendo < 24) { const q = crudas.shift(), i = q.t.image; if (!i?.decode) { fotos.push(q); continue; } abriendo++; const ya = () => { abriendo--; fotos.push(q); }; i.decode().then(ya, ya); } };
+  let abriendo = 0; const abre = () => { while (crudas.length && fotos.length + abriendo < 24) { const q = crudas.shift(), i = q.t.image; if (!i?.decode) { encola(fotos, q); continue; } abriendo++; const ya = () => { abriendo--; encola(fotos, q); }; i.decode().then(ya, ya); } };
   let total = 0;
   const esc = new T.Scene(), cam = new T.OrthographicCamera(-1, 1, 1, -1, 0, 1), punto = new T.WebGLRenderTarget(1, 1), una = new T.Mesh(new T.BufferGeometry(), new T.MeshBasicMaterial({ colorWrite: false, depthWrite: false })); una.frustumCulled = false; una.matrixAutoUpdate = false; esc.add(una);
   function subeMalla(G) { // «dibujarla» con cero triángulos basta para que three la suba entera

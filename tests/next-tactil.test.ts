@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 // @ts-expect-error los módulos de Next son JavaScript sin tipos
 import { estira, palanca, pisa, vuelo } from '../next/tactil.js';
 // @ts-expect-error los módulos de Next son JavaScript sin tipos
-import { pesa, vacia } from '../next/subidas.js';
+import { pesa, vacia, encola } from '../next/subidas.js';
 
 describe('volar con el móvil', () => {
   it('en avión el joystick es la palanca: hacia delante baja el morro, hacia atrás sube', () => {
@@ -37,4 +37,9 @@ describe('cola de subidas a la gráfica', () => {
     vacia(cola, { ms: 100, mb: 5 }, (x: { id: number }) => { hechas.push(x.id); }, () => 0);
     expect(hechas.length).toBeGreaterThan(0); expect(hechas.length).toBeLessThan(4); expect(cola.length).toBe(4 - hechas.length);
   });
+});
+
+it('una foto recién llegada pasa por delante de las que solo se adelantan, y en su orden', () => {
+  const c: { k: string; nueva?: boolean }[] = []; for (const q of [{ k: 'a' }, { k: 'n1', nueva: true }, { k: 'b' }, { k: 'n2', nueva: true }]) encola(c, q);
+  expect(c.map((q) => q.k).join()).toBe('n1,n2,a,b');
 });

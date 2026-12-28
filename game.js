@@ -589,7 +589,7 @@ function textSprite(txt, size = 1, fg = '#fff', bg = 'rgba(0,0,0,.55)') {
   g.fillStyle = fg; g.fillText(txt, 15, c.height / 2 + 2);
   const t = new THREE.CanvasTexture(c);
   const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: t, depthWrite: false, fog: false }));
-  s.scale.set(w / c.height * 2.2 * size, 2.2 * size, 1); return s;
+  s.scale.set(w / c.height * 2.2 * size, 2.2 * size, 1); s.userData.rotulo = true; return s;
 }
 
 // ============ mundo ============
