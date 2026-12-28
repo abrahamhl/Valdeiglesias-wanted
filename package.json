@@ -25,6 +25,7 @@
     "app:android": "node scripts/app-android.mjs",
     "app:pc": "node scripts/app-pc.mjs",
     "mapa": "node scripts/mapa.mjs",
+    "coste": "node scripts/coste-grafica.mjs",
     "perf": "node scripts/perf-juego.mjs",
     "modelos": "node scripts/comprimir-modelos.mjs",
     "vendor:three": "rolldown scripts/three-vendor.js -f iife -m -o lib/three-r188b.min.js --banner \"/* three.js r188 (MIT) + GLTFLoader + MeshoptDecoder + SkeletonUtils, empaquetado con: npm run vendor:three */\""

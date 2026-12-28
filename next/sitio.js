@@ -91,8 +91,8 @@ export function creaObrador(g, op, comarca) {
     lista, LUZ, NEON, HALO, focos,
     /** { id, n, x, z, yaw, r (radio), lejos (hasta dónde se ve), haz(k), cada(s, dt, d) } */
     pon(s) { s.yaw ??= 0; s.r ??= 60; s.lejos ??= 900; lista.push(s); return s; }, busca: (id) => lista.find((s) => s.id === id), levanta(s) { if (!s.hecho) levanta(s); return s; },
-    /** En la portada: levanta el siguiente, los que se ven de más lejos primero. Devuelve false cuando ya están todos. */
-    adelanta() { let una = null; for (const s of lista) if (!s.hecho && s.lejos > 0 && !(una && una.lejos >= s.lejos)) una = s; if (!una) return false; levanta(una); una.g.visible = false; for (const q of una.gente) q.visible = false; return true; }, repinta(s) { if (s.hecho) levanta(s, true); return s; },
+    /** En la portada: levanta el siguiente, los que se ven de más lejos primero (en el móvil solo los de alrededor: el resto, al llegar). Devuelve false cuando ya están todos. */
+    adelanta(cerca) { let una = null; for (const s of lista) if (!s.hecho && s.lejos > 0 && !(cerca && Math.hypot(s.x - cerca.x, s.z - cerca.z) - s.r > Math.min(420, s.lejos)) && !(una && una.lejos >= s.lejos)) una = s; if (!una) return false; levanta(una); una.g.visible = false; for (const q of una.gente) q.visible = false; return true; }, repinta(s) { if (s.hecho) levanta(s, true); return s; },
     /** Interior: { id, n, ox, oz, w, d, alto, haz(k), sale } → sala del juego (se entra con g.enterRoom(id)). */
     sala(s) {
       const y = g.IY, w = s.w, d = s.d; Object.assign(s, { x: s.ox, z: s.oz, y, yaw: 0, r: 0, sala: true }); levanta(s); const k = s.k; s.g.visible = false;

@@ -18,7 +18,12 @@ export function vacia(cola, tope, sube, reloj = () => performance.now()) {
 /** Mete en la cola lo recién llegado de la red por delante de lo que solo se adelanta: sin su foto, un coche o un vecino salen negros. */
 export function encola(cola, q) { let i = cola.length; if (q.nueva) while (i > 0 && !cola[i - 1].nueva) i--; cola.splice(i, 0, q); }
 
-export function creaSubidas(g, pinta) {
+/** Lado máximo de una foto según la calidad: en una pantalla de móvil, 512 píxeles por foto ya sobran. */
+export const ladoMax = (nivel, tactil) => !tactil ? Infinity : nivel === 'minimo' ? 512 : nivel === 'bajo' ? 1024 : Infinity;
+/** Radio (m) de lo que se deja subido en la portada del móvil. Lo de más allá, y los interiores, suben al verlos. */
+const CERCA = 260;
+
+export function creaSubidas(g, pinta, op = {}) {
   const r = g.renderer, tactil = document.body.classList.contains('touch'), crudas = [], fotos = [], mallas = [], vistas = new WeakSet(), esperan = new WeakSet();
   const de = Object.getOwnPropertyDescriptor(T.Texture.prototype, 'needsUpdate'), ya = (t) => de.set.call(t, true);
   // Solo se retrasan las fotos que llegan de la red (nadie las espera en el acto); los carteles pintados aquí suben como siempre
@@ -29,7 +34,13 @@ export function creaSubidas(g, pinta) {
   } });
 
   // descomprimir cada foto fuera del hilo del juego: si no, lo hace la subida y son 10 o 20 ms parados. De 24 en 24, que ocupan
-  let abriendo = 0; const abre = () => { while (crudas.length && fotos.length + abriendo < 24) { const q = crudas.shift(), i = q.t.image; if (!i?.decode) { encola(fotos, q); continue; } abriendo++; const ya = () => { abriendo--; encola(fotos, q); }; i.decode().then(ya, ya); } };
+  let abriendo = 0; const abre = () => { while (crudas.length && fotos.length + abriendo < 24) { const q = crudas.shift(), i = q.t.image; if (!i?.decode) { encola(fotos, q); continue; } abriendo++; const ya = () => { abriendo--; encola(fotos, q); }; i.decode().then(() => encoge(q)).then(ya, ya); } };
+  /** Cambia la foto por una reducida (el mapa de colores de lejos no lo nota y ocupa la cuarta parte). */
+  async function encoge(q) {
+    const t = q.t, i = t.image, max = ladoMax(op.nivel, tactil), w = i.naturalWidth, h = i.naturalHeight, lado = Math.min(w, h); if (!q.nueva || !(lado > max) || !globalThis.createImageBitmap) return;
+    const k = max / lado, b = await createImageBitmap(i, { resizeWidth: Math.round(w * k), resizeHeight: Math.round(h * k), resizeQuality: 'medium', imageOrientation: t.flipY ? 'flipY' : 'none', premultiplyAlpha: 'none' });
+    if (t.image !== i) return b.close(); t.image = b; t.flipY = false; q.mb = pesa(b.width, b.height);
+  }
   let total = 0;
   const esc = new T.Scene(), cam = new T.OrthographicCamera(-1, 1, 1, -1, 0, 1), punto = new T.WebGLRenderTarget(1, 1), una = new T.Mesh(new T.BufferGeometry(), new T.MeshBasicMaterial({ colorWrite: false, depthWrite: false })); una.frustumCulled = false; una.matrixAutoUpdate = false; esc.add(una);
   function subeMalla(G) { // «dibujarla» con cero triángulos basta para que three la suba entera
@@ -43,7 +54,8 @@ export function creaSubidas(g, pinta) {
     get n() { return { fotos: crudas.length + abriendo + fotos.length, mallas: mallas.length }; }, /** Lo que queda, de 0 a 1. */ get falta() { const n = crudas.length + abriendo + fotos.length + mallas.length / 8; total = Math.max(total, n); return total ? n / total : 0; },
     /** Apunta todo lo que hay en la escena, lo de cerca primero. */
     apunta(obj, x, z) {
-      const L = []; obj.traverse((o) => {
+      const L = [], v = new T.Vector3(); obj.traverse((o) => {
+        if (tactil) { const G = o.geometry; if (!G || o.isSkinnedMesh) { if (!G) return; o.getWorldPosition(v); if (Math.hypot(v.x - x, v.z - z) > CERCA) return; } else { if (!G.boundingSphere) { if (!G.attributes.position?.array) return; G.computeBoundingSphere(); } v.copy(G.boundingSphere.center).applyMatrix4(o.matrixWorld); if (Math.hypot(v.x - x, v.z - z) - G.boundingSphere.radius > CERCA) return; } }
         for (const m of [].concat(o.material || [])) for (const k in m) { const t = m[k]; if (t?.isTexture && t.version > 0 && t.image?.width && !vistas.has(t)) { vistas.add(t); crudas.push({ t, mb: pesa(t.image.width, t.image.height) }); } }
         const G = o.geometry; if (!o.isMesh || !G || vistas.has(G) || !G.attributes.position || o.layers.mask === 0) return; vistas.add(G); const n = G.attributes.position.count; if (n < 300) return;
         G.boundingSphere || G.computeBoundingSphere(); const c = G.boundingSphere.center, p = o.matrixWorld.elements; L.push([Math.hypot(c.x + p[12] - x, c.z + p[14] - z), { G, mb: n * 32 / 1048576 }]);

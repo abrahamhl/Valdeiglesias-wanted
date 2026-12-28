@@ -5,7 +5,7 @@ export function creaVisibles(g, op) {
   let corta = [], entera = null, n = -1, i = 0, sig = [], coches = new Set();
   function entra(o, x, z) {
     if (!o.visible) return o.isGroup && !o.userData.sk ? false : !!(o.userData.sk || coches.has(o)) && Math.hypot(o.position.x - x, o.position.z - z) < 60; // lo que se mueve y está cerca puede encenderse en cualquier momento
-    if (o.userData.sk) return o === g.player.g || !!g.cine || Math.hypot(o.position.x - x, o.position.z - z) < (op.directo ? 46 : op.nivel === 'bajo' ? 90 : 240) * (op.vista ?? 1);
+    if (o.userData.sk) return o === g.player.g || !!g.cine || Math.hypot(o.position.x - x, o.position.z - z) < (op.directo ? 46 : op.nivel === 'bajo' ? 65 : 240) * (op.vista ?? 1);
     return o.layers.mask !== 0 || o.children.length > 0;
   }
   return {

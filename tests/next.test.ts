@@ -87,6 +87,10 @@ describe('Next en el móvil', () => {
   });
   it('si el límite es cuánto se dibuja, devuelve la nitidez y acorta la vista', () => { const r = creaRitmo(4, 6); corre(r, () => 8 + VISTAS[r.vista] * 18, 60); expect(r.vista).toBeGreaterThan(0); expect(r.i).toBeGreaterThanOrEqual(3); });
   it('si nada lo arregla, se queda nítido y no toca más', () => { const r = creaRitmo(4, 6); corre(r, () => 33.3, 60); expect(r.i).toBe(4); expect(r.fijo).toBe(true); });
+  it('si va a tirones y nada lo arregla, pide bajar de calidad en vez de quedarse así', () => {
+    const r = creaRitmo(4, 6); corre(r, () => 90, 30); expect(r.agotado).toBe(true);
+    const a30 = creaRitmo(4, 6); corre(a30, () => 33.3, 60); expect(a30.agotado).toBe(false); // a 30 fijos no se toca
+  });
   it('ignora los parones sueltos', () => { const r = creaRitmo(4, 6); for (let i = 0; i < 50; i++) r.mide(900); expect(r.i).toBe(4); });
 
   it('repartir una malla en cuadros no pierde ni repite triángulos', async () => {

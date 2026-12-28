@@ -24,8 +24,9 @@ export function opciones(tactil, equipo) {
   let g = {}; try { g = JSON.parse(localStorage.getItem(CLAVE) || '{}') || {}; } catch { /* sin guardado: se usan los de fábrica */ }
   if (!tactil && equipo === 'rtx' && !g.conRtx) delete g.nivel; g.conRtx = true;
   if (!tactil && equipo === 'ultra' && !g.conUltra) delete g.nivel; g.conUltra = true; // quien ya jugaba con una buena gráfica estrena Ultra/RTX una vez; después manda lo que elija
+  if (tactil && !g.conAhorro) delete g.nivel; g.conAhorro = true; // la calidad guardada antes de afinar qué aguanta cada móvil no vale
   let pide = new URLSearchParams(location.search).get('calidad'); if (tactil && (pide === 'ultra' || pide === 'rtx')) pide = 'alto'; if (tactil && (g.nivel === 'ultra' || g.nivel === 'rtx')) g.nivel = 'alto'; const nivel = NIVELES[pide] ? pide : NIVELES[g.nivel] ? g.nivel : equipo;
-  return { nivel, ...NIVELES[nivel], ...FISICA, conUltra: true, conRtx: true, mojado: 1, ...(pide ? {} : g), directo: NIVELES[nivel].directo, ultra: !!NIVELES[nivel].ultra, rtx: !!NIVELES[nivel].rtx, ligero: NIVELES[nivel].ligero, msaa: NIVELES[nivel].msaa, pasos: NIVELES[nivel].pasos, corte: 0, vista: 1, recorta: tactil && equipo !== 'medio' && !/^(medio|alto)$/.test(pide) }; // recorta: modelos y texturas pequeños
+  return { nivel, ...NIVELES[nivel], ...FISICA, conUltra: true, conRtx: true, conAhorro: true, mojado: 1, ...(pide ? {} : g), directo: NIVELES[nivel].directo, ultra: !!NIVELES[nivel].ultra, rtx: !!NIVELES[nivel].rtx, ligero: NIVELES[nivel].ligero, msaa: NIVELES[nivel].msaa, pasos: NIVELES[nivel].pasos, corte: 0, vista: 1, recorta: tactil && equipo !== 'medio' && !/^(medio|alto)$/.test(pide) }; // recorta: modelos y texturas pequeños
 }
 export function creaPanel(g, op, avisa) {
   const guarda = () => { try { const { corte: _, vista: _v, recorta: _r, ...x } = op; localStorage.setItem(CLAVE, JSON.stringify(x)); } catch { /* modo privado */ } };

@@ -1,5 +1,9 @@
 // Va antes que game.js: pide la comarca a escala real (relieve, carreteras, casas, monte) mientras el juego baja el pueblo.
 // Si algo falla, el juego sigue con su mapa de siempre.
+// En el móvil el juego borra los vértices al subirlos. Si Next llegaba tarde ya no podía trocear el pueblo y se pintaban 650.000 triángulos
+// en cada fotograma: hasta que tijera.js termina, se apuntan aquí en vez de borrarse.
+window.__guardaMallas = [];
+setTimeout(() => { const q = window.__guardaMallas; window.__guardaMallas = null; if (q) for (const a of q) a.array = null; }, 120000); // si Next no llega a cargar, no se quedan ocupando memoria
 (function () {
   if (/[?&]comarca=0/.test(location.search)) return;
   // Obra inventada del juego sobre el mapa real: explanadas [x, z, medio ancho, medio fondo, altura, talud] y accesos nuevos

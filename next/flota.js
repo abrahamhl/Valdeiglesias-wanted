@@ -174,6 +174,7 @@ float nxVinilo(vec3 p,float t){ float x=abs(p.x),z=p.z/nxDi.z,y=p.y/nxDi.y;
   function sienta(p, c, plaza = 0) { // 0 conductor, 1 copiloto, 2 detrás
     const e = c.nxF.e, z = RES[c.nxF.n]?.[2] ?? (e.puerta ? e.puerta[1] - .95 : -.25), x = RES[c.nxF.n]?.[0] ?? e.ancho * .205, y = RES[c.nxF.n]?.[1] ?? Math.max(-.02, e.alto - 1.27);
     if (p.parent !== c.mesh) c.mesh.add(p); c.mesh.userData.conGente = true; p.position.set(plaza ? -x : x, y, plaza > 1 ? z - .85 : z); p.rotation.set(0, 0, 0); p.scale.setScalar(p.userData.sk && !p.userData.sk.on ? .001 : .94); p.userData.seatHip = .34; p.userData.pose = 'Drive'; p.visible = true;
+    const b = p.userData.sk?.bones, k = y < .1 ? .001 : 1; for (const h of [b?.calf_l, b?.calf_r]) if (h && h.scale.x !== k) h.scale.setScalar(k); // en un deportivo no caben las piernas y asomaban por debajo del suelo
   }
   const persona = (l) => { const p = g.personMesh(l[0], l[1], l[2], l[3], { ...(l[4] || {}) }); p.userData.pose = 'Drive'; return p; };
   function dentro(cam) {

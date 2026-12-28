@@ -144,7 +144,7 @@ class GB {
     return g;
   }
 }
-function soltar() { this.array = null; }
+function soltar() { const q = window.__guardaMallas; if (q) q.push(this); else this.array = null; } // Next las necesita enteras hasta trocear el pueblo: las suelta él (next/tijera.js)
 const col = h => new THREE.Color(h);
 // Modelos .glb: vienen comprimidos con meshoptimizer (npm run modelos) y todos se cargan con este cargador
 const GLB = new THREE.GLTFLoader().setMeshoptDecoder(THREE.MeshoptDecoder);
@@ -1040,7 +1040,16 @@ function buildKit() {
     if (hid) continue;
     const K = B.kit, at = (t, off) => [A[0] + ex * t + nx * off, A[2] + ez * t + nz * off];
     const box = (t, off, y, hw, h, hd, cc, ss, colr) => { const [x, z] = at(t, off); K.box(x, y, z, hw, h, hd, cc, ss, colr); };
-    const along = (t, off, y, hw, h, hd, colr) => box(t, off, y, hw, h, hd, c, s, colr);   // pieza a lo largo de la pared
+    // En el móvil solo se hacen las caras que se ven: la de delante, la de arriba si sobresale y los lados si sobresale mucho. Con cajas
+    // enteras, balcones y rejas eran 316 de los 515 MB de geometría del juego
+    const pl = (pts, colr, ref) => K.face(pts, colr, null, ref);
+    const fina = (t, off, y, hw, h, hd, colr) => {
+      const a = t - hw / L, b = t + hw / L, f = off + hd, [x0, z0] = at(a, f), [x1, z1] = at(b, f), [cx, cz] = at(t, off - hd), ref = [cx, y + h / 2, cz];
+      pl([[x0, y, z0], [x1, y, z1], [x1, y + h, z1], [x0, y + h, z0]], colr, ref); if (hd < .06) return;
+      const [x2, z2] = at(a, Math.max(0, off - hd)), [x3, z3] = at(b, Math.max(0, off - hd)); pl([[x0, y + h, z0], [x1, y + h, z1], [x3, y + h, z3], [x2, y + h, z2]], colr, ref); if (hd < .3) return;
+      pl([[x0, y, z0], [x2, y, z2], [x2, y + h, z2], [x0, y + h, z0]], colr, ref); pl([[x1, y, z1], [x3, y, z3], [x3, y + h, z3], [x1, y + h, z1]], colr, ref);
+    };
+    const along = TOUCH ? fina : (t, off, y, hw, h, hd, colr) => box(t, off, y, hw, h, hd, c, s, colr);   // pieza a lo largo de la pared
     const across = (t, off, y, hw, h, hd, colr) => box(t, off, y, hd, h, hw, c, s, colr);  // pieza perpendicular
     const hb = hsh(b.x, b.z, 1), gran = b.type === 'granito';
     const balc = b.fl >= 2 && hb < (b.type === 'cal' || b.type === 'ocre' ? .5 : .3);
@@ -1591,8 +1600,8 @@ function skinLoad() { SKIN.ready = true; skinModel('hombre-sudadera'); for (cons
 // En el móvil, las texturas de los modelos a 512 (lo aplica el cargador GLB): con los 12 tipos de vecino a 1024 se iban unos 250 MB en la gráfica y otro tanto en imágenes sueltas,
 // y Safari acababa cerrando el juego al rato de dar vueltas por el pueblo.
 function texMovil(t) {
-  const im = t && t.image; if (!TOUCH || !im || !(im.width > 512)) return;
-  const c = document.createElement('canvas'); c.width = 512; c.height = Math.max(1, Math.round(im.height * 512 / im.width));
+  const im = t && t.image, L = window.__next?.op?.directo ? 256 : 512; if (!TOUCH || !im || !(im.width > L)) return; // en calidad mínima, 256
+  const c = document.createElement('canvas'); c.width = L; c.height = Math.max(1, Math.round(im.height * L / im.width));
   c.getContext('2d').drawImage(im, 0, 0, c.width, c.height);
   t.image = c; t.needsUpdate = true; if (im.close) im.close();
 }
@@ -5260,7 +5269,7 @@ function buildTrafficLights() {
     }
   }
   addMesh(pole, matV, true, false);
-  const lg = new THREE.SphereGeometry(.085, 8, 6);
+  const lg = TOUCH ? new THREE.OctahedronGeometry(.1) : new THREE.SphereGeometry(.085, 8, 6); // miden 17 cm: en el móvil, 8 caras y no 80
   for (let grp = 0; grp < 2; grp++) for (const [k, cOn] of [['r', 0xff2a2a], ['a', 0xffb020], ['g', 0x34ff6a]]) {
     const pts = lamps[grp][k]; if (!pts.length) continue; const mat = new THREE.MeshBasicMaterial({ color: 0x222222 }); const im = new THREE.InstancedMesh(lg, mat, pts.length); const m4 = new THREE.Matrix4();
     pts.forEach((p, i) => { m4.makeTranslation(p[0], p[1], p[2]); im.setMatrixAt(i, m4); }); scene.add(im); TL.mats.push({ grp, k, mat, on: new THREE.Color(cOn), off: new THREE.Color(0x262626) });
@@ -11711,7 +11720,7 @@ function updBlock35(dt) { if (S.grace > 0) S.grace -= dt; updCols(dt); updOrtu(d
 // ---------------------------------------------------------------------
 function roofH(b, lx, lz) { if (!b.rh) return b.top; const d = b.ax ? Math.abs(lz) / b.hd : Math.abs(lx) / b.hw; return b.eave + b.rh * (1 - Math.min(1, d)); }
 function carTopAt(x, z, curY) { let best = -1e9; for (const c of cars) { if (c === player.car || c.hidden || (c.mesh && !c.mesh.visible) || c.bike || c.moto) continue; const dx = x - c.x, dz = z - c.z; if (dx * dx + dz * dz > 9) continue; const f0 = Math.sin(c.yaw), f1 = Math.cos(c.yaw), lz = dx * f0 + dz * f1, lx = dx * f1 - dz * f0; if (Math.abs(lx) < .95 && Math.abs(lz) < 2.15) { const t = hgt(c.x, c.z) + (c.isTruck ? 2.8 : 1.45); if (t <= curY + .8 && t > best) best = t; } } return best; }
-function roofAt(x, z, curY) { if (S.inside || S.onTower) return -1e9; let best = -1e9; bGrid.each(x - 1, z - 1, x + 1, z + 1, b => { if (b.top === undefined || b.hw < .4 || b.hd < .4) return; const dx = x - b.x, dz = z - b.z, lx = dx * b.c + dz * b.s, lz = -dx * b.s + dz * b.c; if (Math.abs(lx) <= b.hw && Math.abs(lz) <= b.hd) { const h = roofH(b, lx, lz); if (h <= curY + .8 && h >= curY - 14 && h > best) best = h; } }); return Math.max(best, carTopAt(x, z, curY)); }
+function roofAt(x, z, curY) { if (S.inside || S.onTower) return -1e9; let best = -1e9; bGrid.each(x - 1, z - 1, x + 1, z + 1, b => { if (b.top === undefined || b.hw < .4 || b.hd < .4) return; const dx = x - b.x, dz = z - b.z, lx = dx * b.c + dz * b.s, lz = -dx * b.s + dz * b.c; if (Math.abs(lx) <= b.hw && Math.abs(lz) <= b.hd) { const h = roofH(b, lx, lz); if (h <= curY + .8 && h >= curY - 14 && h > best) best = h; } }); const nx = window.__next?.cubierta?.(x, z); if (nx) { const h = hgt(x, z) + nx; if (h <= curY + .8 && h >= curY - 14 && h > best) best = h; } return Math.max(best, carTopAt(x, z, curY)); }
 function jumpUI() {
   const pb = $('bRun'); if (pb && !$('bJump')) { const b = document.createElement('button'); b.className = 'cb'; b.id = 'bJump'; b.textContent = 'SALTAR'; pb.after(b); b.addEventListener('pointerdown', e => { e.preventDefault(); e.stopPropagation(); doJump(); }); }
   const st = document.createElement('style'); st.textContent = 'body.incar #bJump{display:none}#bJump{background:#2d5a8a}'; document.head.appendChild(st);
