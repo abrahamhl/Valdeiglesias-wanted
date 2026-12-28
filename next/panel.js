@@ -7,14 +7,16 @@ export const NIVELES = {
   ultra: { directo: false, ligero: false, ultra: true, rtx: false, msaa: 2, oclusion: true, reflejos: true, pasos: 48, luces: true, rayos: true, bruma: true, movimiento: true, brillo: true, exposicion: true, cine: true }, // solo ordenador
   rtx: { directo: false, ligero: false, ultra: true, rtx: true, msaa: 4, oclusion: true, reflejos: true, pasos: 64, luces: true, rayos: true, bruma: true, movimiento: true, brillo: true, exposicion: true, cine: true }, // PC RTX 3060+ / Extremo
 };
-const FISICA = { sonido: true, musica: true, radio: true, flota: true, charla: true, escenas: true, pueblo: true, cielo: true, hierba: true, calle: true, vecinos: true, heroe: true, peso: true, abolladuras: true, cuerpos: true, camara: true };
+const FISICA = { sonido: true, musica: true, radio: true, flota: true, charla: true, escenas: true, pueblo: true, cielo: true, hierba: true, calle: true, vecinos: true, heroe: true, peso: true, abolladuras: true, cuerpos: true, camara: true, estira: true, arribaSube: false, encargos: false };
 const NOMBRES = [
   ['Pueblo'], ['pueblo', 'Suelos, fachadas y tejados reales'], ['cielo', 'Nubes y horizonte real de la sierra'], ['hierba', 'Hierba en 3D (calidad media o alta)'], ['calle', 'Coches, contenedores y sombras de contacto'], ['vecinos', 'Vecinos nuevos'], ['heroe', 'Protagonista nuevo (no enseña la ropa comprada)'],
   ['Imagen'], ['reflejos', 'Calle mojada con reflejos'], ['luces', 'Farolas, faros y sirenas que alumbran'], ['oclusion', 'Sombras de contacto'], ['rayos', 'Rayos de sol'], ['bruma', 'Bruma'], ['movimiento', 'Desenfoque al correr'], ['brillo', 'Brillo de las luces'], ['exposicion', 'El ojo se acostumbra a la luz'], ['cine', 'Color de cine'],
   ['Coches'], ['flota', 'Coches nuevos: ruedas, interior y puertas'], ['charla', 'Cámara y gestos al hablar'], ['escenas', 'Escenas al descubrir sitios'],
+  ['Misiones'], ['encargos', 'Más encargos, llamadas y sucesos (sin esto, manda la historia)'],
   ['Sonido'], ['sonido', 'Ambiente del pueblo y motores'], ['musica', 'Música al pasear'], ['radio', 'Radio al subir al coche'],
   ['Física'], ['peso', 'Conducción de Next'], ['abolladuras', 'Chapa que se abolla'], ['cuerpos', 'Caídas con peso'], ['camara', 'Cámara que acompaña'],
 ];
+const TACTIL = [['Mandos del móvil'], ['estira', 'Correr al estirar el joystick'], ['arribaSube', 'Avión: joystick hacia arriba sube']];
 const ESCENAS = [['Noche de lluvia (GTA IV)', .93, 'lluvia'], ['Atardecer dorado', .735, 'sol'], ['Mediodía claro', .5, 'sol'], ['Niebla al alba', .27, 'niebla']];
 const CLAVE = 'vw_next3'; // el 3: la calidad guardada antes de elegirla según la gráfica no vale
 
@@ -22,8 +24,9 @@ export function opciones(tactil, equipo) {
   let g = {}; try { g = JSON.parse(localStorage.getItem(CLAVE) || '{}') || {}; } catch { /* sin guardado: se usan los de fábrica */ }
   if (!tactil && equipo === 'rtx' && !g.conRtx) delete g.nivel; g.conRtx = true;
   if (!tactil && equipo === 'ultra' && !g.conUltra) delete g.nivel; g.conUltra = true; // quien ya jugaba con una buena gráfica estrena Ultra/RTX una vez; después manda lo que elija
+  if (tactil && !g.conAhorro) delete g.nivel; g.conAhorro = true; // la calidad guardada antes de afinar qué aguanta cada móvil no vale
   let pide = new URLSearchParams(location.search).get('calidad'); if (tactil && (pide === 'ultra' || pide === 'rtx')) pide = 'alto'; if (tactil && (g.nivel === 'ultra' || g.nivel === 'rtx')) g.nivel = 'alto'; const nivel = NIVELES[pide] ? pide : NIVELES[g.nivel] ? g.nivel : equipo;
-  return { nivel, ...NIVELES[nivel], ...FISICA, conUltra: true, conRtx: true, mojado: 1, ...(pide ? {} : g), directo: NIVELES[nivel].directo, ultra: !!NIVELES[nivel].ultra, rtx: !!NIVELES[nivel].rtx, ligero: NIVELES[nivel].ligero, msaa: NIVELES[nivel].msaa, pasos: NIVELES[nivel].pasos, corte: 0, vista: 1, recorta: tactil && equipo !== 'medio' && !/^(medio|alto)$/.test(pide) }; // recorta: modelos y texturas pequeños
+  return { nivel, ...NIVELES[nivel], ...FISICA, conUltra: true, conRtx: true, conAhorro: true, mojado: 1, ...(pide ? {} : g), directo: NIVELES[nivel].directo, ultra: !!NIVELES[nivel].ultra, rtx: !!NIVELES[nivel].rtx, ligero: NIVELES[nivel].ligero, msaa: NIVELES[nivel].msaa, pasos: NIVELES[nivel].pasos, corte: 0, vista: 1, recorta: tactil && equipo !== 'medio' && !/^(medio|alto)$/.test(pide) }; // recorta: modelos y texturas pequeños
 }
 export function creaPanel(g, op, avisa) {
   const guarda = () => { try { const { corte: _, vista: _v, recorta: _r, ...x } = op; localStorage.setItem(CLAVE, JSON.stringify(x)); } catch { /* modo privado */ } };
@@ -43,7 +46,7 @@ export function creaPanel(g, op, avisa) {
 <h3><label for="nxC" style="border:0;min-height:0;font-size:16px">Comparar: juego de siempre / Next</label></h3><input type="range" id="nxC" min="0" max="100" value="0">
 <h3>Ir directamente a</h3><div class="f"><button data-g="saba">Probar el deportivo</button><button data-g="taller">Taller y tuneo</button><button data-g="gym">Gimnasio</button><button data-g="carrera">Carreras ilegales</button></div>
 <label>Calle siempre mojada<input type="checkbox" data-m></label>
-${NOMBRES.map(([k, n]) => n ? `<label>${n}<input type="checkbox" data-k="${k}"></label>` : `<h3>${k}</h3>`).join('')}<p style="font-size:15px;line-height:1.35;color:#c9cdd6;margin:18px 0 0">Coches: DanielZhabotinsky (CC BY 4.0, modificados). Animaciones: Quaternius (CC0). Vecinos: Microsoft Rocketbox (MIT). Suelos: PNOA © IGN (CC BY 4.0).</p><button class="c">Volver al juego</button></div>`;
+${[...(document.body.classList.contains('touch') ? TACTIL : []), ...NOMBRES].map(([k, n]) => n ? `<label>${n}<input type="checkbox" data-k="${k}"></label>` : `<h3>${k}</h3>`).join('')}<p style="font-size:15px;line-height:1.35;color:#c9cdd6;margin:18px 0 0">Coches: DanielZhabotinsky (CC BY 4.0, modificados). Animaciones: Quaternius (CC0). Vecinos: Microsoft Rocketbox (MIT). Suelos: PNOA © IGN (CC BY 4.0).</p><button class="c">Volver al juego</button></div>`;
   document.body.append(el);
   const q = (s) => [...el.querySelectorAll(s)];
   const pinta = () => { q('[data-k]').forEach((i) => { i.checked = !!op[i.dataset.k]; }); q('[data-n]').forEach((b) => b.classList.toggle('on', b.dataset.n === op.nivel)); q('[data-m]')[0].checked = op.mojado === 2; q('#nxC')[0].value = op.corte * 100; };

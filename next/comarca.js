@@ -7,7 +7,7 @@ export const esLosa = (x, z) => x > X0 && x < X1 && z > Z0 && z < Z1 && !(x < 18
 
 export function creaComarca(g, op, u) {
   const C = g.COM; if (!C) return { on: false, antes() {}, hondo: () => false, nivel: 0 };
-  const losas = new Map(), P = new Map(), Q = new Map(), AG = C.agua; let mat = null, s = 0, tierra = null, espera = 0, agua = null, listo = false;
+  const losas = new Map(), P = new Map(), Q = new Map(), AG = C.agua; let mat = null, s = 0, tierra = null, espera = 0, ux = 1e9, uz = 0, agua = null, listo = false;
 
   // ---- pisos: muelles, puentes y tablas por los que se anda (rectángulos con su altura, y con cuesta si hace falta) ----
   const kP = (x, z) => Math.floor(x / 40) * 4096 + Math.floor(z / 40);
@@ -37,10 +37,10 @@ export function creaComarca(g, op, u) {
   }
   function losa(k, cx, cz, n) { const L = losas.get(k), G = geo(cx - LADO / 2, cz - LADO / 2, n); if (L) { L.m.geometry.dispose(); L.m.geometry = G; L.n = n; return; } const m = new T.Mesh(G, mat); m.name = 'losa'; m.receiveShadow = true; tierra.add(m); losas.set(k, { m, n, cx, cz }); }
   function suelo(p, cam) { // como mucho una losa por fotograma, primero la más cercana
-    const lejos = Math.min(1900, g.scene.fog.far + 420), fina = op.directo ? 620 : 900; let mejor = null, md = 1e9;
+    const lejos = Math.min(document.body.classList.contains('touch') ? 1900 : 5400, g.scene.fog.far + 420), fina = op.directo ? 620 : 900; let mejor = null, md = 1e9;
     for (const [k, L] of losas) { const d = Math.max(Math.abs(L.cx - p.x), Math.abs(L.cz - p.z)) - LADO / 2; if (d > lejos + 500) { tierra.remove(L.m); L.m.geometry.dispose(); losas.delete(k); } }
     for (let cx = X0 + LADO / 2 + Math.floor((p.x - lejos - X0) / LADO) * LADO; cx < p.x + lejos + LADO; cx += LADO) for (let cz = Z0 + LADO / 2 + Math.floor((p.z - lejos - Z0) / LADO) * LADO; cz < p.z + lejos + LADO; cz += LADO) {
-      if (!esLosa(cx, cz)) continue; const d = Math.max(Math.abs(cx - p.x), Math.abs(cz - p.z)) - LADO / 2; if (d > lejos) continue; const k = cx + ',' + cz, L = losas.get(k), n = d < fina ? LADO / s : Math.ceil(LADO / s / 2.6); if (L && (L.n === n || (L.n > n && d < fina + 250))) continue; const v = d + (L ? 300 : 0); if (v < md) { md = v; mejor = [k, cx, cz, n]; } }
+      if (!esLosa(cx, cz)) continue; const d = Math.max(Math.abs(cx - p.x), Math.abs(cz - p.z)) - LADO / 2; if (d > lejos) continue; const k = cx + ',' + cz, L = losas.get(k), n = d < fina ? LADO / s : Math.ceil(LADO / s / (d < 2200 ? 2.6 : 5)); if (L && (L.n === n || (L.n > n && d < fina + 250))) continue; const v = d + (L ? 300 : 0); if (v < md) { md = v; mejor = [k, cx, cz, n]; } }
     if (mejor) losa(...mejor); return mejor ? md : 1e9;
   }
 
@@ -111,7 +111,7 @@ export function creaComarca(g, op, u) {
       for (const a of ts) { a.tronco = { im: mT, i: a.it }; a.copa = { im: a.k === 2 ? mP : mE, i: a.ic }; g.TSP.push(a); } return q;
     }
     return { celdas, copa, usa(b) { bos = b; }, bosquete(x, z, L) { suelto.set(`${x / CE - .5},${z / CE - .5}`, L); }, quita(x, z, r) { for (const [k, q] of celdas) if (q.ts.some((a) => Math.hypot(a.x - x, a.z - z) < r)) borra(k, q); },
-      antes(dt) { if (!bos?.especies || g.S.inside || (t -= dt) > 0) return; t = .12; hoja(); const p = g.cine ? g.camera.position : g.player, R = Math.min(1100, ({ minimo: 240, bajo: 420, medio: 900, alto: 1100, ultra: 1100 })[op.nivel] + 60); let mejor = null, md = 1e9;
+      antes(dt) { if (!bos?.especies || g.S.inside || (t -= dt) > 0) return; t = .12; hoja(); const p = g.cine ? g.camera.position : g.player, R = Math.min(1360, ({ minimo: 240, bajo: 420, medio: 900, alto: 1100, ultra: 1100, rtx: 1300 })[op.nivel] + 60); let mejor = null, md = 1e9;
         for (const [k, q] of celdas) { const [i, j] = k.split(',').map(Number), d = Math.hypot((i + .5) * CE - p.x, (j + .5) * CE - p.z); if (d > R + 420) borra(k, q); else if (d < 230 && !choca.has(k)) { choca.add(k); for (const a of q.ts) g.addCirc(a.x, a.z, .42, a.y + 6); } }
         for (let i = Math.floor((p.x - R) / CE); i <= (p.x + R) / CE; i++) for (let j = Math.floor((p.z - R) / CE); j <= (p.z + R) / CE; j++) { const x = (i + .5) * CE, z = (j + .5) * CE; if (celdas.has(i + ',' + j) || !(x > X0 && x < X1 && z > Z0 && z < Z1) || (x < 1800 && z > -1800)) continue; const d = Math.hypot(x - p.x, z - p.z); if (d < R + 100 && d < md) { md = d; mejor = [i, j]; } }
         for (const [k, L] of suelto) if (!celdas.has(k)) { const [i, j] = k.split(',').map(Number), d = Math.hypot((i + .5) * CE - p.x, (j + .5) * CE - p.z); if (d < R && d < md) { celdas.set(k, planta(i, j, L)); mejor = null; break; } }
@@ -126,7 +126,7 @@ export function creaComarca(g, op, u) {
       if (listo) return true; const o = g.scene.children.find((q) => q.geometry?.parameters?.width === LADO && q.geometry.type === 'PlaneGeometry' && q.geometry.attributes.color); if (!o) return false; mat = o.material; s = LADO / o.geometry.parameters.widthSegments; tierra = new T.Group(); tierra.name = 'comarca'; g.scene.add(tierra);
       haceAgua(); presa(); muelle(6720, -880, 'muro', 'Embarcadero de El Muro'); muelle(4470, -2160, 'nautico', 'Club náutico de San Ramón'); muelle(1546, -4880, 'nueva', 'Playa de la Virgen de la Nueva'); muelle(6050, -2950, 'norte', 'Cala del Yelmo'); muelle(7180, -2500, 'cofio', 'Boca del Cofio'); mapa(); listo = true; return true;
     },
-    monte, antes(dt) { if (!this.prepara()) return; monte.antes(dt); agua.userData.u.tAg.value += dt; const p = g.cine ? g.camera.position : g.player.car ?? g.player; if (!g.S.inside && (espera -= dt) <= 0) { let q = 0, d; do d = suelo(p); while (d < 350 && ++q < 9); espera = d < 1e9 ? 0 : .3; } },
+    monte, antes(dt) { if (!this.prepara()) return; monte.antes(dt); agua.userData.u.tAg.value += dt; const p = g.cine ? g.camera.position : g.player.car ?? g.player; if (!g.S.inside && (espera -= dt) <= 0) { const salto = Math.hypot(p.x - ux, p.z - uz) > 250, t0 = performance.now(); ux = p.x; uz = p.z; let q = 0, d; do d = suelo(p); while (d < 350 && ++q < 9 && (salto || (d < 0 && performance.now() - t0 < 5))); /* de golpe solo al aparecer en otro sitio; volando, una por fotograma */ espera = d < 1e9 ? 0 : .3; } },
   };
   return api;
 }

@@ -2,7 +2,7 @@
 // oclusión, calle mojada con reflejos, luces de la noche, bruma, rayos de sol, desenfoque, brillo y exposición.
 // Todo está escrito para este proyecto; las ideas vienen de lo que hace la comunidad con GTA IV (ver docs/next.md).
 import { MAX_L, MAX_F } from './luces.js';
-import { PASES, compone, halton } from './ultra.js';
+import { CONMIGO, PASES, compone, halton } from './ultra.js';
 
 const T = window.THREE;
 const VS = 'varying vec2 u; void main(){ u = uv; gl_Position = vec4(position.xy, 0., 1.); }';
@@ -73,10 +73,10 @@ const F = {
   baja: `${COMUN} uniform sampler2D tA; uniform vec2 pa; uniform float umbral; void main(){ vec3 c = (texture2D(tA, u + pa * vec2(-1, -1)).rgb + texture2D(tA, u + pa * vec2(1, -1)).rgb + texture2D(tA, u + pa * vec2(-1, 1)).rgb + texture2D(tA, u + pa).rgb) * .25; c = min(c, vec3(20.)); if (umbral > 0.) { float l = lum(c); c *= max(l - umbral, 0.) / (l + 1e-4); } gl_FragColor = vec4(c, 1.); }`,
   sube: `${COMUN} uniform sampler2D tA; uniform vec2 pa; void main(){ vec3 c = texture2D(tA, u).rgb * 4.; c += (texture2D(tA, u + vec2(pa.x, 0)).rgb + texture2D(tA, u - vec2(pa.x, 0)).rgb + texture2D(tA, u + vec2(0, pa.y)).rgb + texture2D(tA, u - vec2(0, pa.y)).rgb) * 2.; c += texture2D(tA, u + pa).rgb + texture2D(tA, u - pa).rgb + texture2D(tA, u + pa * vec2(1, -1)).rgb + texture2D(tA, u + pa * vec2(-1, 1)).rgb; gl_FragColor = vec4(c / 16., 1.); }`,
   ojo: `${COMUN} uniform sampler2D tA, tB; uniform float k, clave; void main(){ float s = 0.; for (int i = 0; i < 6; i++) for (int j = 0; j < 6; j++) s += log(lum(texture2D(tA, (vec2(i, j) + .5) / 6.).rgb) + .004); if (!(s > -1e3 && s < 1e3)) s = 36. * log(clave); float e = clamp(pow(clave / exp(s / 36.), .4), .72, 1.45), a = texture2D(tB, vec2(.5)).r; gl_FragColor = vec4(a > .5 && a < 2. ? mix(a, e, k) : e, 0., 0., 1.); }`,
-  final: `${COMUN} uniform sampler2D tA, tBri, tOjo; uniform mat4 ant; uniform vec3 yo; uniform float kMov, kBri, kExp, kCine, corte, mudo, kUl;
+  final: `${COMUN} uniform sampler2D tA, tBri, tOjo; uniform mat4 ant; uniform vec4 yo; uniform vec4 dYo; ${CONMIGO} uniform float kMov, kBri, kExp, kCine, corte, mudo, kUl;
   void main(){ if (u.x < corte) { gl_FragColor = vec4(texture2D(tCol, u).rgb, 1.); } else {
       vec3 c = texture2D(tA, u).rgb; vec3 bl = (texture2D(tA, u + vec2(px.x, 0)).rgb + texture2D(tA, u - vec2(px.x, 0)).rgb + texture2D(tA, u + vec2(0, px.y)).rgb + texture2D(tA, u - vec2(0, px.y)).rgb) * .25; float sh = mix(.3, .52, kRtx); c = max(c + clamp((c - bl) * sh, -.13, .13), 0.);
-      if (kMov > 0.) { vec3 w = (iV * vec4(vistaEn(u), 1.)).xyz; vec4 q = ant * vec4(w, 1.); vec2 ve = q.w > 0. ? (u - (q.xy / q.w * .5 + .5)) * kMov : vec2(0.); ve *= smoothstep(2.2, 4., distance(w, yo)); float l = length(ve); if (l > .035) ve *= .035 / l;
+      if (kMov > 0.) { vec3 w = (iV * vec4(vistaEn(u), 1.)).xyz; vec4 q = ant * vec4(conmigo(w), 1.); vec2 ve = q.w > 0. ? (u - (q.xy / q.w * .5 + .5)) * kMov : vec2(0.); ve *= smoothstep(yo.w * .55, yo.w, distance(w, yo.xyz)); float l = length(ve); if (l > .035) ve *= .035 / l;
         if (l > .0012) { float j = ign(gl_FragCoord.xy) - .5; vec3 s = c; for (int i = 1; i < 9; i++) s += texture2D(tA, u + ve * ((float(i) + j) / 8. - .5)).rgb; c = s / 9.; if (kRtx > .5 && l > .006) { vec2 ca = (u - .5) * min(.0035, l * .16); c.r = mix(c.r, texture2D(tA, u + ca).r, .45); c.b = mix(c.b, texture2D(tA, u - ca).b, .45); } } }
       vec3 bri = texture2D(tBri, u).rgb; if (kRtx > .5) { vec3 ana = (texture2D(tBri, u + vec2(px.x * 5., 0)).rgb + texture2D(tBri, u - vec2(px.x * 5., 0)).rgb + texture2D(tBri, u + vec2(px.x * 12., 0)).rgb + texture2D(tBri, u - vec2(px.x * 12., 0)).rgb) * .25; bri += max(ana - vec3(.25), vec3(0.)) * vec3(.85, .92, 1.15) * .32; }
       c += bri * kBri; c *= mix(1., texture2D(tOjo, vec2(.5)).r, kExp); gl_FragColor = vec4(c, 1.); }
@@ -97,7 +97,7 @@ export function creaImagen(g, op, luces) {
   const r = g.renderer, pinta = r.render.bind(r), geo = new T.PlaneGeometry(2, 2), cam0 = new T.Camera(), esc = new T.Scene(), malla = new T.Mesh(geo); malla.frustumCulled = false; esc.add(malla);
   r.info.autoReset = false;
   const U = { tCol: { value: null }, tPro: { value: null }, tNor: { value: null }, iP: { value: new T.Matrix4() }, P: { value: new T.Matrix4() }, iV: { value: new T.Matrix4() }, px: { value: new T.Vector2() }, tie: { value: 0 }, mojado: { value: 0 }, lluvia: { value: 0 }, kRtx: { value: 0 } };
-  const v = (value) => ({ value });
+  const v = (value) => ({ value }), YO = v(new T.Vector4()), DYO = v(new T.Vector4()), antYo = new T.Vector3();
   const mat = (k, mas = {}, extra = {}) => new T.ShaderMaterial({ name: 'next-' + k, vertexShader: VS, fragmentShader: F[k], uniforms: { ...U, ...mas }, depthTest: false, depthWrite: false, ...extra });
   const M = {
     normal: mat('normal'), ao: mat('ao'), aoBlur: mat('aoBlur', { tA: v(null), dir: v(new T.Vector2()) }),
@@ -105,12 +105,12 @@ export function creaImagen(g, op, luces) {
     compone: mat('compone', { tAO: v(null), tRef: v(null), tRay: v(null), solV: v(new T.Vector3()), solC: v(new T.Color()), brumaC: v(new T.Color()), kAO: v(1), kRay: v(0), bruma: v(0), suelo: v(0), noche: v(0), nL: v(0), nF: v(0), lP: v(luces.pos), lC: v(luces.col), fP: v(luces.fPos), fD: v(luces.fDir) }, { defines: { LUCES: 0 } }),
     baja: mat('baja', { tA: v(null), pa: v(new T.Vector2()), umbral: v(0) }), sube: mat('sube', { tA: v(null), pa: v(new T.Vector2()) }, { blending: T.CustomBlending, blendSrc: T.OneFactor, blendDst: T.OneFactor, blendEquation: T.AddEquation, transparent: true }),
     ojo: mat('ojo', { tA: v(null), tB: v(null), k: v(1), clave: v(.2) }),
-    final: mat('final', { tA: v(null), tBri: v(null), tOjo: v(null), ant: v(new T.Matrix4()), yo: v(new T.Vector3()), kMov: v(0), kBri: v(0), kExp: v(0), kCine: v(0), kUl: v(0), corte: v(0) }),
+    final: mat('final', { tA: v(null), tBri: v(null), tOjo: v(null), ant: v(new T.Matrix4()), yo: YO, dYo: DYO, kMov: v(0), kBri: v(0), kExp: v(0), kCine: v(0), kUl: v(0), corte: v(0) }),
   };
   M.ligero = mat('ligero', { ...M.compone.uniforms, tBri: M.final.uniforms.tBri, tOjo: M.final.uniforms.tOjo, kBri: M.final.uniforms.kBri, kExp: M.final.uniforms.kExp, kCine: M.final.uniforms.kCine, corte: M.final.uniforms.corte }, { defines: { LUCES: 1 } });
   // lo de Ultra no se crea (ni se compila) hasta que se usa
   let U4 = null; const ultra = () => U4 ??= {
-    rebote: mat('rebote', { cua: v(0) }), reboteBlur: mat('reboteBlur', { tA: v(null), dir: v(new T.Vector2()) }), solBlur: mat('solBlur', { tA: v(null) }), junta: mat('junta', { tA: v(null), tH: v(null), ant: v(new T.Matrix4()), vale: v(0), cerca: v(0) }),
+    rebote: mat('rebote', { cua: v(0) }), reboteBlur: mat('reboteBlur', { tA: v(null), dir: v(new T.Vector2()) }), solBlur: mat('solBlur', { tA: v(null) }), junta: mat('junta', { tA: v(null), tH: v(null), ant: v(new T.Matrix4()), vale: v(0), cerca: v(0), yo: YO, dYo: DYO }),
     sol: mat('sol', { tSom: v(null), mSom: v(new T.Matrix4()), solVi: v(new T.Vector3()), solV: M.compone.uniforms.solV, cua: v(0), aireK: v(0), conSom: v(0), lejos: v(80) }), componeU: mat('componeU', { ...M.compone.uniforms, tGI: v(null), tSol: v(null) }, { defines: { LUCES: 0 } }),
   };
   let cua = 0, H = null, hayH = false; const limpia4 = () => { if (H) for (const x of H) x.dispose(); H = null; hayH = false; }, Pj = new T.Matrix4(), PjI = new T.Matrix4();
@@ -134,7 +134,21 @@ export function creaImagen(g, op, luces) {
   return {
     pinta, M,
     // compila lo que se va a ver con el mismo destino con el que se pintará: así no se compila dos veces ni da tirones al empezar
-    calienta(obj, cam) { if (op.directo) return r.compileAsync(obj, cam, g.scene); prepara(); const de = r.getRenderTarget(); r.setRenderTarget(R.esc); const p = r.compileAsync(obj, cam, g.scene); r.setRenderTarget(de); return p; },
+    // Con toda la escena se hace dos veces: como en la calle (los locales, a oscuras) y, para lo de dentro, con las luces de los
+    // locales encendidas. Otro número de luces, o las sombras apagadas, es otro programa: lo compilado no valdría para nada.
+    calienta(obj, cam) {
+      const de = r.getRenderTarget(); if (!op.directo) { prepara(); r.setRenderTarget(R.esc); } const L = [], c = new T.Vector3(), P = []; g.scene.traverse((o) => { if (o.isPointLight && o.getWorldPosition(c).x > 3200) L.push([o, o.visible, o.parent === g.scene]); });
+      if (obj !== g.scene) { try { for (const v of [false, true]) { for (const q of L) q[0].visible = v && q[2]; P.push(r.compileAsync(obj, cam, g.scene)); } } finally { for (const [o, v] of L) o.visible = v; r.setRenderTarget(de); } return Promise.all(P); }
+      const enSala = (q) => { if (q.isLight) return false; c.copy(q.position); if (q.geometry && Math.abs(c.x) < 1 && Math.abs(c.z) < 1) { q.geometry.boundingSphere || q.geometry.computeBoundingSphere(); c.copy(q.geometry.boundingSphere.center); } return c.x > 3200 && c.z > 3200 && (c.z < 3400 || c.y > g.IY - 5); };
+      try {
+        for (const q of L) q[0].visible = false; P.push(r.compileAsync(obj, cam, obj));
+        for (const q of L) q[0].visible = q[2]; for (const o of obj.children) if (o === g.player.g || o.userData.sk || enSala(o)) P.push(r.compileAsync(o, cam, obj));
+        if (!op.directo) { // las pasadas de la imagen, con y sin farolas
+          const X = op.ultra ? ultra() : {}; for (const m of [...Object.values(M), ...Object.values(X)]) { malla.material = m; r.setRenderTarget(m === M.final || m === M.ligero ? null : R.com); for (const l of m === M.compone || m === X.componeU ? [0, 1] : [null]) { if (l !== null) { m.defines.LUCES = l; m.needsUpdate = true; } r.compile(esc, cam0); } }
+        }
+      } finally { for (const [o, v] of L) o.visible = v; r.setRenderTarget(de); }
+      return Promise.all(P);
+    },
     get mojado() { return mojado; },
     dibuja(scene, cam, dt) {
       // equipo justo: directo a la pantalla, sin pasadas intermedias
@@ -145,6 +159,7 @@ export function creaImagen(g, op, luces) {
       const X4 = op.ultra ? ultra() : null; if (X4) { cua = (cua + 1) % 64; Pj.copy(cam.projectionMatrix); PjI.copy(cam.projectionMatrixInverse); cam.projectionMatrix.elements[8] += (halton(cua % 16 + 1, 2) - .5) * 2 / tam.x; cam.projectionMatrix.elements[9] += (halton(cua % 16 + 1, 3) - .5) * 2 / tam.y; cam.projectionMatrixInverse.copy(cam.projectionMatrix).invert(); }
       const cielo = X4 && !dentro ? scene.children.find((o) => o.isHemisphereLight) : null, sI = g.sun.intensity, hI = cielo?.intensity; if (cielo) { g.sun.intensity *= 1 + .38 * (1 - noche); cielo.intensity *= 1 - .3 * (1 - noche); } // más sol y menos relleno: lo que falta en la sombra lo pone el rebote
       const L = op.ligero, C = M.compone.uniforms;
+      { const p = g.player, k = p.car, y = k?.aire ? k.y + 1 : g.hgt(p.x, p.z) + (k ? 1.2 : 1), R = k?.aire ? 11 : k ? 4 : 4; a.set(p.x, y, p.z); antYo.sub(a).negate(); const l = antYo.length(); DYO.value.set(antYo.x, antYo.y, antYo.z, k?.aire ? 99 : .95); if (!k || !(l < 12)) DYO.value.set(0, 0, 0, 0); antYo.copy(a); YO.value.set(a.x, a.y, a.z, R); }
       try {
         r.setRenderTarget(R.esc); try { pinta(scene, cam); } finally { if (cielo) { g.sun.intensity = sI; cielo.intensity = hI; } }
         r.autoClear = false;
@@ -172,7 +187,7 @@ export function creaImagen(g, op, luces) {
       const B = R.bri; { let de = L ? R.esc : final4, tw = tam.x, th = tam.y; const m = M.baja.uniforms; for (let i = 0; i < B.length; i++) { m.tA.value = de.texture; m.pa.value.set((L && !i ? 1 : .5) / tw, (L && !i ? 1 : .5) / th); m.umbral.value = i ? 0 : .0001; pasa(M.baja, B[i]); de = B[i]; tw = B[i].width; th = B[i].height; } }
       { const m = M.ojo.uniforms; m.tA.value = B[B.length - 1].texture; m.tB.value = ojos[0].texture; m.k.value = 1 - Math.exp(-dt * 1.6); m.clave.value = dentro ? .16 : .26 * (1 - noche) + .055 * noche; pasa(M.ojo, ojos[1]); ojos.reverse(); }
       if (op.brillo) for (let i = B.length - 1; i > 0; i--) { M.sube.uniforms.tA.value = B[i].texture; M.sube.uniforms.pa.value.set(1 / B[i].width, 1 / B[i].height); pasa(M.sube, B[i - 1]); }
-      const f = M.final.uniforms; f.tA.value = final4.texture; f.tBri.value = op.brillo ? B[0].texture : neg; f.tOjo.value = ojos[0].texture; f.ant.value.copy(antVP); f.yo.value.set(g.player.x, C.suelo.value + 1, g.player.z); if (g.player.car) f.yo.value.y += .2;
+      const f = M.final.uniforms; f.tA.value = final4.texture; f.tBri.value = op.brillo ? B[0].texture : neg; f.tOjo.value = ojos[0].texture; f.ant.value.copy(antVP); 
       if (cam.position.distanceTo(antPos) > 6) hayAnt = false; antPos.copy(cam.position);
       f.kMov.value = op.movimiento && hayAnt && dt > 0 ? Math.min(1, .011 / Math.max(dt, .004)) : 0; f.kUl.value = X4 ? 1 : 0; f.kBri.value = (.022 + .02 * noche) * (X4 ? 1.55 : 1); f.kExp.value = op.exposicion ? 1 : 0; f.kCine.value = op.cine ? 1 : 0; f.corte.value = op.corte;
       pasa(L ? M.ligero : M.final, null); antVP.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse); hayAnt = true; r.autoClear = auto;

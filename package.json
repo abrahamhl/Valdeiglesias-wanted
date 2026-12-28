@@ -23,7 +23,9 @@
     "comprobar": "node scripts/comprobar.mjs",
     "next:navegador": "node scripts/next-navegador.mjs",
     "app:android": "node scripts/app-android.mjs",
+    "app:pc": "node scripts/app-pc.mjs",
     "mapa": "node scripts/mapa.mjs",
+    "coste": "node scripts/coste-grafica.mjs",
     "perf": "node scripts/perf-juego.mjs",
     "modelos": "node scripts/comprimir-modelos.mjs",
     "vendor:three": "rolldown scripts/three-vendor.js -f iife -m -o lib/three-r188b.min.js --banner \"/* three.js r188 (MIT) + GLTFLoader + MeshoptDecoder + SkeletonUtils, empaquetado con: npm run vendor:three */\""
@@ -36,6 +38,7 @@
   },
   "devDependencies": {
     "@babylonjs/inspector": "9.40.0",
+    "@electron/fuses": "^2.1.3",
     "@eslint/js": "10.0.1",
     "@firebase/rules-unit-testing": "6.0.0",
     "@gltf-transform/core": "4.5.1",
@@ -48,6 +51,7 @@
     "firebase-tools": "16.0.1",
     "globals": "17.15.1",
     "meshoptimizer": "1.3.0",
+    "resedit": "^3.1.1",
     "sharp": "0.35.6",
     "three": "^0.188.0",
     "typescript": "6.0.3",

@@ -22,3 +22,5 @@ android/firma.properties
 # lo que generan los scripts de unreal/
 unreal/salida/
 __pycache__/
+escritorio/salida/
+captura/

@@ -12,10 +12,10 @@ export function clase(gpu = '', mem = 0, tactil = true) {
   }
   if (/powervr|imagination/.test(s)) return /dxt|dxtp/.test(s) ? 'medio' : 'minimo'; // las GE, GM y BXM de los móviles baratos
   const ma = n(/mali-g(\d+)/); if (/immortalis|xclipse/.test(s)) return 'medio';
-  if (ma) return [77, 78, 615, 710, 715, 720, 725, 925].includes(ma) ? 'medio' : [31, 51, 52].includes(ma) ? 'minimo' : 'bajo';
+  if (ma) return [77, 78, 615, 710, 715, 720, 725, 925].includes(ma) ? 'medio' : [68, 76, 610].includes(ma) ? 'bajo' : 'minimo'; // las G31, G51, G52 y G57 van en móviles baratos, por mucha memoria que tengan
   if (/mali-(t|4)/.test(s)) return 'minimo';
-  const ad = n(/adreno[^\d]*(\d{3})/); if (ad) return ad < 612 ? 'minimo' : ad >= 830 || [650, 660, 730, 735, 740, 750].includes(ad) ? 'medio' : 'bajo';
-  return mem && mem <= 3 ? 'minimo' : 'bajo';
+  const ad = n(/adreno[^\d]*(\d{3})/); if (ad) return ad < 640 || ad === 702 ? 'minimo' : ad >= 830 || [650, 660, 730, 735, 740, 750].includes(ad) ? 'medio' : 'bajo';
+  return mem && mem <= 4 ? 'minimo' : 'bajo';
 }
 /** Nombre de la gráfica, si el navegador lo dice. */
 export function grafica(gl) { try { const x = gl.getExtension('WEBGL_debug_renderer_info'); return String(gl.getParameter(x ? x.UNMASKED_RENDERER_WEBGL : gl.RENDERER) || ''); } catch { return ''; } }

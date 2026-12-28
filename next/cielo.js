@@ -21,7 +21,7 @@ void main(){ vec3 d = normalize(vp); float h = d.y; vec3 c = h > 0. ? mix(mid, t
     if (el < 8. && kHo > .5) { vec2 q = vec2(atan(d.x, -d.z) / 6.2831853, (max(el, -2.95) + 3.) / 11.); vec4 m = textureLod(tHo, q, 0.); float mon = smoothstep(.985, .94, m.r); if (mon > 0.) {
       float km = 1.5 * exp(min(m.r / .9216, 1.) * 4.1485); if (kLej > 0.) km = min(km, 1.5 * exp(min(min(textureLod(tHo, q - vec2(0., .012), 0.).r, textureLod(tHo, q - vec2(0., .03), 0.).r) / .9216, 1.) * 4.1485)); mon *= smoothstep(kLej, kLej * 1.5 + .01, km) * (1. - smoothstep(1.4, 3.2, kLej)); vec3 n = normalize(vec3((m.g * 255. - 128.) / 160., 1., -(m.b * 255. - 128.) / 160.)); float l = max(dot(n, solD), 0.), ta = texture2D(tRu, q * vec2(23., 1.7) + q.yx * 3.1).r, tb = texture2D(tRu, q * vec2(97., 7.3) + ta * .07).g;
       vec3 v = mix(vec3(.05, .068, .032), vec3(.2, .17, .105), smoothstep(.3, .9, ta * .5 + tb * .5 + (1. - n.y) * .35)); v *= solC * l * 1.5 + mix(mid, top, .5) * .55;
-      float ai = max(1. - exp(-km * mix(.035, .3, bruma)), .75 * smoothstep(3., -1.2, el)); vec3 aire = mix(mid, bot, .15) * .93 + solC * pow(ms, 8.) * .1; c = mix(c, mix(v, aire, clamp(ai, 0., 1.)), mon); } }
+      float ai = max(max(1. - exp(-km * mix(.13, .3, bruma)), .75 * smoothstep(3., -1.2, el)), smoothstep(-.1, -1.5, el)); vec3 aire = mix(mid, bot, .15) * .93 + solC * pow(ms, 8.) * .1; c = mix(c, mix(v, aire, clamp(ai, 0., 1.)), mon); } }
   }
   gl_FragColor = vec4(c, 1.);
   #include <tonemapping_fragment>
@@ -52,7 +52,7 @@ export function creaCielo(g, op) {
       if (!nubes) { nubes = g.scene.children.filter((o) => o.isSprite && o.renderOrder === -.5); montes = g.scene.children.filter((o) => o.isMesh && o.material.isMeshLambertMaterial && o.material.fog === false && o.material.vertexColors); }
       for (const o of [...nubes, ...(u.kHo.value ? montes : [])]) { vis.set(o, o.visible); o.visible = false; }
       const S = g.S, niebla = g.scene.fog.far < 400 ? 1 : 0, meta = S.rain || window.__next?.tiempo?.on ? 1 : niebla ? .9 : .3 + .16 * Math.sin(performance.now() / 97000); u.cubre.value += (meta - u.cubre.value) * (1 - Math.exp(-dt * .35)); u.tie.value += dt;
-      u.solD.value.copy(g.sun.position).sub(g.sun.target.position).normalize(); u.solC.value.copy(g.sun.color).multiplyScalar(1 - noche * .85); u.noche.value = noche; u.bruma.value += ((niebla ? 1 : S.rain ? .45 : 0) - u.bruma.value) * (1 - Math.exp(-dt * .5));
+      u.solD.value.copy(g.sun.position).sub(g.sun.target.position).normalize(); u.solC.value.copy(g.sun.color).multiplyScalar(1 - noche * .85); u.noche.value = noche; if (op.ultra && !S.inside) g.scene.fog.color.copy(m.uniforms.mid.value).lerp(m.uniforms.bot.value, .15); /* lo lejano se funde con el cielo que tiene detrás */ u.bruma.value += ((niebla ? 1 : S.rain ? .45 : 0) - u.bruma.value) * (1 - Math.exp(-dt * .5));
     },
     despues() { for (const [o, v] of vis) o.visible = v; vis.clear(); },
   };

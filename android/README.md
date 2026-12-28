@@ -9,3 +9,4 @@ El juego entero (`web-next/`) dentro de una app: se abre a pantalla completa y s
 **Crear el APK:** `npm run app:android` (ver `scripts/app-android.mjs`).
 **Versión nueva:** sube `versionCode` y `versionName` en `app/build.gradle` y usa siempre la misma clave. Si la clave se pierde, hay que desinstalar para actualizar y se borra la partida del móvil.
 **Mínimo:** Android 8 y Android System WebView al día.
+**Sin la clave de siempre:** se firma con otra y en `firma.properties` se ponen `paquete` y `nombre` propios. Se instala al lado de la buena, con su propia partida, en vez de chocar con ella.

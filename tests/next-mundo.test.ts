@@ -23,7 +23,7 @@ import { codo } from '../next/jinete.js';
 
 describe('equipos', () => {
   it.each([
-    ['PowerVR Rogue GE8320', 4, 'minimo'], ['Mali-G52 MC2', 4, 'minimo'], ['Mali-G57 MC2', 6, 'bajo'], ['Mali-G715', 8, 'medio'], ['Adreno (TM) 610', 4, 'minimo'], ['Adreno (TM) 740', 8, 'medio'], ['', 2, 'minimo'], ['', 0, 'bajo'],
+    ['PowerVR Rogue GE8320', 4, 'minimo'], ['Mali-G52 MC2', 4, 'minimo'], ['Mali-G57 MC2', 6, 'minimo'], ['Mali-G57 MC2', 8, 'minimo'], ['Mali-G68 MC4', 6, 'bajo'], ['Adreno (TM) 619', 6, 'minimo'], ['Adreno (TM) 644', 8, 'bajo'], ['Mali-G715', 8, 'medio'], ['Adreno (TM) 610', 4, 'minimo'], ['Adreno (TM) 740', 8, 'medio'], ['', 2, 'minimo'], ['', 0, 'bajo'],
   ])('%s con %i GB empieza en su calidad', (gpu, mem, q) => { expect(clase(gpu, mem, true)).toBe(q); });
   it('un ordenador nunca empieza en mínimo', () => { expect(clase('ANGLE (Intel, Intel(R) UHD Graphics)', 4, false)).toBe('medio'); });
   it('la compuerta da 30 por segundo en pantallas de 60, 90 y 120', () => {

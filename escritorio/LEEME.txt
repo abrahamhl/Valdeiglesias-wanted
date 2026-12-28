@@ -1,0 +1,12 @@
+VALDEIGLESIAS WANTED · versión de escritorio para Windows
+
+Para jugar: descomprime la carpeta entera y abre «Valdeiglesias Wanted.exe». No hay que instalar nada.
+Windows puede avisar de que no conoce al autor (la aplicación no lleva firma de pago): «Más información» y «Ejecutar de todas formas».
+
+F11 o Alt+Intro    pantalla completa / ventana
+O                  ajustes de imagen (con una RTX arranca en calidad RTX)
+Esc                suelta el ratón y abre el menú, donde está «Salir del juego»
+
+La primera vez tarda más en cargar porque prepara los efectos para tu gráfica; las siguientes van mucho más rápido.
+La partida se guarda en %APPDATA%\Valdeiglesias Wanted. Borrar la carpeta del juego no borra la partida.
+Autores de música, modelos y mapas: juego\CREDITOS.md

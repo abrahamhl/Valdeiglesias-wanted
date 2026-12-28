@@ -84,13 +84,15 @@ export function creaObrador(g, op, comarca) {
     }
     const o1 = new T.Mesh(m.hecho(), matDe('')); o1.receiveShadow = true; o1.userData.nxP = true; G.add(o1);
     const o2 = new T.Mesh(lz.hecho(), LUZ); o2.userData.nxP = true; G.add(o2);
-    if (!op.directo) { const pl = new T.PointLight('#ffe4bc', 1.4, Math.max(w, d) * 1.4, 1.5); pl.position.set(0, h - .35, 0); G.add(pl); }
+    // sin luz de verdad: cambiar el número de luces obliga a preparar otra vez todos los materiales (un parón de 0,1 s al entrar)
     G.position.set(Rm.ox, g.IY, Rm.oz); G.visible = false; G.name = 'deco-' + id; g.scene.add(G); deco.set(id, G); return G;
   }
   return {
     lista, LUZ, NEON, HALO, focos,
     /** { id, n, x, z, yaw, r (radio), lejos (hasta dónde se ve), haz(k), cada(s, dt, d) } */
-    pon(s) { s.yaw ??= 0; s.r ??= 60; s.lejos ??= 900; lista.push(s); return s; }, busca: (id) => lista.find((s) => s.id === id), levanta(s) { if (!s.hecho) levanta(s); return s; }, repinta(s) { if (s.hecho) levanta(s, true); return s; },
+    pon(s) { s.yaw ??= 0; s.r ??= 60; s.lejos ??= 900; lista.push(s); return s; }, busca: (id) => lista.find((s) => s.id === id), levanta(s) { if (!s.hecho) levanta(s); return s; },
+    /** En la portada: levanta el siguiente, los que se ven de más lejos primero (en el móvil solo los de alrededor: el resto, al llegar). Devuelve false cuando ya están todos. */
+    adelanta(cerca) { let una = null; for (const s of lista) if (!s.hecho && s.lejos > 0 && !(cerca && Math.hypot(s.x - cerca.x, s.z - cerca.z) - s.r > Math.min(420, s.lejos)) && !(una && una.lejos >= s.lejos)) una = s; if (!una) return false; levanta(una); una.g.visible = false; for (const q of una.gente) q.visible = false; return true; }, repinta(s) { if (s.hecho) levanta(s, true); return s; },
     /** Interior: { id, n, ox, oz, w, d, alto, haz(k), sale } → sala del juego (se entra con g.enterRoom(id)). */
     sala(s) {
       const y = g.IY, w = s.w, d = s.d; Object.assign(s, { x: s.ox, z: s.oz, y, yaw: 0, r: 0, sala: true }); levanta(s); const k = s.k; s.g.visible = false;

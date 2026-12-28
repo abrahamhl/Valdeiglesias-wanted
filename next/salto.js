@@ -1,5 +1,6 @@
 // Saltar desde cualquier sitio alto: caída libre y, a elegir, paracaídas o ala delta (o el traje, si hay altura de sobra). Cada uno vuela a su manera.
 import { Molde } from './molde.js';
+import { cubierta, deLado } from './cubiertas.js';
 const T = globalThis.window?.THREE, D = globalThis.window?.document, lim = (v, a, b) => Math.max(a, Math.min(b, v)), va = (a, b, k) => a + (b - a) * k;
 /** Caída libre: de pie se frena a unos 42 m/s, picando a 58 y con los brazos abiertos a 33. */
 export function pasoCaida(o, x, y, dt) {
@@ -47,7 +48,7 @@ export function creaSalto(g, op, { aereo, altura, ladera, prog, mandos: H }) {
   }
   function vuela(dt) {
     const x = lim(g.inp.x || 0, -1, 1), y = g.uiOpen() ? 0 : lim(g.inp.y || 0, -1, 1), G = p.g; L.t += dt; L.tv += dt; if (L.m === 'libre') pasoCaida(L, x, y, dt); else pasoVela(L, x, y, dt); L.x = lim(L.x, -1690, 8700); L.z = lim(L.z, -6300, 2480);
-    const hs = g.hgt(L.x, L.z), su = suelo(L.x, L.z, L.y + 1), h = L.y - su, cq = { x: L.x, z: L.z, vx: 0, vz: 0 }; if (L.y - hs < 40) { g.collideCircle(cq, .6, 0, L.y); if (Math.hypot(cq.x - L.x, cq.z - L.z) > .01) { L.x = cq.x; L.z = cq.z; if (L.m === 'para') L.v *= Math.exp(-dt * 6); else { L.vx *= .4; L.vz *= .4; } } }
+    const hs = g.hgt(L.x, L.z), su = suelo(L.x, L.z, L.y + 1), h = L.y - su, cq = { x: L.x, z: L.z, vx: 0, vz: 0 }; if (L.y - hs < 40) { g.collideCircle(cq, .6, 0, L.y); const te = cubierta(cq.x, cq.z); if (te && deLado(g.hgt(cq.x, cq.z) + te, L.y)) { cq.x = p.x; cq.z = p.z; } if (Math.hypot(cq.x - L.x, cq.z - L.z) > .01) { L.x = cq.x; L.z = cq.z; if (L.m === 'para') L.v *= Math.exp(-dt * 6); else { L.vx *= .4; L.vz *= .4; } } }
     p.x = L.x; p.y = L.y; p.z = L.z; p.vx = p.vz = p.vy = 0; p.yaw = L.yaw; g.camS.yaw = L.yaw; if (h < .25) return toca(su, su > hs + 2.5);
     G.visible = true; G.position.set(L.x, L.y, L.z); if (L.m === 'libre') { G.rotation.set(y > .2 ? 2.1 : 1.35, L.yaw, x * .4); if (G.userData.accion?.n !== 'NadaQuieto') G.userData.accion = { n: 'NadaQuieto', bucle: true, t: 0, v: .5 }; H.pinta(`${Math.round(Math.hypot(L.vx, L.vy, L.vz) * 3.6)} km/h`, `${Math.round(h)} m de altura`); H.ruido(lim(-L.vy / 58, .05, .8) * .55, 300 + Math.abs(L.vy) * 18); if (h < margen(L.vy)) ult() === 'delta' && h > 8 && L.t > .3 ? ala() : abre(); }
     else { const s = Math.min(1, L.tv / .55), b = -L.w * .5, pi = lim((L.v - 9) * .05, -.25, .22); G.rotation.set(pi * .5, L.yaw, b * .6); if (G.userData.accion?.n !== 'SaltoAire') G.userData.accion = { n: 'SaltoAire', bucle: true, t: .35, v: .06 }; tela.scale.set(.25 + .75 * s, .5 + .5 * s, .4 + .6 * s); tela.rotation.set(pi, L.yaw, b, 'YXZ'); const u = 5.4; tela.position.set(L.x - Math.cos(L.yaw) * Math.sin(b) * u, L.y + Math.cos(b) * u, L.z + Math.sin(L.yaw) * Math.sin(b) * u); H.pinta(`${Math.round(Math.max(0, h))} m`, `${Math.round(L.v * 3.6)} km/h · baja ${Math.max(0, -L.vy).toFixed(1)} m/s${h < 9 && h > 1.5 ? ' · ¡frena!' : ''}`); H.ruido(.06 + L.v * .012, 260 + L.v * 28); }
