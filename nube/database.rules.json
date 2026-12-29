@@ -179,6 +179,65 @@
               }
             }
           },
+          "b": {
+            "$uid": {
+              ".write": "auth != null && (root.child('online/salas/' + $cod + '/j').child(auth.uid).exists() || root.child('online/salas/' + $cod + '/j').child(auth.uid + '_m').exists() || root.child('online/salas/' + $cod + '/j').child(auth.uid + '_o').exists()) && (auth.uid === $uid || $uid === auth.uid + '_m' || $uid === auth.uid + '_o')",
+              ".validate": "newData.hasChildren(['n', 'd', 's', 'c', 'v', 'x', 't'])",
+              "n": {
+                ".validate": "newData.isString() && auth.token.email === newData.val() + '@jugadores.valdeiglesias-wanted.firebaseapp.com'"
+              },
+              "d": {
+                ".validate": "newData.isString() && newData.val().length <= 7000"
+              },
+              "s": {
+                ".validate": "newData.isString() && newData.val().length <= 120"
+              },
+              "c": {
+                ".validate": "newData.isString() && newData.val().length <= 4"
+              },
+              "v": {
+                ".validate": "newData.isNumber() && newData.val() >= 0"
+              },
+              "x": {
+                ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= now + 60000"
+              },
+              "t": {
+                ".validate": "newData.val() === now && (!data.exists() || now >= data.val() + 3000)"
+              },
+              "$otro": {
+                ".validate": false
+              }
+            }
+          },
+          "g": {
+            "$para": {
+              "$de": {
+                ".write": "auth != null && (root.child('online/salas/' + $cod + '/j').child(auth.uid).exists() || root.child('online/salas/' + $cod + '/j').child(auth.uid + '_m').exists() || root.child('online/salas/' + $cod + '/j').child(auth.uid + '_o').exists()) && (auth.uid === $de || $de === auth.uid + '_m' || $de === auth.uid + '_o')",
+                ".validate": "newData.hasChildren(['v', 'd', 's', 'i', 'o', 't'])",
+                "v": {
+                  ".validate": "newData.isNumber()"
+                },
+                "d": {
+                  ".validate": "newData.isString() && newData.val().length <= 1400"
+                },
+                "s": {
+                  ".validate": "newData.isString() && newData.val().length <= 120"
+                },
+                "i": {
+                  ".validate": "newData.isString() && newData.val().length <= 4"
+                },
+                "o": {
+                  ".validate": "newData.val() === 0 || newData.val() === 1"
+                },
+                "t": {
+                  ".validate": "newData.val() === now && (!data.exists() || now >= data.val() + 1000)"
+                },
+                "$otro": {
+                  ".validate": false
+                }
+              }
+            }
+          },
           "$otro": {
             ".validate": false
           }

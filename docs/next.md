@@ -199,6 +199,19 @@ Para rehacer los recursos: `scripts/next-gente.mjs`, `npm run modelos -- next/ge
 - **Parque La Garnacha y vallas** (`comercio.js`, `patrocinios.json`): ver `docs/patrocinio.md`.
 - **Fotos** (`subidas.js`): se abren fuera del hilo del juego (`createImageBitmap`). Subir una de 1024 pasó de 19,4 a 1,9 ms en Chromium sin gráfica. La ropa y la cara del protagonista pasan primero: antes salía negro.
 
+## Modo guerrilla (29-12, app 0.10.0)
+Recoger, esconder, fabricar, construir y asaltar. Se inspira en las mecánicas de los juegos de supervivencia; no usa nada de la marca ni de los archivos de ninguno.
+- **Archivos:** `fortin.js` (cuentas puras: piezas, costes, apoyo, reparto del botín), `muros.js` (modelos), `guerrilla.js` (el modo entero), `chatarra.js` (chatarrería, camión y grúa), `clanes.js` (la sala).
+- **Recoger:** a golpes a un árbol, a las vetas de piedra y hierro del campo o a un coche quemado; el cuero sale de la caza. Con hacha o pico, el doble o más. Mochila de 150, camión de 400, almacén de 900. Vetas y árboles vuelven al día siguiente. Al morir, la mochila se queda en el suelo.
+- **Construir:** tecla **L** a pie, o móvil del juego → Guerrilla → Construir. Doce piezas en rejilla de 3 m, hasta 4 pisos, 4 bases y 140 piezas en total. Piedra con banco de trabajo, hierro con banco de armero.
+- **Lo que no se apoya, se cae:** se calcula al romper (`sueltas`). Dañan las explosiones, las balas, los golpes, los coches (según su velocidad y su peso) y los asaltantes.
+- **En la calzada** una pieza añade un punto a `CORTES`: el tráfico da la vuelta. Si te quedas a menos de 45 m del corte, llega un camión con escolta.
+- **Esconderse:** un almacén se ve a 72 m, y a 24 con red de camuflaje. Cuanto más guardas y más cerca del centro, más fácil es que otro pueblo lo encuentre (`riesgo`). Repartir en varias bases es la mejor defensa.
+- **Si te saquean,** queda marcado el campamento de quien fue y los planos de tu base, para rehacerla a mitad de precio.
+- **En la sala:** nodos `b` (bases de cada uno) y `g` (golpes de uno a otro). Nadie escribe en lo de otro: el juego del dueño aplica lo que le han hecho, con tope del 75 % por base cada 10 minutos. Los golpes van contra una versión publicada (`huella`); se guardan las cinco últimas.
+- **Peña:** los de la misma etiqueta ven y usan los almacenes del otro. Traicionar se lleva el 75 %, te saca de la peña y queda a la vista 48 h.
+- **Límites:** las zanjas son un dibujo con efecto, no hunden el terreno. Quien sepa mirar los datos de la sala puede leer dónde están las bases. Hay que publicar las reglas nuevas para que funcione por internet.
+
 ## Guerra de los pueblos, armas y luz mediterránea (29-12, app 0.9.2)
 
 - **Conquista** (`conquista.js`): Pelayos, Cadalso y El Tiemblo pueden tomar los seis barrios, cortar calles, poner torres, altavoces y su figura. Tres antenas enseñan la defensa y avisan de los ataques.

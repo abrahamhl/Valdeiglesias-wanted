@@ -106,7 +106,7 @@ export function creaSolidos(g, op, { detalle, coches, luces }) {
   // ---- coches que vuelcan o saltan por los aires ----
   function cocheSuelto(c, vel, gi) {
     if (sueltos.has(c) || c.bike || c.agua || c.tanque || c.aire || c.tren || !c.mesh) return null; const m = c.mesh, e = c.nxF?.e, a = (e?.ancho ?? 1.8) / 2, h = (e?.alto ?? 1.4) / 2, l = (e?.largo ?? 4.2) / 2; if (empujan.has(c)) { quita(empujan.get(c)); empujan.delete(c); }
-    q0.setFromEuler(m.rotation); W.set(0, h, 0).applyQuaternion(q0); const r = mete(m, [a * .94, h * .92, l * .96], c.isTruck ? 3500 : 1250, m.position.x + W.x, m.position.y + W.y + .05, m.position.z + W.z, q0, vel, gi, { coche: c, dy: h, roce: .45, bote: .12 }); if (r) { sueltos.add(c); c.vx = c.vz = 0; c.fw = 0; } return r;
+    q0.setFromEuler(m.rotation); W.set(0, h, 0).applyQuaternion(q0); const r = mete(m, [a * .94, h * .92, l * .96], c.isTruck || c.camion ? 3500 : 1250, m.position.x + W.x, m.position.y + W.y + .05, m.position.z + W.z, q0, vel, gi, { coche: c, dy: h, roce: .45, bote: .12 }); if (r) { sueltos.add(c); c.vx = c.vz = 0; c.fw = 0; } return r;
   }
   function onda(x, y, z, r = 8, menos = null) {
     if (!listo() || g.S.inside) return; const R2 = r * 1.5;

@@ -124,4 +124,11 @@ describe.skipIf(!process.env.FIREBASE_DATABASE_EMULATOR_HOST)('reglas del online
     await assertSucceeds(set(ref(db('luis'), S + '/r/ana/luis'), r)); await assertFails(set(ref(db('luis'), S + '/r/luis/ana'), r)); await assertFails(set(ref(db('eva'), S + '/r/ana/eva'), r)); await assertFails(set(ref(db('luis'), S + '/r/ana/luis'), r)); // demasiado seguido
     await assertSucceeds(set(ref(db('ana'), S + '/d/ana/luis'), { t: serverTimestamp() })); await assertFails(set(ref(db('luis'), S + '/d/ana/luis'), { t: serverTimestamp() }));
   });
+  it('bases: cada uno publica las suyas; los golpes de otro van aparte, firmados y con pausa', async () => {
+    const b = (x = {}) => ({ n: 'ana', d: '10,20,0|m0,0,0,0,0,9', s: '40,0,0,0,0', c: 'SMV', v: 3, x: 0, t: serverTimestamp(), ...x }), h = (x = {}) => ({ v: 3, d: '0:4', s: '10,0,0,0,0', i: '', o: 0, t: serverTimestamp(), ...x });
+    await espera(200); await assertSucceeds(set(ref(db('ana'), S + '/b/ana'), b())); await assertFails(set(ref(db('ana'), S + '/b/ana'), b())); // demasiado seguido
+    await assertFails(set(ref(db('luis'), S + '/b/ana'), b())); await assertFails(set(ref(db('luis'), S + '/b/luis'), b())); await assertFails(set(ref(db('eva'), S + '/b/eva'), b({ n: 'eva' }))); await assertFails(set(ref(db('luis'), S + '/b/luis'), b({ n: 'luis', d: 'x'.repeat(7001) }))); await assertSucceeds(set(ref(db('luis'), S + '/b/luis'), b({ n: 'luis' })));
+    await assertSucceeds(set(ref(db('luis'), S + '/g/ana/luis'), h())); await assertFails(set(ref(db('luis'), S + '/g/ana/luis'), h())); await assertFails(set(ref(db('luis'), S + '/g/luis/ana'), h())); await assertFails(set(ref(db('eva'), S + '/g/ana/eva'), h())); await assertFails(set(ref(db('ana'), S + '/g/luis/ana'), h({ o: 5 })));
+    await assertSucceeds(set(ref(db('ana'), S + '/g/luis/ana_m'), h({ i: 'SMV' })));
+  });
 });
