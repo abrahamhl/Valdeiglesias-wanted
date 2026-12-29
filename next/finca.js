@@ -11,7 +11,7 @@ const BRINDIS = ['¡Por San Martín y por los que aguantan hasta el cierre!', 'C
 
 export function creaFinca(g, op, prog, taller, lugares) {
   const E = new Map(), V = new T.Vector3(); let listo = false, lento = 0, cerca = null, sent = null, firme0 = null, dentro = null, noche = false, musica = null, enchufe = null, editor = null, cambio = null, ultHora = 0, ultJuega = 0;
-  const hora = () => (g.S.dayN || 0) * 24 + g.hora, mia = (id) => prog.nx().fincas[id] ?? null, alMundo = (p, x, z) => [p.x + Math.cos(p.yaw) * x + Math.sin(p.yaw) * z, p.z - Math.sin(p.yaw) * x + Math.cos(p.yaw) * z], aLocal = (p, X, Z) => { const a = X - p.x, b = Z - p.z, c = Math.cos(p.yaw), s = Math.sin(p.yaw); return [c * a - s * b, s * a + c * b]; };
+  const hora = () => (g.S.dayN || 0) * 24 + g.hora, prestada = new Map(), mia = (id) => prestada.get(id)?.f ?? prog.nx().fincas[id] ?? null, /** La finca de un amigo, puesta en su sitio mientras la visitas (null la quita). Nunca se guarda. */ presta = (id, f, n) => { if (f) prestada.set(id, { f, n }); else prestada.delete(id); if (E.has(id)) { E.get(id).pedidos = false; rehace(id); } }, alMundo = (p, x, z) => [p.x + Math.cos(p.yaw) * x + Math.sin(p.yaw) * z, p.z - Math.sin(p.yaw) * x + Math.cos(p.yaw) * z], aLocal = (p, X, Z) => { const a = X - p.x, b = Z - p.z, c = Math.cos(p.yaw), s = Math.sin(p.yaw); return [c * a - s * b, s * a + c * b]; };
   const alto = (p, x, z) => g.hgt(...alMundo(p, x, z));
 
   // ---- lo que se ve ----
@@ -65,7 +65,7 @@ export function creaFinca(g, op, prog, taller, lugares) {
     if (mia(p.id)) return true; const falta = prog.nivel < p.nivel ? `Hace falta nivel ${p.nivel}. Ahora tienes ${prog.nivel}.` : g.S.money < p.precio ? `Te faltan ${euros(p.precio - g.S.money)}.` : null; if (falta) { g.hint(falta, 3); return false; }
     g.S.money -= p.precio; g.updMoney(); prog.nx().fincas[p.id] = { casa: 0, suelo: 0, cosas: [] }; rehace(p.id); prog.da(PREMIOS.compra, 'terreno'); g.uiSnd('success'); g.banner('TERRENO COMPRADO', p.n + ' · ahora, a construir', 3); g.save(); return true;
   }
-  function ficha(p) { const f = mia(p.id); if (f) return editor.abre(p); g.openDialog({ name: p.n, text: `${p.w * p.d} m² en ${p.calle}. Puedes construir la casa, hacer el patio, poner piscina, huerto, música y tus coches. Cuesta ${euros(p.precio)}${prog.nivel < p.nivel ? ` y hace falta nivel ${p.nivel} (tienes ${prog.nivel})` : ''}.`, opts: [...(prog.nivel >= p.nivel ? [[`Comprar por ${euros(p.precio)}`, () => { if (compra(p)) { g.closeDlg(); setTimeout(() => editor.abre(p), 900); } }]] : []), ['Ahora no', () => g.closeDlg()]] }); }
+  function ficha(p) { if (prestada.has(p.id)) return g.hint(`La finca es de ${prestada.get(p.id).n}`, 2.2); const f = mia(p.id); if (f) return editor.abre(p); g.openDialog({ name: p.n, text: `${p.w * p.d} m² en ${p.calle}. Puedes construir la casa, hacer el patio, poner piscina, huerto, música y tus coches. Cuesta ${euros(p.precio)}${prog.nivel < p.nivel ? ` y hace falta nivel ${p.nivel} (tienes ${prog.nivel})` : ''}.`, opts: [...(prog.nivel >= p.nivel ? [[`Comprar por ${euros(p.precio)}`, () => { if (compra(p)) { g.closeDlg(); setTimeout(() => editor.abre(p), 900); } }]] : []), ['Ahora no', () => g.closeDlg()]] }); }
 
   // ---- música en casa ----
   const son = () => musica ??= Object.assign(new Audio(), { preload: 'none', volume: 0 });
@@ -83,6 +83,7 @@ export function creaFinca(g, op, prog, taller, lugares) {
 
   // ---- hacer cosas ----
   function haz(p, c) {
+    if (prestada.has(p.id) && !/sentar|tumbar|brindar/.test(COSAS[c.t][7])) return g.hint(`Esto es de ${prestada.get(p.id).n}`, 2);
     const f = mia(p.id), k = COSAS[c.t], q = k[7], u = g.player, [X, Z] = alMundo(p, c.x, c.z); if (q === 'musica') return menuMusica(c);
     if (q === 'dormir') return g.openDialog({ name: 'Tu cama', text: 'La casa es tuya. Nadie te va a despertar.', opts: [['Dormir hasta la mañana', () => duerme(.3)], ['Dormir hasta la noche', () => duerme(.86)], ['Todavía no', () => g.closeDlg()]] });
     if (q === 'sentar' || q === 'tumbar') { const e = E.get(p.id), y = apoya(p, e, f, c.x, c.z), [lx, lz] = aLocal(p, u.x, u.z), a = c.r * Math.PI / 2, lado = (v) => Math.sign(v) || 1, wx = Math.cos(a) * (lx - c.x) + Math.sin(a) * (lz - c.z) * -1; sent = { p, c, t: 0, de: [u.x, u.z], y: y + (q === 'tumbar' ? .02 : .06) }; let ox = 0, oz = /^(sof|sil|but)/.test(c.t) ? .28 : .05, yaw = -a; if (c.t === 'picnic') { ox = lado(wx) * .95; yaw = -a - lado(wx) * Math.PI / 2; } else if (c.t === 'terraza') { oz = lado(lz - c.z) * .62; yaw = -a + (oz > 0 ? Math.PI : 0); } else if (/^sofa/.test(c.t)) ox = Math.max(-.6, Math.min(.6, wx)); else if (q === 'tumbar') { ox = -.3; oz = -.05; } const s = Math.sin(-a), co = Math.cos(-a); [sent.x, sent.z] = alMundo(p, c.x + co * ox + s * oz, c.z - s * ox + co * oz); sent.yaw = p.yaw + yaw; u.vx = u.vz = 0; u.g.userData.seatHip = c.t === 'taburete' ? .74 : q === 'tumbar' ? .4 : .47; u.g.userData.accion = { n: 'SentadoHabla', bucle: true }; u.ocupado = true; return g.hint('Muévete para levantarte', 2); }
@@ -132,7 +133,7 @@ export function creaFinca(g, op, prog, taller, lugares) {
     g.DOORS.push(D); const M = g.mapa; if (M?.img?.getContext) { const x = M.img.getContext('2d'); x.save(); x.textAlign = 'center'; x.font = '700 14px "Barlow Condensed",Arial,sans-serif'; for (const p of PARCELAS) { const X = (p.x - M.bounds.ox) * M.MS, Z = (p.z - M.bounds.oz) * M.MS; x.lineWidth = 4; x.strokeStyle = '#12161a'; x.strokeText(p.n, X, Z - 8); x.fillStyle = '#8ff0b0'; x.fillText(p.n, X, Z - 8); x.fillRect(X - 4, Z - 4, 8, 8); } x.restore(); }
   }
   const api = {
-    E, mia, compra, ficha, rehace, pueblaCosas, apoya, posa, alMundo, aLocal, alto, trae, calla, cascos: () => menuMusica(CASCOS), haz, levanta, siembra, tapa, aseguraSolar, quitaSolar, alCambiar(f) { cambio = f; }, usaEditor(e) { editor = e; }, get listo() { return listo; }, get sentado() { return sent; }, get dentro() { return dentro; }, get suena() { return enchufe; }, get cerca() { return cerca ? D : null; },
+    E, mia, presta, compra, ficha, rehace, pueblaCosas, apoya, posa, alMundo, aLocal, alto, trae, calla, cascos: () => menuMusica(CASCOS), haz, levanta, siembra, tapa, aseguraSolar, quitaSolar, alCambiar(f) { cambio = f; }, usaEditor(e) { editor = e; }, get listo() { return listo; }, get sentado() { return sent; }, get dentro() { return dentro; }, get suena() { return enchufe; }, get cerca() { return cerca ? D : null; },
     /** Marca el sitio en el mapa. */
     ve(p) { g.routeTo({ x: p.x + Math.sin(p.yaw) * (p.d / 2 + 2), z: p.z + Math.cos(p.yaw) * (p.d / 2 + 2) }); g.hint(p.n + ', marcado en el mapa', 2.4); },
     resumen: (p) => { const f = mia(p.id); return f ? `${CASAS[f.casa].n} · ${f.cosas.length} cosas · vale ${euros(valor(p, f))}` : `${p.w * p.d} m² · ${euros(p.precio)} · nivel ${p.nivel}`; }, SUELOS,

@@ -27,7 +27,7 @@ const VIVOS = ['#ffb400', '#e0218a', '#1469d6', '#5fc21e', '#ff4a12', '#f2f2ee',
 export function preparado(R = Math.random) { const u = (n) => R() * n | 0, c = VIVOS[u(VIVOS.length)], fuerte = R() < .4; return { alto: 1 + u(2), llanta: R() < .6 ? c : '#d9dde2', talla: 1 + u(2), via: u(3), caida: u(3), aler: fuerte ? 2 + u(3) : u(3), kit: fuerte ? 1 + u(2) : u(2), esc: 1 + u(5), cris: u(3), neon: R() < .45 ? c : null, vin: R() < .5 ? 1 + u(6) : 0, vcol: VIVOS[u(VIVOS.length)], bajo: R() < .4 ? 1 + u(3) : 0 }; }
 export function creaFlota(g, op) {
   const SERIE = { pleya: [1.12, -1.75, 1.08], horiz: [1.025, -1.8, .99], zaeta: [1.0, -1.75, .98] }; // coches con alerón de fábrica: desde qué altura y hacia atrás de dónde está, y la altura del maletero. Al montar otro, el suyo no se pinta
-  const M = {}, vivos = new Map(), expo = new Map(), cola = [...NOMBRES], L = new T.Vector3(), tactil = op.recorta, cargador = new T.GLTFLoader().setMeshoptDecoder(T.MeshoptDecoder);
+  const M = {}, vivos = new Map(), expo = new Map(), cola = ['conquer', 'riverside', ...NOMBRES.filter((n) => n !== 'conquer' && n !== 'riverside')], /* las patrullas, primero */ L = new T.Vector3(), tactil = op.recorta, cargador = new T.GLTFLoader().setMeshoptDecoder(T.MeshoptDecoder);
   const cie = { value: 1 }; let pidiendo = 0, lento = 0, yo = null, otros = [], amigos = {};
 
   function llega(n, glb) {
@@ -53,9 +53,24 @@ export function creaFlota(g, op) {
 
   /** ¿Está ya su foto en la gráfica? Antes de eso saldría negro: se espera con el coche de siempre. */
   const pintado = (e) => !e.mapa || e.mapa.version > 0;
-  function material(e, color, vidrio) {
+  /** Rotulación de servicio en una sola imagen: costado arriba, vista desde el techo abajo. Parecida a la de verdad, sin copiar emblemas oficiales. */
+  const libreas = {};
+  function librea(gc) {
+    const k = gc ? 'gc' : 'pl'; if (libreas[k]) return libreas[k]; const cv = document.createElement('canvas'); cv.width = 1024; cv.height = 1152; const x = cv.getContext('2d'), A = gc ? '#0f5a35' : '#123f9c', B = gc ? '#d7e021' : '#ffd400', letra = (t, X, Y, px, c, w) => { x.font = `italic 900 ${px}px "Barlow Condensed","Arial Narrow",Arial,sans-serif`; x.fillStyle = c; x.fillText(t, X, Y, w); }; x.textAlign = 'center'; x.textBaseline = 'middle';
+    const escudo = (X, Y, s) => { x.fillStyle = B; x.beginPath(); for (let i = 0; i < 16; i++) { const a = i / 16 * 6.283, r = i % 2 ? s * .72 : s; x.lineTo(X + Math.sin(a) * r, Y - Math.cos(a) * r); } x.fill(); x.fillStyle = A; x.beginPath(); x.arc(X, Y, s * .55, 0, 7); x.fill(); x.fillStyle = '#fff'; x.beginPath(); for (let i = 0; i < 10; i++) { const a = i / 10 * 6.283, r = s * (i % 2 ? .15 : .36); x.lineTo(X + Math.sin(a) * r, Y - Math.cos(a) * r); } x.fill(); };
+    x.fillStyle = '#f5f6f4'; x.fillRect(0, 0, 1024, 1152);
+    for (const [y0, X] of [[0, (v) => v], [384, (v) => 1024 - v]]) { // los dos costados: v va del morro (0) a la cola (1024)
+      const banda = (c, ...P) => { x.fillStyle = c; x.beginPath(); for (const [u, v] of P) x.lineTo(X(u), y0 + v); x.fill(); }, tira = (c, v, h) => banda(c, [0, v], [1024, v], [1024, v + h], [0, v + h]);
+      if (gc) { banda(A, [0, 262], [330, 186], [1024, 186], [1024, 326], [0, 326]); tira(B, 328, 11); banda(B, [0, 246], [330, 170], [1024, 170], [1024, 181], [332, 181], [0, 257]); letra('GUARDIA CIVIL', X(560), y0 + 248, 84, '#fff', 390); }
+      else { for (let i = 0; i < 26; i++) for (let j = 0; j < 2; j++) if ((i + j) % 2) { x.fillStyle = A; x.fillRect(i * 40, y0 + 266 + j * 21, 40, 21); } tira(A, 188, 78); tira(B, 177, 9); tira(B, 309, 8); letra('POLICÍA LOCAL', X(560), y0 + 220, 62, '#fff', 390); letra('SAN MARTÍN DE VALDEIGLESIAS', X(560), y0 + 255, 21, '#fff', 380); }
+      escudo(X(282), y0 + 244, 42); letra(gc ? '062' : '092', X(862), y0 + 240, 62, '#fff', 110);
+    }
+    if (gc) { x.fillStyle = A; x.fillRect(0, 768, 215, 384); } for (const [X, t, px, c, w] of [[130, gc ? 'GUARDIA CIVIL' : 'POLICÍA', 62, gc ? '#fff' : A, 250], [600, gc ? 'GC 28' : 'PL 07', 100, A, 260]]) { x.save(); x.translate(X, 960); x.rotate(-Math.PI / 2); letra(t, 0, 0, px, c, w); x.restore(); } // capó y techo
+    const t = new T.CanvasTexture(cv); t.colorSpace = T.SRGBColorSpace; t.anisotropy = op.directo ? 2 : 8; document.fonts?.load('900 40px "Barlow Condensed"').then(() => { }); return libreas[k] = t;
+  }
+  function material(e, color, vidrio, servicio = null) {
     const mc = g.matCar, comun = { map: e.mapa, vertexColors: true, transparent: vidrio, opacity: vidrio ? .5 : 1, depthWrite: !vidrio, side: vidrio ? T.DoubleSide : T.FrontSide }, simple = op.directo, m = simple ? new T.MeshLambertMaterial(comun) : new T.MeshStandardMaterial({ map: e.mapa, vertexColors: true, roughness: vidrio ? .06 : .7, metalness: 0, envMap: mc.envMap, envMapIntensity: mc.envMapIntensity, transparent: vidrio, opacity: vidrio ? .5 : 1, depthWrite: !vidrio, side: vidrio ? T.DoubleSide : T.FrontSide });
-    const u = m.userData.u = { nxEje: e.uEje, nxBis: e.uBis, nxMov: { value: new T.Vector4(0, 0, 0, 0) }, nxPint: { value: new T.Color(color) }, nxLuz: { value: new T.Vector3(0, 0, 1) }, nxRu: { value: new T.Vector4(1, 0, 0, 0) }, nxLl: { value: new T.Vector4(0, 0, 0, 0) }, nxAc: { value: new T.Vector3(.24, .18, 0) }, nxVi: { value: new T.Vector4(0, 0, 0, 0) }, nxRo: { value: new T.Vector2(0, 0) }, nxDi: e.uDi, nxAl: { value: 0 } };
+    const u = m.userData.u = { nxEje: e.uEje, nxBis: e.uBis, nxMov: { value: new T.Vector4(0, 0, 0, 0) }, nxPint: { value: new T.Color(color) }, nxLuz: { value: new T.Vector3(0, 0, 1) }, nxRu: { value: new T.Vector4(1, 0, 0, 0) }, nxLl: { value: new T.Vector4(0, 0, 0, 0) }, nxAc: { value: new T.Vector3(.24, .18, 0) }, nxVi: { value: new T.Vector4(0, 0, 0, 0) }, nxRo: { value: new T.Vector2(0, 0) }, nxDi: e.uDi, nxAl: { value: 0 } }; if (servicio) { u.nxLb = { value: librea(servicio === 'gc') }; u.nxLg = { value: new T.Vector2(e.largo, e.alto) }; }
     m.onBeforeCompile = (sh) => {
       Object.assign(sh.uniforms, u);
       sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\n' + VERT).replace('#include <beginnormal_vertex>', '#include <beginnormal_vertex>\nnxPieza(); objectNormal=nxM*objectNormal;').replace('#include <begin_vertex>', '#include <begin_vertex>\ntransformed-=nxC; if(nxR>.5) transformed.yz*=nxRu.x; transformed=nxM*transformed+nxC; if(nxR>.5){ transformed.x+=nxRu.y*sign(nxC.x); transformed.y+=nxC.y*(nxRu.x-1.); } else transformed.y+=nxRu.w; if(nxRt>.5) transformed=vec3(0.,.4,0.);');
@@ -79,7 +94,9 @@ float nxVinilo(vec3 p,float t){ float x=abs(p.x),z=p.z/nxDi.z,y=p.y/nxDi.y;
     };
     if (simple) { const an = m.onBeforeCompile; m.onBeforeCompile = (sh) => { an(sh); // sin mapa de entorno: un cielo de dos tonos reflejado en chapa y cristal
       sh.fragmentShader = sh.fragmentShader.replace('#include <opaque_fragment>', 'if(nxT>.5){ vec3 V=normalize(vViewPosition),re=(vec4(reflect(-V,normal),0.)*viewMatrix).xyz; float f=1.-max(dot(normal,V),0.); outgoingLight+=mix(vec3(.12,.115,.1),vec3(.62,.7,.8),smoothstep(-.05,.45,re.y))*(.07+.55*f*f*f)*nxLuz.z*nxCi; }\n#include <opaque_fragment>').replace('#include <common>', '#include <common>\nuniform float nxCi;'); sh.uniforms.nxCi = cie; }; }
-    m.customProgramCacheKey = () => (simple ? 'L' : '') + 'nxCoche' + (vidrio ? 'V' : '') + (e.serie ?? ''); window.STREET.mats.push(m); return m;
+    if (servicio) { const an = m.onBeforeCompile; m.onBeforeCompile = (sh) => { an(sh); sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nuniform sampler2D nxLb; uniform vec2 nxLg;').replace('if(nxVi.w>.5) q=mix(q,nxVi.rgb,nxVinilo(nxP,nxVi.w));', `vec3 nF=normalize(cross(dFdx(nxP),dFdy(nxP))); nF=abs(nF); float lz=clamp(.5-nxP.z/nxLg.x,.005,.995); vec2 dU=dFdx(nxP.zy)/vec2(nxLg.x,nxLg.y),dV=dFdy(nxP.zy)/vec2(nxLg.x,nxLg.y);
+ dU.y/=3.; dV.y/=3.; if(nF.x>.5){ bool der=nxP.x>0.; float h=clamp(nxP.y/nxLg.y,.01,.99); if(!der){ dU.x=-dU.x; dV.x=-dV.x; } q=textureGrad(nxLb,vec2(der?lz:1.-lz,(der?.66667:.33333)+h/3.),dU,dV).rgb; } else if(nF.y>.55&&nxP.y>nxLg.y*.4){ q=textureGrad(nxLb,vec2(lz,.16667-clamp(nxP.x/1.9,-.49,.49)/3.),dU,dV).rgb; }`); }; }
+    m.customProgramCacheKey = () => (servicio ? 'S' : '') + (simple ? 'L' : '') + 'nxCoche' + (vidrio ? 'V' : '') + (e.serie ?? ''); window.STREET.mats.push(m); return m;
   }
   // ---- piezas del taller ----
   const negro = new T.MeshStandardMaterial({ color: '#111216', roughness: .38, metalness: .25 }), caja = (G, w, h, d, x, y, z, m = negro, rx = 0) => { const o = new T.Mesh(new T.BoxGeometry(w, h, d), m); o.position.set(x, y, z); o.rotation.x = rx; o.castShadow = true; G.add(o); return o; };
@@ -142,7 +159,7 @@ float nxVinilo(vec3 p,float t){ float x=abs(p.x),z=p.z/nxDi.z,y=p.y/nxDi.y;
     if (!c.nxQ && tipo === 'civil' && !c.ownId && !c.mine && g.zonaCara?.(c)) c.nxQ = [CAROS[Math.random() * CAROS.length | 0], color]; // por Costa de Madrid solo andan cochazos
     if (!c.mods && !c.ownId && !c.mine && !c.police && tipo === 'civil' && c.mode !== 'nx' && !c.nxEsp && Math.random() < .16) c.mods = { nx: preparado() };
     let n = c.nxQ?.[0] ?? elige(tipo, az); if (c.nxQ) color = c.nxQ[1]; if (!M[n]) { if (cola.length || pidiendo) return; n = Object.keys(M)[0]; if (!n) return; } if (!pintado(M[n])) { c.nxQ = [n, color]; c.nxEsp = true; return; }
-    const e = M[n], mat = material(e, color, false), F = c.nxF = { n, e, geo0: geo, mat0: me.material, mat, vid: null, look: [n, color], col: c.col, giro: 0, luz: 0, pue: 0, roto: c.nxRoto ??= [0, 0], nivel: '' };
+    const e = M[n], mat = material(e, color, false, c.police ? c.kind : null), F = c.nxF = { n, e, geo0: geo, mat0: me.material, mat, vid: null, look: [n, color], col: c.col, giro: 0, luz: 0, pue: 0, roto: c.nxRoto ??= [0, 0], nivel: '' };
     me.material = mat; me.geometry = e.geos.lejos; vivos.set(c, F);
     for (const o of me.children) if (o.geometry?.parameters?.width === .52) { const k = o.position.z > 0 ? 1 : 0; o.position.z = e.placa[k]; }
     if (c.police) patrulla(c, F);
@@ -150,7 +167,7 @@ float nxVinilo(vec3 p,float t){ float x=abs(p.x),z=p.z/nxDi.z,y=p.y/nxDi.y;
   }
   /** Coche patrulla: franja de cuadros y puente de luces a la altura del techo. */
   function patrulla(c, F) {
-    F.mat.userData.u.nxVi.value.set(...(F.n === 'conquer' ? [.02, .2, .09] : [.02, .07, .36]), 7); const G = F.kit = new T.Group(); G.userData.nx = 1; const y = F.e.alto; caja(G, 1.1, .1, .24, 0, y + .05, -.1); c.mesh.add(G);
+    const G = F.kit = new T.Group(); G.userData.nx = 1; const y = F.e.alto; caja(G, 1.1, .1, .24, 0, y + .05, -.1); c.mesh.add(G);
     if (c.lA) { c.realTop = y + .09; c.lA.parent.position.y = c.realTop; c.lA.parent.position.z = -.1; for (const l of [c.lA, c.lB]) l.scale.set(.42, .1, .22); c.lA.position.x = -.3; c.lB.position.x = .3; }
   }
   function suelta(c) { const F = c.nxF; if (!F) return; if (F.kit) c.mesh.remove(F.kit); if (F.vid) { c.mesh.remove(F.vid); quitaMat(F.vid.material); } quitaMat(F.mat); vivos.delete(c); c.nxF = null; }

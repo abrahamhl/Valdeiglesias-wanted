@@ -154,7 +154,7 @@ export function creaSolidos(g, op, { detalle, coches, luces }) {
   }
   const api = {
     get on() { return !!J && !roto; }, onda, /** Ha cambiado una casa: las losas de alrededor se vuelven a hacer. */
-    olvida(x, z, r) { for (const [k, L] of losas) if (Math.abs(L.x - x) < LADO / 2 + r && Math.abs(L.z - z) < LADO / 2 + r) { L.b.forEach(quita); losas.delete(k); } }, tiro, restos: (...a) => { try { return restos(...a); } catch { return false; } }, cocheSuelto, suelta, cuerpos: cu, get n() { return { cuerpos: cu.length, losas: losas.size, empujan: empujan.size }; },
+    olvida(x, z, r) { for (const [k, L] of losas) if (Math.abs(L.x - x) < LADO / 2 + r && Math.abs(L.z - z) < LADO / 2 + r) { L.b.forEach(quita); losas.delete(k); } }, tiro, quitaCirc, restos: (...a) => { try { return restos(...a); } catch { return false; } }, cocheSuelto, suelta, cuerpos: cu, get n() { return { cuerpos: cu.length, losas: losas.size, empujan: empujan.size }; },
     antes(dt) {
       tocados.length = 0; if (dt <= 0 || roto) return; t += dt; if (g.S.inside || !listo()) return;
       try {

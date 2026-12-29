@@ -110,4 +110,18 @@ describe.skipIf(!process.env.FIREBASE_DATABASE_EMULATOR_HOST)('reglas del online
     await assertSucceeds(set(ref(db('ana'), S2 + '/voz/luis/ana_m'), { s: 'x', t: serverTimestamp() }));
     await assertFails(set(ref(db('luis'), S2 + '/voz/ana_m/luis'), { s: 'x', t: serverTimestamp() }));
   });
+  it('barrios: solo la sala, solo pueblos y obras que existen', async () => {
+    const z = (de: string, x = {}) => ({ p: 'pelayos', o: '2st', de, t: serverTimestamp(), ...x }), R = S + '/z/corredera';
+    await assertSucceeds(set(ref(db('ana'), S + '/j/ana'), mia('ana'))); await assertSucceeds(set(ref(db('ana'), R), z('ana')));
+    await assertFails(set(ref(db('eva'), R), z('eva'))); // no está en la sala
+    await espera(450); await assertFails(set(ref(db('ana'), R), z('luis'))); await assertFails(set(ref(db('ana'), R), z('ana', { p: 'toledo' }))); await assertFails(set(ref(db('ana'), R), z('ana', { o: '9' }))); await assertFails(set(ref(db('ana'), S + '/z/otro'), z('ana'))); await assertFails(remove(ref(db('ana'), R)));
+    await assertSucceeds(set(ref(db('ana'), R), z('ana', { p: 'cadalso' })));
+  });
+  it('fincas: cada uno enseña la suya, el sabotaje solo deja un aviso y va firmado', async () => {
+    const f = { i: 'marques', d: '1.0|3,10,20,0', s: 2, t: serverTimestamp() }, r = { k: 'e', n: 0, t: serverTimestamp() };
+    await espera(200); await assertSucceeds(set(ref(db('luis'), S + '/j/luis'), mia('luis')));
+    await assertSucceeds(set(ref(db('ana'), S + '/f/ana'), f)); await assertFails(set(ref(db('luis'), S + '/f/ana'), f)); await assertFails(set(ref(db('eva'), S + '/f/eva'), f)); await assertFails(set(ref(db('luis'), S + '/f/luis'), { ...f, d: 'x'.repeat(6001) }));
+    await assertSucceeds(set(ref(db('luis'), S + '/r/ana/luis'), r)); await assertFails(set(ref(db('luis'), S + '/r/luis/ana'), r)); await assertFails(set(ref(db('eva'), S + '/r/ana/eva'), r)); await assertFails(set(ref(db('luis'), S + '/r/ana/luis'), r)); // demasiado seguido
+    await assertSucceeds(set(ref(db('ana'), S + '/d/ana/luis'), { t: serverTimestamp() })); await assertFails(set(ref(db('luis'), S + '/d/ana/luis'), { t: serverTimestamp() }));
+  });
 });

@@ -42,7 +42,7 @@ export function creaBandas(g, op, { arsenal, prog, extra }) {
     antes(dt) {
       if (!(dt > 0) || S.over > 0) return; if (dia < 0) dia = S.dayN; if (S.dayN !== dia) { dia = S.dayN; const n = renta(D()); if (n) { S.money += n; g.updMoney(); g.hint(`Tus zonas dejan ${n} €`, 3); } }
       if (en && luces[0]) luces[0].color.setHSL(performance.now() / 900 % 1, .5, .72);
-      if ((tR -= dt) > 0) return; tR = .4; if (S.inside) return; const z = ZONAS.find((q) => { const o = P(q); return o && Math.hypot(o.x - p.x, o.z - p.z) < (q === en ? q.r + 60 : q.r + 10); }) ?? null, alto = p.car?.aire && p.car.alto;
+      if ((tR -= dt) > 0) return; tR = .4; if (S.inside) return; if (extra.asalto) return sale(); /* pelea de barrios en marcha: conquista.js */ const z = ZONAS.find((q) => { const o = P(q); return o && Math.hypot(o.x - p.x, o.z - p.z) < (q === en ? q.r + 60 : q.r + 10); }) ?? null, alto = p.car?.aire && p.car.alto;
       if (en && (z !== en || S.mission)) return sale(); if (!en) { if (z && !S.mission && !alto && !g.cine && S.chap !== undefined && g.running !== false) entra(z); return; }
       const e = de(en), c = hueco(en), d = Math.hypot(c.x - p.x, c.z - p.z), son = e === 'tuya' && d < 60 && !g.mini && !p.car; if (son !== suena && !g.mini) { suena = son; if (son) g.startMusic(true); else g.stopMusic(); }
       if (e === 'rival' && L.length && !L.some((b) => b.st !== 'down' && g.brawlers.includes(b))) { if (!ola) { ola = 1; const q = cuantos(tuyas()), M = g.spawnFoes(c.x + 14, c.z, q.refuerzo, N.rival, null, 4); if (q.armados) arsenal.arma(M.slice(0, 1), .28); L.push(...M); g.banner('¡VIENEN MÁS!', N.rival, 1.8); } else { const q = en; setTimeout(() => g.clearEvtFoes(L), 2500); gana(q, 'libre'); ponKit(q); ponGente(q, false); } }
