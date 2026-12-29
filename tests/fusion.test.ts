@@ -3,7 +3,8 @@ import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 
 const js = readFileSync('game.js', 'utf8'), trozo = js.slice(js.indexOf('/* fusion:inicio'), js.indexOf('/* fusion:fin'));
-type F = (base: unknown, aqui: unknown, nube: unknown) => { [k: string]: never };
+interface Partida { money: number; ammo: number; chap: number; done: object; inv: object; cars: object; nx: { xp: number; sitio: object; coop: { skins: string[] } } }
+type F = (base: unknown, aqui: unknown, nube: unknown) => Partida;
 const fusiona = new Function(trozo + '; return fusiona;')() as F;
 const base = { money: 1000, ammo: 60, chap: 2, done: { a: 1 }, inv: { agua: 2 }, cars: { seat: { n: 'Seat' } }, nx: { xp: 100, sitio: { x: 10, z: 20, yaw: 0 }, coop: { skins: ['rojo'] } } };
 const con = (c: object) => ({ ...structuredClone(base), ...c });

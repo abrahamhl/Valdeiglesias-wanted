@@ -18,6 +18,9 @@ export function vacia(cola, tope, sube, reloj = () => performance.now()) {
 /** Mete en la cola lo recién llegado de la red por delante de lo que solo se adelanta: sin su foto, un coche o un vecino salen negros. */
 export function encola(cola, q) { let i = cola.length; if (q.nueva) while (i > 0 && !cola[i - 1].nueva) i--; cola.splice(i, 0, q); }
 
+/** Pasa al principio de la cola las fotos de `S`, sin cambiar el orden del resto. */
+export function adelanta(cola, S) { let k = 0; for (let i = 0; i < cola.length; i++) if (S.has(cola[i].t)) { const [q] = cola.splice(i, 1); cola.splice(k++, 0, q); } return k; }
+
 /** Lado máximo de una foto según la calidad: en una pantalla de móvil, 512 píxeles por foto ya sobran. */
 export const ladoMax = (nivel, tactil) => !tactil ? Infinity : nivel === 'minimo' ? 512 : nivel === 'bajo' ? 1024 : Infinity;
 /** Radio (m) de lo que se deja subido en la portada del móvil. Lo de más allá, y los interiores, suben al verlos. */
@@ -37,18 +40,22 @@ export function creaSubidas(g, pinta, op = {}) {
   let abriendo = 0; const abre = () => { while (crudas.length && fotos.length + abriendo < 24) { const q = crudas.shift(), i = q.t.image; if (!i?.decode) { encola(fotos, q); continue; } abriendo++; const ya = () => { abriendo--; encola(fotos, q); }; i.decode().then(() => encoge(q)).then(ya, ya); } };
   /** Cambia la foto por una reducida (el mapa de colores de lejos no lo nota y ocupa la cuarta parte). */
   async function encoge(q) {
-    const t = q.t, i = t.image, max = ladoMax(op.nivel, tactil), w = i.naturalWidth, h = i.naturalHeight, lado = Math.min(w, h); if (!q.nueva || !(lado > max) || !globalThis.createImageBitmap) return;
+    const t = q.t, i = t.image, max = ladoMax(op.nivel, tactil), w = i.naturalWidth, h = i.naturalHeight, lado = Math.min(w, h); if (!q.nueva || !globalThis.createImageBitmap) return;
+    if (!(lado > max)) { if (w * h >= 262144) q.b = await createImageBitmap(i, { imageOrientation: t.flipY ? 'flipY' : 'none', premultiplyAlpha: 'none', colorSpaceConversion: 'none' }); return; } // abierta aparte: subir una de 1024 pasa de 19 ms parados a 2
     const k = max / lado, b = await createImageBitmap(i, { resizeWidth: Math.round(w * k), resizeHeight: Math.round(h * k), resizeQuality: 'medium', imageOrientation: t.flipY ? 'flipY' : 'none', premultiplyAlpha: 'none' });
     if (t.image !== i) return b.close(); t.image = b; t.flipY = false; q.mb = pesa(b.width, b.height);
   }
-  let total = 0;
+  let total = 0, turno = 0; const mias = new Set(), CAPAS = ['map', 'alphaMap', 'normalMap'];
+  /** Tu cara y tu ropa, antes que la fachada del fondo: si no, sales negro hasta que pasa toda la cola. */
+  function primeroTu() { if (++turno % 10 || !(fotos.length + crudas.length)) return; mias.clear(); g.player?.g?.traverse((o) => { if (o.isMesh) for (const m of [].concat(o.material || [])) for (const c of CAPAS) if (m[c] && esperan.has(m[c])) mias.add(m[c]); }); if (mias.size) { adelanta(crudas, mias); adelanta(fotos, mias); } }
   const esc = new T.Scene(), cam = new T.OrthographicCamera(-1, 1, 1, -1, 0, 1), punto = new T.WebGLRenderTarget(1, 1), una = new T.Mesh(new T.BufferGeometry(), new T.MeshBasicMaterial({ colorWrite: false, depthWrite: false })); una.frustumCulled = false; una.matrixAutoUpdate = false; esc.add(una);
   function subeMalla(G) { // «dibujarla» con cero triángulos basta para que three la suba entera
     if (!G.attributes.position?.array && !G.attributes.position?.data) return; const { start, count } = G.drawRange, antes = r.getRenderTarget(); G.setDrawRange(0, 0); una.geometry = G; r.setRenderTarget(punto);
     try { pinta(esc, cam); } finally { G.setDrawRange(start, count); r.setRenderTarget(antes); }
   }
   function sube(q) {
-    try { if (q.G) return subeMalla(q.G); if (q.nueva) { esperan.delete(q.t); ya(q.t); } if (q.t.version > 0 && q.t.image?.width) r.initTexture(q.t); } catch (e) { console.warn('Next, subida: ' + e.message); }
+    const i = q.b && q.t.image; if (q.b) q.t.image = q.b; // solo para subirla: luego vuelve la foto comprimida, que no ocupa y vale si hay que repetir
+    try { if (q.G) return subeMalla(q.G); if (q.nueva) { esperan.delete(q.t); ya(q.t); } if (q.t.version > 0 && q.t.image?.width) r.initTexture(q.t); } catch (e) { console.warn('Next, subida: ' + e.message); } finally { if (q.b) { q.t.image = i; q.b.close(); } }
   }
   return {
     get n() { return { fotos: crudas.length + abriendo + fotos.length, mallas: mallas.length }; }, /** Lo que queda, de 0 a 1. */ get falta() { const n = crudas.length + abriendo + fotos.length + mallas.length / 8; total = Math.max(total, n); return total ? n / total : 0; },
@@ -69,6 +76,6 @@ export function creaSubidas(g, pinta, op = {}) {
       return new Promise((ok) => { const mira = () => { for (const t of L) if (t.version > 0) L.delete(t); if (!L.size || performance.now() > fin) ok(); else setTimeout(mira, 60); }; mira(); });
     },
     /** Una vez por fotograma. Las fotos van antes: se echan de menos más que una casa lejana. */
-    antes(jugando) { const tope = !jugando ? PRESUPUESTO.portada : tactil ? PRESUPUESTO.movil : PRESUPUESTO.juego; abre(); if (!vacia(fotos, tope, sube) && mallas.length) vacia(mallas, tope, sube); },
+    antes(jugando) { const tope = !jugando ? PRESUPUESTO.portada : tactil ? PRESUPUESTO.movil : PRESUPUESTO.juego; primeroTu(); abre(); if (!vacia(fotos, tope, sube) && mallas.length) vacia(mallas, tope, sube); },
   };
 }

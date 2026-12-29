@@ -1,7 +1,7 @@
 // Casas que se rompen: un cañonazo o un coche a toda velocidad abren boquetes en la pared; si la casa aguanta más de la cuenta, se
-// viene abajo. La malla del pueblo es una sola y en el móvil ya no está en la memoria, así que quien hunde los vértices es la
-// gráfica: se le dice qué rectángulos han caído (como mucho 4) y cuánto. Las casas con puerta o con misión no se caen.
+// viene abajo (derribo.js la suelta del pueblo y aquí se deja caer). Como mucho 4 a la vez. Las que tienen puerta o misión no se caen.
 import { Molde } from './molde.js';
+import { creaDerribo } from './derribo.js';
 const T = globalThis.window?.THREE, R = Math.random, lim = (v, a, b) => Math.max(a, Math.min(b, v));
 export const MAXR = 4;
 /** Lo que aguanta una casa, según lo que ocupa (m²) y sus plantas. Una caseta, unos 60; un bloque de pisos, 420. */
@@ -16,8 +16,8 @@ export function pared(P, x, z) {
   if (r && ar < 0) { r.nx = -r.nx; r.nz = -r.nz; } return r;
 }
 
-export function creaRuinas(g, op, { pueblo, solidos }) {
-  const S = g.S, p = g.player, u = pueblo.u, ruinas = [], casas = new WeakMap(), movil = op.recorta; let geoB = null, matB = null, bi = 0, ant = null, sombraLista = false; const huecos = [];
+export function creaRuinas(g, op, { pueblo, solidos, detalle, pinta }) {
+  const S = g.S, p = g.player, ruinas = [], casas = new WeakMap(), derribo = creaDerribo(g, pinta), movil = op.recorta; let geoB = null, matB = null, bi = 0, ant = null; const huecos = [];
   function textura() { // boquete: negro por dentro, ladrillo roto en el borde
     const q = document.createElement('canvas'); q.width = q.height = 128; const C = q.getContext('2d'), borde = (r, k) => { C.beginPath(); for (let i = 0; i <= 22; i++) { const a = i / 22 * 6.283, d = r * (.82 + .18 * Math.sin(i * 12.9 + k) * Math.cos(i * 4.1)); C.lineTo(64 + Math.cos(a) * d, 64 + Math.sin(a) * d); } C.closePath(); };
     borde(62, 1); C.fillStyle = 'rgba(60,52,44,.55)'; C.fill(); borde(54, 2); C.fillStyle = '#7d4a33'; C.fill(); C.save(); C.clip(); C.strokeStyle = '#4a2b1e'; C.lineWidth = 2; for (let y = 0; y < 128; y += 9) { C.beginPath(); C.moveTo(0, y); C.lineTo(128, y); C.stroke(); for (let x = (y / 9 & 1) * 8; x < 128; x += 16) { C.beginPath(); C.moveTo(x, y); C.lineTo(x, y + 9); C.stroke(); } } C.restore(); borde(41, 3); C.fillStyle = '#0b0a09'; C.fill();
@@ -34,19 +34,19 @@ export function creaRuinas(g, op, { pueblo, solidos }) {
     for (let i = 0; i < (movil ? 3 : 7); i++) m.caja((R() * 2 - 1) * b.hw * .8, .5 + R() * .5, (R() * 2 - 1) * b.hd * .8, .16, .16, 2 + R() * 2.5, '#4a3526', R() * 6, R() * .9 - .45);
     const o = new T.Mesh(m.hecho(), g.matCar); o.position.set(b.x, y0, b.z); o.rotation.y = Math.atan2(-b.s, b.c); o.castShadow = !movil; o.receiveShadow = true; o.userData.nxP = true; o.scale.y = .01; g.scene.add(o); return o;
   }
-  function sombra() { // el mapa de sombras usa otro material: hay que hundirlo igual
-    if (sombraLista || movil) return; sombraLista = true; const d = new T.MeshDepthMaterial({ depthPacking: T.BasicDepthPacking }); d.onBeforeCompile = (sh) => pueblo.hunde(sh); d.customProgramCacheKey = () => 'nx-ruina'; g.scene.traverse((o) => { if (o.isMesh && o.castShadow && !o.isInstancedMesh && !o.isSkinnedMesh && !o.customDepthMaterial && pueblo.tiene(o.material)) o.customDepthMaterial = d; });
+  function desnuda(r) { // balcones, bajantes, cables y farolas de la casa: se van con ella, y se guardan para cuando la levanten
+    r.fuera = []; const b = r.b, m = Math.hypot(r.hw, r.hd) + 2, tipos = detalle?.tipos ?? {}; for (const k in tipos) { if (k === 'bordillo' || k === 'tapa') continue; for (const L of tipos[k].c.values()) { if (!L.subarray || !L.length || Math.hypot(L[12] - b.x, L[14] - b.z) > m + 90) continue; for (let j = 0; j < L.length; j += 16) { if (!L[j + 15]) continue; const dx = L[j + 12] - b.x, dz = L[j + 14] - b.z; if (Math.abs(dx * b.c + dz * b.s) < r.hw + .6 && Math.abs(-dx * b.s + dz * b.c) < r.hd + .6) { r.fuera.push([L, j, L.slice(j, j + 16)]); L.fill(0, j, j + 16); } } } } if (r.fuera.length) detalle.refresca();
   }
   function levanta(r) { // vuelven a construirla
-    const b = r.b; Object.assign(b, r.ant); u.kRuB.value[r.i].w = 0; g.scene.remove(r.o); r.o.geometry.dispose(); ruinas.splice(ruinas.indexOf(r), 1); casas.delete(b); solidos.olvida?.(b.x, b.z, Math.hypot(b.hw, b.hd));
+    const b = r.b; Object.assign(b, r.ant); for (const [L, j, q] of r.fuera ?? []) L.set(q, j); if (r.fuera?.length) detalle.refresca(); r.casa.repone(); r.casa.tira(); g.scene.remove(r.o); r.o.geometry.dispose(); ruinas.splice(ruinas.indexOf(r), 1); casas.delete(b); solidos.olvida?.(b.x, b.z, Math.hypot(b.hw, b.hd));
   }
   function derrumba(b) {
     if (ruinas.some((r) => r.b === b)) return false; if (ruinas.length >= MAXR) { const lejos = [...ruinas].sort((x, y) => Math.hypot(y.b.x - p.x, y.b.z - p.z) - Math.hypot(x.b.x - p.x, x.b.z - p.z))[0]; if (Math.hypot(lejos.b.x - p.x, lejos.b.z - p.z) < 60) return false; levanta(lejos); }
-    let i = 0; while (ruinas.some((r) => r.i === i)) i++; sombra(); const y0 = Math.min(...b.real.map(([x, z]) => g.hgt(x, z))), alto = (b.top ?? y0 + 6) - y0;
-    u.kRuA.value[i].set(b.x, b.z, b.c, b.s); u.kRuB.value[i].set(b.hw, b.hd, y0, .001);
-    const r = { b, i, y0, alto, k: 0, t: 0, o: escombro(b, y0), ant: { hw: b.hw, hd: b.hd, top: b.top }, hw: b.hw, hd: b.hd }; ruinas.push(r);
+    const y0 = Math.min(...b.real.map(([x, z]) => g.hgt(x, z))), alto = (b.top ?? y0 + 6) - y0;
+    const casa = derribo.arranca(b, y0, pueblo.tiene); g.scene.add(casa.piezas);
+    const r = { b, casa, giro: R() * .16 - .08, y0, alto, k: 0, t: 0, o: escombro(b, y0), ant: { hw: b.hw, hd: b.hd, top: b.top }, hw: b.hw, hd: b.hd }; ruinas.push(r);
     for (const o of huecos) if (o?.visible && Math.abs((o.position.x - b.x) * b.c + (o.position.z - b.z) * b.s) < b.hw + .5 && Math.abs(-(o.position.x - b.x) * b.s + (o.position.z - b.z) * b.c) < b.hd + .5) o.visible = false;
-    b.hw = b.hd = -30; solidos.olvida?.(b.x, b.z, Math.hypot(r.hw, r.hd)); g.sfxShot('explosion', b.x, b.z); g.sacude(lim(1 - Math.hypot(b.x - p.x, b.z - p.z) / 70, 0, .8)); // ya no choca: se pasa por encima de los cascotes
+    desnuda(r); b.hw = b.hd = -30; solidos.olvida?.(b.x, b.z, Math.hypot(r.hw, r.hd)); g.sfxShot('explosion', b.x, b.z); g.sacude(lim(1 - Math.hypot(b.x - p.x, b.z - p.z) / 70, 0, .8)); // ya no choca: se pasa por encima de los cascotes
     for (const q of [...g.peds, ...g.brawlers]) if (q.st !== 'down' && Math.abs((q.x - b.x) * b.c + (q.z - b.z) * b.s) < r.hw + 1.5 && Math.abs(-(q.x - b.x) * b.s + (q.z - b.z) * b.c) < r.hd + 1.5) g.hitPerson(q, b.x, b.z, 80);
     if (S.wanted < 4) g.crime(3); return true;
   }
@@ -63,7 +63,7 @@ export function creaRuinas(g, op, { pueblo, solidos }) {
       if (!(dt > 0)) return; const c = p.car;
       if (c && !c.aire && !c.agua && !c.tren && !S.inside) { if (ant?.c === c) { const dx = ant.vx - c.vx, dz = ant.vz - c.vz, dv = Math.hypot(dx, dz), v = Math.hypot(ant.vx, ant.vz), t = c.tanque ? 26 : c.isTruck ? 9 : c.bike ? .3 : 1.3; if (v > 4 && dv > 3 + 25 * dt && dv < 60) { const s = 2.6 / v; const f = embestida(c.tanque ? Math.max(dv, 7.2) : dv, t); if (f) api.golpea(c.x + ant.vx * s, g.hgt(c.x, c.z) + 1, c.z + ant.vz * s, f, c.tanque ? 2 : .7 + dv * .04); } } else ant = { c }; ant.vx = c.vx; ant.vz = c.vz; } else ant = null;
       for (const r of [...ruinas]) {
-        r.t += dt; if (r.k < 1) { r.k = Math.min(1, r.k + dt * (.25 + r.k * 1.9)); u.kRuB.value[r.i].w = Math.max(.001, r.k * r.k); r.o.scale.y = Math.max(.01, lim(r.k * 1.6 - .6, 0, 1)); if ((r.po = (r.po ?? 0) - dt) < 0) { r.po = .07; const a = (R() * 2 - 1) * r.hw, d = (R() * 2 - 1) * r.hd; polvo(r.b.x + a * r.b.c - d * r.b.s, r.y0 + .6 + R() * r.alto * (1 - r.k), r.b.z + a * r.b.s + d * r.b.c, 4, 1.4); } if (g.sun?.shadow) g.renderer.shadowMap.needsUpdate = true; }
+        r.t += dt; if (r.k < 1) { r.k = Math.min(1, r.k + dt * (.25 + r.k * 1.9)); { const P = r.casa.piezas; P.position.y = r.y0 - (r.alto + 1.6) * r.k * r.k; P.rotation.set(r.giro * r.k, 0, -r.giro * r.k); if (r.k >= 1) r.casa.tira(); } r.o.scale.y = Math.max(.01, lim(r.k * 1.6 - .6, 0, 1)); if ((r.po = (r.po ?? 0) - dt) < 0) { r.po = .07; const a = (R() * 2 - 1) * r.hw, d = (R() * 2 - 1) * r.hd; polvo(r.b.x + a * r.b.c - d * r.b.s, r.y0 + .6 + R() * r.alto * (1 - r.k), r.b.z + a * r.b.s + d * r.b.c, 4, 1.4); } if (g.sun?.shadow) g.renderer.shadowMap.needsUpdate = true; }
         else if (r.t > 240 && Math.hypot(r.b.x - p.x, r.b.z - p.z) > 220) levanta(r); // a los cuatro minutos, y sin que la veas, la vuelven a hacer
       }
     },

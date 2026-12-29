@@ -146,17 +146,12 @@ const TROZO_MIN = {
 };
 const aligera = (s) => LIGERO.reduce((a, [de, por]) => a.replace(de, por), s);
 
-// casas derrumbadas (ruinas.js): los vértices que caen dentro de su planta bajan hasta el escombro. A la pared se le mira por dónde da
-// (medio metro hacia dentro) para no hundir la medianera del vecino. A: centro y giro; B: medias, suelo y cuánto ha caído.
-const RUINA = `uniform vec4 kRuA[4]; uniform vec4 kRuB[4];
-float nxHunde(vec3 w, vec3 n) { float d = 0.; for (int i = 0; i < 4; i++) { vec4 B = kRuB[i]; if (B.w <= 0. || w.y < B.z + .35) continue; vec4 A = kRuA[i]; vec2 q = w.xz - A.xy - (abs(n.y) < .3 ? n.xz * .5 : vec2(0.)), l = vec2(q.x * A.z + q.y * A.w, -q.x * A.w + q.y * A.z); float m = abs(n.y) < .3 ? .05 : .75;
-  if (abs(l.x) < B.x + m && abs(l.y) < B.y + m) d = (B.z + .35 + .5 * fract(sin(dot(floor(w.xz * 2.), vec2(12.9, 78.2))) * 43.7) - w.y) * B.w; } return min(d, 0.); }
-`, CAEN = ['arriba', 'bajo', 'tienda', 'teja', 'piedra'];
+const CAEN = ['arriba', 'bajo', 'tienda', 'teja', 'piedra']; // de esto están hechas las casas que se derrumban (derribo.js)
 
 export function creaPueblo(g, op) {
   const tactil = op.recorta, puestos = new Set(), caen = new Set(), ca = new T.TextureLoader(), sk = g.scene.userData.sky.material.uniforms;
   const maxAniso = () => tactil ? 2 : op.rtx ? Math.min(16, g.renderer?.capabilities?.getMaxAnisotropy?.() || 16) : 8;
-  const media = {}, u = { tAz: { value: azar() }, tCerca: { value: null }, tLejos: { value: null }, tCom: { value: null }, kCom: { value: new T.Vector4(...(g.COM?.foto ?? [0, 0, 0, 1])) }, kOrto: { value: 0 }, kLejos: { value: 120 }, cieloA: { value: sk.mid.value }, cieloB: { value: sk.top.value }, kRuA: { value: Array.from({ length: 4 }, () => new T.Vector4()) }, kRuB: { value: Array.from({ length: 4 }, () => new T.Vector4()) } }; let hecho = false, listas = 0, pedidas = 2;
+  const media = {}, u = { tAz: { value: azar() }, tCerca: { value: null }, tLejos: { value: null }, tCom: { value: null }, kCom: { value: new T.Vector4(...(g.COM?.foto ?? [0, 0, 0, 1])) }, kOrto: { value: 0 }, kLejos: { value: 120 }, cieloA: { value: sk.mid.value }, cieloB: { value: sk.top.value } }; let hecho = false, listas = 0, pedidas = 2;
   for (const [k, n] of [['tCerca', 'cerca'], ['tLejos', 'lejos']]) u[k].value = Object.assign(ca.load(`next/pueblo/${n}${tactil ? '-m' : ''}.webp`, () => { listas++; }, undefined, () => console.warn('Next: falta la ortofoto', n)), { flipY: false, colorSpace: T.SRGBColorSpace, anisotropy: maxAniso() });
   if (g.COM) { pedidas++; u.tCom.value = Object.assign(ca.load(`next/comarca/orto${tactil ? '-m' : ''}.webp`, () => { listas++; }, undefined, () => { listas++; console.warn('Next: falta la foto de la comarca'); }), { flipY: false, colorSpace: T.SRGBColorSpace, anisotropy: op.rtx ? maxAniso() : 4 }); }
   const tx = {}, escaneo = (n, s) => (media[n] ??= new T.Vector3(.2, .2, .2), tx[n + s] ??= (pedidas++, Object.assign(ca.load(`next/materiales/${n}-${s}${tactil ? '-m' : ''}.webp`, (t) => { listas++; if (s === 'c') medio(t.image, media[n]); }), { wrapS: T.RepeatWrapping, wrapT: T.RepeatWrapping, anisotropy: maxAniso(), colorSpace: s === 'c' ? T.SRGBColorSpace : T.NoColorSpace })));
@@ -166,7 +161,7 @@ export function creaPueblo(g, op) {
     const D = defs ? Object.entries({ ...defs, NH: HUECOS[tipo].lista.length, SOLOBAJO: String(tipo !== 'arriba') }).map(([k, v]) => `#define ${k} ${v}\n`).join('') : '';
     m.onBeforeCompile = (sh, r) => {
       const min = op.directo, relieve = conRel && !min; antes.call(m, sh, r); Object.assign(sh.uniforms, mio);
-      sh.vertexShader = (CAEN.includes(tipo) ? RUINA : '') + 'varying vec3 vNx; uniform vec3 kPar;\n' + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n' + (tipo === 'suelo' ? '#ifdef USE_COLOR\nif (color.r > .01 && max(abs(position.x - kPar.x), abs(position.z - kPar.y)) < kPar.z) transformed.y -= 4.;\n#endif\n' : '') + 'vec4 nxP = vec4(transformed, 1.);\n#ifdef USE_INSTANCING\nnxP = instanceMatrix * nxP;\n#endif\nvNx = (modelMatrix * nxP).xyz;' + (CAEN.includes(tipo) ? '\n#ifndef USE_INSTANCING\ntransformed.y += nxHunde(vNx, normal);\n#endif' : ''));
+      sh.vertexShader = 'varying vec3 vNx; uniform vec3 kPar;\n' + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n' + (tipo === 'suelo' ? '#ifdef USE_COLOR\nif (color.r > .01 && max(abs(position.x - kPar.x), abs(position.z - kPar.y)) < kPar.z) transformed.y -= 4.;\n#endif\n' : '') + 'vec4 nxP = vec4(transformed, 1.);\n#ifdef USE_INSTANCING\nnxP = instanceMatrix * nxP;\n#endif\nvNx = (modelMatrix * nxP).xyz;');
       let s = D + sh.fragmentShader.replace('#include <normal_pars_fragment>', '#include <normal_pars_fragment>\n' + COMUN + (op.ultra && conRel ? RELIEVE : '')).replace('#include <color_fragment>', '#include <color_fragment>\n' + (min ? TROZO_MIN[tipo] : tactil ? aligera(TROZO[tipo]) : op.ultra ? conRelieve(tipo, TROZO[tipo]) : TROZO[tipo]).replace('IGX', f(g.POI.iglesia.x)).replace('IGZ', f(g.POI.iglesia.z)).replace('OLDX', f((g.POI.castillo.x + g.POI.iglesia.x) / 2)).replace('OLDZ', f((g.POI.castillo.z + g.POI.iglesia.z) / 2)));
       if (relieve) s = s.replace('#include <normal_fragment_maps>', '#include <normal_fragment_maps>\nif (nxOn) normal = normalize((viewMatrix * vec4(nxW, 0.)).xyz);').replace('#include <opaque_fragment>', (op.ultra ? 'if (nxOn) ' + brillo(tipo) + '\n' : '') + 'outgoingLight = mix(outgoingLight, nxG, nxV);\n#include <opaque_fragment>');
       sh.fragmentShader = s;
@@ -198,9 +193,8 @@ export function creaPueblo(g, op) {
       for (const t of [u.tCerca.value, u.tLejos.value, u.tCom.value, ...Object.values(tx)]) if (t && t.anisotropy !== a) { t.anisotropy = a; t.needsUpdate = true; }
       for (const m of puestos) m.needsUpdate = true;
     },
-    /** ¿Es un material que se hunde con las casas? */
-    tiene: (m) => caen.has(m), /** Lo mismo para el material de las sombras. */
-    hunde(sh) { sh.uniforms.kRuA = u.kRuA; sh.uniforms.kRuB = u.kRuB; sh.vertexShader = RUINA + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\ntransformed.y += nxHunde((modelMatrix * vec4(transformed, 1.)).xyz, normal);'); },
+    /** ¿Es un material de los que hacen casas? */
+    tiene: (m) => caen.has(m),
     liso() { const m = new T.MeshLambertMaterial({ vertexColors: true }); pon(m, 'piedra'); return m; },
     antes() { if (!hecho) this.busca(); u.kLejos.value = op.rtx ? 210 : op.nivel === 'bajo' ? 26 : op.nivel === 'medio' ? 80 : 120; // hasta dónde tienen fondo las ventanas
       u.kOrto.value = op.pueblo && listas === pedidas ? 1 : 0; },

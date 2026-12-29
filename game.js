@@ -5727,7 +5727,7 @@ const OF_ROTA = ['of', 'mujer', 'of', 'hermano', 'of', 'mujer', 'hermano'];
 function setupOficina() {
   const c = chr('oficinista'); if (!c) return; OF_STAFF.of.lines = c.lines.slice(); OF_STAFF.of.g = c.g; OF_STAFF.of.label = c.label;
   for (const k of ['mujer', 'hermano']) {
-    const st = OF_STAFF[k], L = st.look, g = personMesh(L[0], L[1], L[2], L[3]); const nm = textSprite(st.name, .3, '#ffe08a', 'rgba(0,0,0,.6)'); nm.position.y = 2.1; g.add(nm);
+    const st = OF_STAFF[k], L = st.look, g = personMesh(L[0], L[1], L[2], L[3], { mujer: k === 'mujer' || esMujer(st.name) }); const nm = textSprite(st.name, .3, '#ffe08a', 'rgba(0,0,0,.6)'); nm.position.y = 2.1; g.add(nm);
     g.visible = false; st.g = g; st.label = nm;
   }
   c.staff = null; updOficina();
