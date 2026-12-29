@@ -40,6 +40,14 @@ export function creaPorte(g, op, { arsenal, gente, vista, alza }) {
     }
     if (suya) mia = a; return a;
   }
+  /** Bajo el paracaídas, las manos arriba en los mandos: con los brazos abiertos parecía un cristo. */
+  function cuelga(gr, yaw) {
+    const sk = gr.userData.sk, B = sk?.bones; if (!sk?.on || !sk.root || !B?.upperarm_r || !B.upperarm_l) return; gr.updateWorldMatrix(true, false); sk.root.updateMatrixWorld(true);
+    for (const z of ['r', 'l']) {
+      const U = B['upperarm_' + z], L = B['lowerarm_' + z], H = B['hand_' + z], k = z === 'r' ? 1 : -1, a = U.getWorldPosition(v()).clone(), l1 = a.distanceTo(L.getWorldPosition(v())), l2 = L.getWorldPosition(v()).distanceTo(H.getWorldPosition(v())), de = v().set(-Math.cos(yaw) * k, 0, Math.sin(yaw) * k).clone(); guarda(U); guarda(L);
+      const t = a.clone().addScaledVector(ARRIBA, (l1 + l2) * .86).addScaledVector(de, .1).addScaledVector(EJE.set(Math.sin(yaw), 0, Math.cos(yaw)), .1), c = codo(a, t, l1, l2, de, new T.Vector3()); apuntaA(U, L, c); apuntaA(L, H, t);
+    }
+  }
   const quita = (gr) => { const r = gr.userData.sk?.root, a = r && armas.get(r); if (a) a.visible = false; };
   return {
     /** Punta del cañón del arma que llevas, en el mundo. */
@@ -47,7 +55,7 @@ export function creaPorte(g, op, { arsenal, gente, vista, alza }) {
     antes(cam) {
       const ya = performance.now(); dt = Math.min(.05, Math.max(0, (ya - ult) / 1000)); ult = ya; if (g.S.eq === eq0 && g.S.ammo < balas) estado(p.g).coz = 1; eq0 = g.S.eq; balas = g.S.ammo;
       const S = g.S, W = arsenal.W[S.eq], lucha = p.g.userData.accion && !p.g.userData.accion.salto; mia = null;
-      if (p.g.visible && S.eq !== 'puno' && W && !p.car && !p.ocupado && !p.cl && !p.nada && S.over <= 0 && !(vista.on && vista.modo === 'primera') && !document.body.classList.contains('nxTiro')) lleva(p.g, S.eq, !!W.gun && !lucha && (vista.apunta || vista.modo === 'hombro'), p.yaw, alza(g.camS.pitch), true); else quita(p.g);
+      if (p.g.visible && S.eq !== 'puno' && W && !p.car && !p.ocupado && !p.cl && !p.nada && S.over <= 0 && !(vista.on && vista.modo === 'primera') && !document.body.classList.contains('nxTiro')) lleva(p.g, S.eq, !!W.gun && !lucha && (vista.apunta || vista.modo === 'hombro'), p.yaw, alza(g.camS.pitch), true); else quita(p.g); if (p.ocupado && p.g.visible && window.__next?.salto?.L?.m === 'para') cuelga(p.g, p.yaw);
       for (const b of g.brawlers) { if (!b.tira) continue; const e = b.g; if (!b.g.visible || b.st === 'down' || b.arma?.visible === false || (e.position.x - cam.position.x) ** 2 + (e.position.z - cam.position.z) ** 2 > (op.directo ? 900 : 2500)) { quita(e); continue; } { const s = estado(e), ti = b.punchT > .2; if (ti && !s.ti) s.coz = 1; s.ti = ti; } lleva(e, b.tira.k, b.st === 'fight', b.yaw ?? e.rotation.y, 0); }
     },
     despues() { for (let i = repon.length; i--;) repon[i][0].quaternion.copy(repon[i][1]); repon.length = 0; },

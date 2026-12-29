@@ -189,6 +189,16 @@ Para rehacer los recursos: `scripts/next-gente.mjs`, `npm run modelos -- next/ge
 - **Manos y armas** (`manos.js`, `armas.js`, `porte.js`): dedos con falanges que se cierran sobre cada empuñadura. En primera y en tercera persona.
 - **Unreal** (`unreal/`, `docs/gemini-unreal.md`): datos reales y generador de Blender para una versión aparte.
 
+## Tanque, derrumbes, parque comercial y mando más tranquilo (29-12)
+
+- **Conducir** (`fisica.js`): puntas, aceleración y agarre más bajos y giro que pesa. Las pruebas de `tests/next.test.ts` fijan los límites.
+- **Saltar es Espacio**; V pega o dispara. En el aire, Espacio abre el paracaídas.
+- **Reaparecer** (`ultimo.js`): se vuelve al último sitio seguro, guardado en la partida (`nx.sitio`).
+- **Tanque** (`tanque.js`): en la base militar. Truco de viaje: `tanque`. Aplasta coches y tira casas.
+- **Derrumbes** (`ruinas.js`, `derribo.js`): `derribo.arranca` lee de la gráfica los triángulos de una casa, los copia a una pieza suelta que cae y los anula en la malla del pueblo. Va por triángulos, no por vértices: las casas pegadas comparten esquinas. Como mucho 4 a la vez; las que tienen puerta o misión no se caen. A los 4 minutos, lejos, se reponen.
+- **Parque La Garnacha y vallas** (`comercio.js`, `patrocinios.json`): ver `docs/patrocinio.md`.
+- **Fotos** (`subidas.js`): se abren fuera del hilo del juego (`createImageBitmap`). Subir una de 1024 pasó de 19,4 a 1,9 ms en Chromium sin gráfica. La ropa y la cara del protagonista pasan primero: antes salía negro.
+
 ## Límites conocidos
 - Las alturas y alzados de los monumentos son estimados: hacen falta fotos de las cuatro caras.
 - La ortofoto trae coches y sombras pintados en el suelo; de cerca (0,4 m por píxel) se ve borrosa.

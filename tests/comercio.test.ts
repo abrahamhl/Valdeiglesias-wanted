@@ -5,6 +5,8 @@ import { VALLAS, LOCALES, ficha, vigente, seVe, clase, CLASES } from '../next/co
 // @ts-expect-error módulos de Next en JavaScript
 import { aguante, embestida, cae, pared } from '../next/ruinas.js';
 // @ts-expect-error módulos de Next en JavaScript
+import { esSuyo, lejosDe } from '../next/derribo.js';
+// @ts-expect-error módulos de Next en JavaScript
 import { orugas, TANQUE } from '../next/tanque.js';
 // @ts-expect-error módulos de Next en JavaScript
 import { vale } from '../next/ultimo.js';
@@ -32,6 +34,12 @@ describe('romper casas', () => {
   it('una casa grande aguanta más y rozarla no le hace nada', () => { expect(aguante(400, 5)).toBeGreaterThan(aguante(40, 1)); expect(embestida(5)).toBe(0); expect(embestida(10, 26)).toBeGreaterThan(embestida(10, 1.3) * 10); });
   it('un turismo a tope no tira una casa normal de un golpe, y el tanque sí con pocos tiros', () => { expect(embestida(26, 1.3)).toBeLessThan(aguante(100, 2)); expect(TANQUE.bala * 3).toBeGreaterThan(aguante(100, 2)); });
   it('las casas con puerta del juego no se caen', () => { const b = { x: 0, z: 0, c: 1, s: 0, hw: 5, hd: 5, real: [[-5, -5], [5, -5], [5, 5], [-5, 5]] }; expect(cae(b, [])).toBe(true); expect(cae(b, [{ x: 6, z: 0 }])).toBe(false); expect(cae({ ...b, real: null }, [])).toBe(false); });
+  it('al caer una casa no se lleva la pared ni el balcón de la de al lado', () => {
+    const A = [[0, 0], [5, 0], [5, 8], [0, 8]], B = [[5, 0], [10, 0], [10, 8], [5, 8]];
+    expect(esSuyo(A, [B], 2.5, 0, 0, 0, -1, true)).toBe(true); expect(esSuyo(A, [B], 7.5, 0, 0, 0, -1, true)).toBe(false);
+    expect(esSuyo(A, [B], 5, 4, 1, 0, 0, true)).toBe(true); expect(esSuyo(A, [B], 5, 4, -1, 0, 0, true)).toBe(false); // la medianera de cada una
+    expect(esSuyo(A, [B], 3, -.6, 0, 0, -1, false)).toBe(true); expect(esSuyo(A, [B], 5.4, -.6, 0, 0, -1, false)).toBe(false); expect(lejosDe(A, 2, -3)).toBeCloseTo(3);
+  });
   it('el boquete sale en la pared que toca y mirando hacia fuera', () => { const w = pared([[-5, -5], [5, -5], [5, 5], [-5, 5]], 6, 0); expect(w.x).toBeCloseTo(5); expect(w.nx).toBeCloseTo(1); });
 });
 describe('tanque, sitio, apuntado, voz y fotos', () => {

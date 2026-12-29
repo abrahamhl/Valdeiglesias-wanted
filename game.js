@@ -3567,7 +3567,7 @@ function updHUDslow() {
 function updCamera(dt) {
   if (cine) return updCine(dt);
   const pc = player.car, now = performance.now();
-  const py = pc && !pc.aire && !pc.tren ? hgt(player.x, player.z) : player.y, ty = py + (pc ? pc.tren ? pc.dentro ? 4.2 : 5.2 : window.__next && !pc.aire && !pc.agua && !pc.isTruck ? 1.25 : 1.5 : 1.55);
+  const py = pc && !pc.aire && !pc.tren ? hgt(player.x, player.z) : player.y, ty = py + (pc ? pc.tren ? pc.dentro ? 4.2 : 5.2 : pc.tanque ? 2.7 : window.__next && !pc.aire && !pc.agua && !pc.isTruck ? 1.25 : 1.5 : 1.55);
   // objetivo suavizado; si el jugador salta lejos (puertas, teletransportes), la cámara corta en seco
   if (camS.tx === undefined || Math.hypot(player.x - camS.tx, player.z - camS.tz) > 25 || Math.abs(ty - camS.ty) > 12) { camS.tx = player.x; camS.tz = player.z; camS.ty = ty; camS.cut = true; if (pc) camS.yaw = pc.yaw; camS.dist = 3; }
   const kt = 1 - Math.exp(-(pc ? 16 : 22) * dt);
@@ -3597,7 +3597,7 @@ function updCamera(dt) {
     const x = camS.tx + dirx * t, z = camS.tz + dirz * t, y = camS.ty + diry * t;
     let hitB = false;
     bGrid.each(x - .5, z - .5, x + .5, z + .5, b => { if (hitB) return; const lx = (x - b.x) * b.c + (z - b.z) * b.s, lz = -(x - b.x) * b.s + (z - b.z) * b.c; if (Math.abs(lx) < b.hw + .25 && Math.abs(lz) < b.hd + .25 && y < (b.top ?? 1e9) + .4 && y > (b.bot ?? -1e9)) hitB = true; });
-    if (hitB || y < hgt(x, z) + .35) { free = Math.max(1.1, t - .35); break; }
+    if (hitB || y < hgt(x, z) + .35) { free = Math.max(pc && pc.tanque ? 5.6 : 1.1, t - .35); break; }
   }
   if (camS.cut) { camS.dist = free; camS.cut = false; }
   camS.dist = lerp(camS.dist, free, 1 - Math.exp(-(free < camS.dist ? 12 : 2.2) * dt));
