@@ -10,7 +10,7 @@ test-results/
 !.env.example
 
 # emuladores de Firebase y app de Android
-firebase-debug.log
+*-debug.log
 android/.gradle/
 android/build/
 android/app/build/
