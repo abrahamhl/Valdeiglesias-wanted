@@ -6,6 +6,7 @@ const T = window.THREE, lim = (v, a, b) => Math.max(a, Math.min(b, v)), gira = (
 export const TIPOS = {
   sport: { n: 'Lancha deportiva', acc: 7.5, max: 25, giro: 1, motor: 'v8', hp: 150, pilota: [-.42, .62, .15] },
   rib: { n: 'Neumática', acc: 9, max: 22, giro: 1.25, motor: 'turbo4', hp: 110, pilota: [0, .75, -.25] },
+  policia: { n: 'Lancha de la Policía Local', acc: 9.5, max: 24.5, giro: 1.15, motor: 'v8', hp: 160, pilota: [0, .75, -.25] },
   pesca: { n: 'Barca de pesca', acc: 3.2, max: 9, giro: .8, motor: 'diesel', hp: 120, pilota: [.35, .5, -1.5] },
 };
 function deportiva(c = '#b3161b', c2 = '#f1efe9') {
@@ -28,7 +29,13 @@ function barca(c = '#2d6a7f') {
   const m = new Molde(), S = []; for (let i = 0; i <= 10; i++) { const t = i / 10, w = .86 * Math.pow(Math.sin(Math.PI * (.3 + .7 * (1 - t) * 1 + 0)) * .5 + .5, .4) * Math.pow(1 - Math.pow(t, 4), .5) + .02, s = Math.pow(Math.max(0, t - .4) / .6, 2) * .34; S.push({ z: -2.1 + t * 4.4, p: [[0, -.22 + s], [w * .72, -.1 + s], [w, .42 + s], [w - .06, .46 + s], [Math.max(.01, w - .1), .08 + s * .8], [0, .06 + s * .8]] }); }
   m.casco(S, [c, c, '#e9e2d0', '#8a6a45', '#8a6a45']); m.caja(0, -.1, -2.1, 1.5, .56, .06, '#8a6a45'); for (const z of [-1.5, -.2, 1]) m.caja(0, .36, z, 1.5, .05, .28, '#a07c52'); fueraborda(m, 0, -2.2, '#3b6e8c', .62); m.barra([.4, .5, -.9], [.55, .55, 1.6], .025, '#c8a870'); m.barra([-.5, .5, -.9], [-.55, .55, 1.6], .025, '#c8a870'); m.caja(-.3, .1, .4, .45, .3, .35, '#c9502b'); m.caja(-.3, .4, .4, .47, .05, .37, '#efefef'); return m.hecho();
 }
-const HACE = { sport: deportiva, rib: neumatica, pesca: barca };
+/** Neumática de la Policía Local para el pantano: flotador azul marino, damero, arco con luces y rótulo. */
+function policial() {
+  const G = neumatica('#12285c', '#ffd400'), m = new Molde(); G.deleteAttribute('uv'); m.L.push(G.toNonIndexed ? (G.index ? G.toNonIndexed() : G) : G);
+  for (const s of [1, -1]) { for (let i = 0; i < 12; i++) for (let j = 0; j < 2; j++) m.caja(s * 1.28, .2 + j * .1, -1.75 + i * .2, .02, .1, .2, (i + j) % 2 ? '#1b49b0' : '#f5f6f4'); m.caja(s * .38, 1.8, -1.75, .34, .13, .2, '#1d62ff'); }
+  m.caja(0, 1.8, -1.75, .3, .1, .16, '#e9ecef'); m.barra([0, 1.8, -1.85], [0, 2.9, -1.95], .018, '#e9ecef'); m.tubo(0, .95, 1.1, .11, .13, .2, '#2a2d31'); return m.hecho();
+}
+const HACE = { policia: policial, sport: deportiva, rib: neumatica, pesca: barca };
 
 export function creaLanchas(g, op, comarca, arsenal) {
   const N = { on: false, saca: () => null, conduce() {}, antes() {}, lista: [], malos: [], quita() {}, limpia() {} }; if (!comarca.on) return N;
@@ -37,10 +44,15 @@ export function creaLanchas(g, op, comarca, arsenal) {
   function estela() { const K = 34, G = new T.BufferGeometry(), p = new Float32Array(K * 9), c = new Float32Array(K * 12), ix = []; for (let i = 0; i < K - 1; i++) for (const o of [0, 1]) { const a = i * 3 + o; ix.push(a, a + 1, a + 3, a + 1, a + 4, a + 3); } G.setAttribute('position', new T.BufferAttribute(p, 3)); G.setAttribute('color', new T.BufferAttribute(c, 4)); G.setIndex(ix); const m = new T.Mesh(G, estelaM); m.frustumCulled = false; m.renderOrder = 3; m.visible = false; g.scene.add(m); return { K, m, h: [], d: 0 }; }
   function saca(tipo, x, z, yaw = 0, color) {
     const D = TIPOS[tipo], k = tipo + (color ?? ''); let G = geos.get(k); if (!G) geos.set(k, G = HACE[tipo](color)); const c = g.makeCar('civil', color ?? '#ffffff'); for (const h of [...c.mesh.children]) c.mesh.remove(h);
-    c.mesh.geometry = G; c.mesh.material = g.matCar; Object.assign(c, { kind: 'lancha', vk: 'lancha', agua: true, tipo, motor: D.motor, acc: D.acc, max: D.max, hp: D.hp, keep: true, secOk: true, x, z, yaw, cabeceo: 0, balanceo: 0, sube: 0, fase: Math.random() * 6, est: null }); c.nxF = null; c.mesh.userData.nxP = true; c.mesh.layers.mask = 1; lista.push(c); return c;
+    c.mesh.geometry = G; c.mesh.material = g.matCar; Object.assign(c, { kind: 'lancha', vk: 'lancha', agua: true, tipo, motor: D.motor, acc: D.acc, max: D.max, hp: D.hp, keep: true, secOk: true, x, z, yaw, cabeceo: 0, balanceo: 0, sube: 0, fase: Math.random() * 6, est: null }); c.nxF = null; c.mesh.userData.nxP = true; c.mesh.layers.mask = 1; if (tipo === 'policia') rotula(c); lista.push(c); return c;
   }
+  /** Rótulo a los dos costados. */
+  let rotulo = null; function rotula(c) { if (!rotulo) { const cv = document.createElement('canvas'); cv.width = 512; cv.height = 64; const x = cv.getContext('2d'); x.fillStyle = '#12285c'; x.fillRect(0, 0, 512, 64); x.fillStyle = '#fff'; x.font = 'italic 900 50px "Barlow Condensed","Arial Narrow",Arial,sans-serif'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText('POLICÍA LOCAL', 256, 34, 490); const t = new T.CanvasTexture(cv); t.colorSpace = T.SRGBColorSpace; rotulo = new T.MeshBasicMaterial({ map: t }); } for (const s of [1, -1]) { const m = new T.Mesh(new T.PlaneGeometry(1.9, .24), rotulo); m.position.set(s * 1.3, .5, -.55); m.rotation.y = s * Math.PI / 2; c.mesh.add(m); } }
+  let patrullera = null, salida = 0;
+  /** Con dos estrellas o más y en una lancha, sale la patrullera del pantano. */
+  function vigila(dt) { const p = g.player, busca = p.car?.agua && g.S.wanted >= 2 && !g.S.mission; if (patrullera && !malos.includes(patrullera)) { patrullera = null; salida = 40; } if (patrullera && !busca) { patrullera.que = 'ronda'; patrullera.punteria = 0; if (Math.hypot(patrullera.c.x - p.x, patrullera.c.z - p.z) > 220) quita(patrullera.c); return; } if (!busca || patrullera || (salida -= dt) > 0) return; for (let i = 0; i < 14; i++) { const a = p.car.yaw + Math.PI + (i % 2 ? 1 : -1) * i * .22, x = p.x + Math.sin(a) * 90, z = p.z + Math.cos(a) * 90; if (!hondo(x, z, 1)) continue; patrullera = enemigo({ x, z, yaw: Math.atan2(p.x - x, p.z - z), tipo: 'policia', gente: 2, nombre: 'Policía Local', punteria: g.S.wanted > 2 ? .35 : 0, hp: 160 }); g.banner('¡PATRULLERA!', 'La Policía Local sale al pantano', 2.4); return; } salida = 6; }
   function quita(c) { const i = lista.indexOf(c); if (i >= 0) lista.splice(i, 1); const j = malos.findIndex((b) => b.c === c); if (j >= 0) { for (const q of malos[j].gente) g.scene.remove(q.m); malos.splice(j, 1); } if (c.est) { g.scene.remove(c.est.m); c.est.m.geometry.dispose(); } if (g.cars.includes(c)) g.removeCar(c); }
-  function prepara() { listo = true; const T0 = [['sport', '#b3161b'], ['rib'], ['pesca'], ['sport', '#123d73'], ['pesca', '#7d3528'], ['sport', '#e0dfd8']]; let i = 0; for (const m of comarca.muelles) for (const p of m.plazas.slice(0, op.directo ? 3 : 5)) { const [a, b] = T0[i++ % T0.length]; if (hondo(p.x, p.z, .5)) saca(a, p.x, p.z, p.yaw, b); } }
+  function prepara() { listo = true; const T0 = [['sport', '#b3161b'], ['policia'], ['rib'], ['pesca'], ['sport', '#123d73'], ['pesca', '#7d3528'], ['sport', '#e0dfd8']]; let i = 0; for (const m of comarca.muelles) for (const p of m.plazas.slice(0, op.directo ? 3 : 5)) { const [a, b] = T0[i++ % T0.length]; if (hondo(p.x, p.z, .5)) saca(a, p.x, p.z, p.yaw, b); } }
   // cartas de navegación: rejilla de 32 m con lo lejos que queda la orilla, y el camino más corto por ella
   let RA = null; const PA = 32;
   function rejilla() { const [fx, fz, fw, fh] = comarca.C.foto, n = Math.ceil(fw / PA), m = Math.ceil(fh / PA), d = new Uint8Array(n * m); for (let j = 0; j < m; j++) for (let i = 0; i < n; i++) { const x = fx + (i + .5) * PA, z = fz + (j + .5) * PA; if (comarca.enLago(x, z) && hondo(x, z, 1)) d[j * n + i] = 9; } for (let k = 1; k < 5; k++) for (let j = 1; j < m - 1; j++) for (let i = 1; i < n - 1; i++) { const q = j * n + i; if (d[q] === 9 && [q - 1, q + 1, q - n, q + n, q - n - 1, q - n + 1, q + n - 1, q + n + 1].some((o) => d[o] === k - 1)) d[q] = k; } return { fx, fz, n, m, d }; }
@@ -91,7 +103,7 @@ export function creaLanchas(g, op, comarca, arsenal) {
     /** Deja al jugador en una lancha, ya en marcha (misiones). */
     monta(tipo, x, z, yaw, color) { if (g.player.car) g.enterExit(); const c = saca(tipo, x, z, yaw, color); g.player.ocupado = false; g.player.x = x; g.player.z = z; g.montar(c); return c; },
     antes(dt) {
-      if (!comarca.muelles.length) return; if (!listo) prepara(); if (!(dt > 0)) return; t += dt; const p = g.player, pc = p.car;
+      if (!comarca.muelles.length) return; if (!listo) prepara(); if (!(dt > 0)) return; t += dt; vigila(dt); const p = g.player, pc = p.car;
       if (ant && !pc && ant.agua) { let m = null, bd = 9; for (const q of comarca.muelles) { const dx = q.ex - q.x, dz = q.ez - q.z, u = lim(((p.x - q.x) * dx + (p.z - q.z) * dz) / (dx * dx + dz * dz), 0, 1), x = q.x + dx * u, z = q.z + dz * u, d = Math.hypot(p.x - x, p.z - z); if (d < bd) { bd = d; m = [x, z]; } } if (m) { p.x = m[0]; p.z = m[1]; p.y = AG + .6; p.vx = p.vz = 0; } }
       if (pc?.agua && pc !== ant) g.hint(TIPOS[pc.tipo].n + (document.body.classList.contains('touch') ? '' : ' · espacio para derrapar de popa'), 2.6); ant = pc;
       if (pc?.agua) { const yo = p.g, D = TIPOS[pc.tipo]; piloto = yo; yo.visible = true; yo.userData.pose = 'Drive'; yo.userData.seatHip = .35; sienta(yo, pc, D.pilota, dt); ultimo = pc; if (pc.hp <= 0 && !pc.hundido) { pc.hundido = .01; g.hint('¡Se hunde! Salta al agua', 2.4); } if (pc.hundido > 3) { pc.vx = pc.vz = 0; g.enterExit(); } } else if (piloto) { piloto.userData.pose = null; piloto.userData.seatHip = undefined; piloto.rotation.x = piloto.rotation.z = 0; piloto = null; }

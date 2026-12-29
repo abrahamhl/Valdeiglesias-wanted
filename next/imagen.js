@@ -82,7 +82,7 @@ const F = {
       c += bri * kBri; c *= mix(1., texture2D(tOjo, vec2(.5)).r, kExp); gl_FragColor = vec4(c, 1.); }
     #include <tonemapping_fragment>
     #include <colorspace_fragment>
-    if (u.x >= corte) { vec3 c = gl_FragColor.rgb; float l = lum(c); vec3 g = mix(vec3(l), c, .95 + .13 * kUl + .04 * kRtx); g = mix(g, g * g * (3. - 2. * g), .42 + .2 * kUl + .06 * kRtx); g *= mix(vec3(.95, 1., 1.03), vec3(1.035, 1., .94), smoothstep(.15, .75, l)); vec2 e = u - .5; g *= 1. - dot(e, e) * .42; g += (h2(gl_FragCoord.xy + fract(tie) * 91.) - .5) * .014; gl_FragColor.rgb = mix(c, g, kCine); }
+    if (u.x >= corte) { vec3 c = gl_FragColor.rgb; float l = lum(c); vec3 g = mix(vec3(l), c, 1.04 + .08 * kUl + .04 * kRtx); g = mix(g, g * g * (3. - 2. * g), .42 + .2 * kUl + .06 * kRtx); g *= mix(vec3(.95, 1., 1.03), vec3(1.035, 1., .94), smoothstep(.15, .75, l)); vec2 e = u - .5; g *= 1. - dot(e, e) * .42; g += (h2(gl_FragCoord.xy + fract(tie) * 91.) - .5) * .014; gl_FragColor.rgb = mix(c, g, kCine); }
     if (corte > 0. && corte < 1. && abs(u.x - corte) < px.x * 1.5) gl_FragColor.rgb = vec3(1., .82, .25); }`,
 };
 

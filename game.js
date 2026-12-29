@@ -1026,7 +1026,7 @@ function bInside(b, x, z) {
 }
 function buildKit() {
   const SILLAR = col('#aea796'), IRON = col('#26282b'), SILL = col('#ddd6c8'), ZOC = col('#8f887d'), AC = col('#e4e4df'), CAJ = col('#d8d3c8');
-  const PERS = ['#d9d3c3', '#ece9e1', '#6e4c33', '#b9b2a2', '#8a6a4a'].map(col);
+  const PERS = ['#d9d3c3', '#ece9e1', '#6e4c33', '#b9b2a2', '#8a6a4a', '#3f6f52', '#3f6f52', '#3c6d92'].map(col);
   const hsh = (x, z, k) => { const v = Math.sin(x * 12.9898 + z * 78.233 + k * 37.719) * 43758.5453; return v - Math.floor(v); };
   let nW = 0;
   for (const [b, B, A, Bp, ground, gTop, top, uu, ug, y0] of KITQ) {
@@ -2764,7 +2764,7 @@ function buildNight() {
   stars = new THREE.Points(sg, new THREE.PointsMaterial({ color: 0xffffff, size: 2, sizeAttenuation: false, transparent: true, opacity: 0, fog: false, depthWrite: false })); scene.add(stars);
   headLight = new THREE.SpotLight(0xfff1c8, 0, 60, .5, .6, 0); scene.add(headLight, headLight.target);
 }
-const C_DAY = { top: col('#5f97d1'), mid: col('#a9cbe8'), bot: col('#e8e2cf') }, C_NIGHT = { top: col('#0d1838'), mid: col('#2b3d6b'), bot: col('#1d2744') }, C_DUSK = col('#f0985a');
+const C_DAY = { top: col('#3f86d2'), mid: col('#97c7ea'), bot: col('#efe5cb') }, C_NIGHT = { top: col('#0d1838'), mid: col('#2b3d6b'), bot: col('#1d2744') }, C_DUSK = col('#f0985a');
 const tmpCol = new THREE.Color();
 function updDayNight(dt) {
   clockT = (clockT + dt) % DAY_LEN;
