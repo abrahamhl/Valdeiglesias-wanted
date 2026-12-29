@@ -9,6 +9,8 @@ const toXZ = (lat, lon) => [(lon - LON0) * KX, -(lat - LAT0) * KZ];
 const $ = i => document.getElementById(i);
 const esc = t => String(t).replace(/[&<>]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' })[c]);
 // cambia el HTML solo si es distinto: escribirlo igual en cada fotograma obliga al navegador a recolocar la página
+// modo limpio de Next (next/limpio-previa.js): sin referencias a drogas salvo que se active el lado oscuro. En el juego clásico es null
+const LMP = window.__limpio?.on ? window.__limpio : null;
 const setHTML = (el, h) => { if (el._html !== h) { el._html = h; el.innerHTML = h; } };
 const clamp = (v, a, b) => v < a ? a : v > b ? b : v;
 const lerp = (a, b, t) => a + (b - a) * t;
@@ -580,6 +582,7 @@ function instParcelas(geo, material, items, lado = 400, alcance = 0) {
 }
 function textSprite(txt, size = 1, fg = '#fff', bg = 'rgba(0,0,0,.55)') {
   if (window.__next && (bg === 'rgba(0,0,0,.6)' || bg === 'rgba(0,0,0,.5)')) bg = ''; // en Next los nombres van con filo, sin caja
+  if (LMP) txt = LMP.limpia(String(txt));
   const fs = 44, c = document.createElement('canvas'), g = c.getContext('2d');
   g.font = `700 ${fs}px "Barlow Condensed", Arial Narrow, sans-serif`;
   const w = Math.ceil(g.measureText(txt).width) + 30; c.width = w; c.height = fs + 22;
@@ -2040,7 +2043,7 @@ function updFx(rdt) {
 
 // ---------- inventario y armas ----------
 const WEAP = { puno: { n: 'Puños' }, porra: { n: 'Porra', mult: 1.9 }, taser: { n: 'Táser' }, pistola: { n: 'Pistola' } };
-function addItem(id, n = 1) { if (id === 'municion') { S.ammo += 12 * n; S.weap.pistola = true; return; } S.inv[id] = (S.inv[id] || 0) + n; save(); }
+function addItem(id, n = 1) { if (LMP && ITEMS[id] && (ITEMS[id].k === 'droga' || LMP.sucio(ITEMS[id].n))) return; if (id === 'municion') { S.ammo += 12 * n; S.weap.pistola = true; return; } S.inv[id] = (S.inv[id] || 0) + n; save(); }
 function useItem(id) {
   if (!S.inv[id]) return; const it = ITEMS[id];
   if (id === 'rasca') { S.inv[id]--; const w = Math.random(); const prize = w < .02 ? 500 : w < .12 ? 20 : w < .3 ? 2 : 0; S.money += prize; updMoney(); hint(prize ? `¡Rasca premiado! +${prize} €` : 'Nada. Otra vez será.', 2.5); save(); renderInv(); return; }
@@ -2402,18 +2405,20 @@ function updChars(frameDt) {
 // diálogos
 let dlgChar = null;
 function openDlg(o) {
+  if (LMP && !o.isChar && !o.lines) o = { ...o, name: LMP.limpia(o.name, 'Vecino'), text: LMP.limpia(String(o.text ?? ''), LMP.charla()) };
   if (document.pointerLockElement) document.exitPointerLock(); window.__next?.charla?.abre(o);
   const box = $('dlg'); box.classList.add('on');
   if (o.isChar || o.lines) { dlgChar = o; if (o.car) o.car.hold = 12; dlgText(o.name, sayLine(o)); }
   else { dlgChar = null; $('dlgN').textContent = o.name; $('dlgT').textContent = o.text; setOpts(o.opts); }
 }
 function dlgText(name, text) {
+  if (LMP) { name = LMP.limpia(name, 'Vecino'); text = LMP.limpia(String(text), LMP.charla()); }
   window.__next?.charla?.dice(String(text)); $('dlgN').textContent = name; $('dlgT').textContent = String(text).replace(/\{n\}/g, NM());
   const c = dlgChar; if (!c) return setOpts([['Vale', closeDlg]]);
   const opts = [['Seguir hablando', () => dlgText(c.name, sayLine(c))], ...(c.extra ? c.extra(c) : []), ['Adiós', closeDlg]];
   setOpts(opts);
 }
-function setOpts(opts) { const O = $('dlgO'); O.innerHTML = ''; for (const [t, f] of opts) { const b = document.createElement('button'); b.className = 'sb'; b.textContent = t; b.onclick = f; O.append(b); } }
+function setOpts(opts) { if (LMP) opts = LMP.opciones(opts, closeDlg); const O = $('dlgO'); O.innerHTML = ''; for (const [t, f] of opts) { const b = document.createElement('button'); b.className = 'sb'; b.textContent = t; b.onclick = f; O.append(b); } }
 function closeDlg() { $('dlg').classList.remove('on'); if (dlgChar && dlgChar.car) dlgChar.car.hold = 1.5; dlgChar = null; }
 function uiOpen() { return !!cine || !!window.__next?.modal?.() || !!mini || !!mg || $('phone').classList.contains('on') || $('dlg').classList.contains('on') || $('ovShop').classList.contains('on') || $('ovInv').classList.contains('on') || $('ovMis').classList.contains('on') || $('ovMap').classList.contains('on'); }
 let customRoute = null;
@@ -2447,7 +2452,7 @@ function setupDoors() {
 function findInteract() {
   if (player.car) return null;
   let best = null, bd = 1e9;
-  for (const d of DOORS) { if ((d.room || null) !== (S.inside || null)) continue; const dd = Math.hypot(player.x - d.x, player.z - d.z); if (dd < d.r && dd < bd && (d.y === undefined || Math.abs(player.y - d.y) < 3)) { bd = dd; best = d; } }
+  for (const d of DOORS) { if ((d.room || null) !== (S.inside || null)) continue; const dd = Math.hypot(player.x - d.x, player.z - d.z); if (dd < d.r && dd < bd && (d.y === undefined || Math.abs(player.y - d.y) < 3) && !(LMP && LMP.sucio(d.label))) { bd = dd; best = d; } }
   if (nightK > .6 && !S.inside && nightCrew.length && Math.hypot(player.x - nightCrew[0].x, player.z - nightCrew[0].z) < 4 && 1 < bd) { bd = 1; best = { label: 'Hablar con los chavales de las litronas', short: 'HABLAR', act: () => openDlg({ name: 'Los chavales', text: pickM(['¿Qué pasa, tío? ¿Un trago de litrona?', 'Aquí de botellón en la Bola, ¿te apuntas?', 'Ojo, que a veces pasa la Policía Local por aquí.']), opts: [['Coger una litrona', () => { addItem('litrona'); dlgPlain('Los chavales', 'Toma, que está fresquita. La tienes en el inventario.'); }], ['Me piro', closeDlg]] }) }; }
   for (const c of CHARS) {
     if ((c.room || null) !== (S.inside || null) || c.hidden) continue;
@@ -3048,8 +3053,8 @@ function sfxHit() { if (!AC || !S.snd) return; const b = AC.createBuffer(1, AC.s
 // ============ HUD ============
 const hud = { banner: $('banner'), hint: $('hint') };
 let bannerT = 0, hintT = 0;
-function banner(t, sub = '', time = 2.6) { hud.banner.innerHTML = ''; hud.banner.append(t); if (sub) { const s = document.createElement('small'); s.textContent = sub; hud.banner.append(s); } hud.banner.style.opacity = 1; bannerT = time; }
-function hint(t, time = 2) { hud.hint.textContent = t; hud.hint.style.opacity = 1; hintT = time; }
+function banner(t, sub = '', time = 2.6) { if (LMP) { if (LMP.sucio(String(t))) return; t = LMP.limpia(t); sub = LMP.limpia(sub); } hud.banner.innerHTML = ''; hud.banner.append(t); if (sub) { const s = document.createElement('small'); s.textContent = sub; hud.banner.append(s); } hud.banner.style.opacity = 1; bannerT = time; }
+function hint(t, time = 2) { if (LMP && t && !(t = LMP.limpia(String(t)))) return; hud.hint.textContent = t; hud.hint.style.opacity = 1; hintT = time; }
 function setWanted(w) {
   w = clamp(w, 0, 5); if (w > S.wanted) { const st = $('stars'); st.classList.add('flash'); setTimeout(() => st.classList.remove('flash'), 2500); }
   S.wanted = w; S.lost = 0; $('stars').innerHTML = '<b>' + STAR_SVG.repeat(w) + '</b>' + STAR_SVG.repeat(5 - w);
@@ -4300,6 +4305,7 @@ function dealerDlg() {
   }]), ['Solo miraba', closeDlg]] });
 }
 function spawnOwned(id, x0, z0) {
+  if (window.__next?.coche?.corta(id)) return; // Next: no está en el garaje (en la calle, robado o en el depósito)
   const c = CARSHOP.find(q => q.id === id), st = S.cars[id];
   let car = ownedCars[id];
   if (!car || !cars.includes(car) || car.burnt) {
@@ -4325,7 +4331,7 @@ function updGarages(dt) {
         pr.hold = -99;
         let id = pc.ownId;
         if (!id) { id = 'robado' + Date.now(); S.cars[id] = { n: 'Coche robado ' + (Object.keys(S.cars).filter(k => k.startsWith('robado')).length + 1), color: pickM(CAR_COLORS), v: 'civil' }; }
-        save(); enterExit(); if (cars.includes(pc)) removeCar(pc); delete ownedCars[id];
+        window.__next?.coche?.guarda(id); save(); enterExit(); if (cars.includes(pc)) removeCar(pc); delete ownedCars[id];
         banner('COCHE GUARDADO', pr.name, 2.2);
       }
     } else pr.hold = 0;
@@ -5829,6 +5835,7 @@ EV_START.camello = c => {
   DOORS.push(c.door = { x: p.x, z: p.z, r: 2.2, label: 'Hablar con el camello', short: 'HABLAR', act: () => openDlg({ name: 'Camello', text: pickM(['Psst… ¿Qué buscas? Tengo de todo y barato.', 'Rápido, que esto está lleno de monos esta noche.']), opts: [['A ver qué tienes', () => { closeDlg(); openShop('cacharra'); if (Math.random() < .35) setTimeout(() => { if (!S.inside) { setWanted(1); hint('«¡Los monos! ¡Corre!» Una patrulla os ha visto', 3); } }, 7000); }], ['Nada', closeDlg]] }) });
 };
 EV_END.camello = c => { const i = DOORS.indexOf(c.door); if (i >= 0) DOORS.splice(i, 1); };
+if (LMP) delete EVENTS.camello; // en limpio no se vende nada en el parque
 function updNightEvents(dt) {
   const c = evt.cur;
   if (!c && isNightH() && !S.mission && !S.inside) evt.next -= dt * .9; // de noche pasan más cosas
@@ -6000,7 +6007,7 @@ function updSound(dt) {
 const VOZ = { cache: {}, src: null };
 let voBusy = 0;
 function voKey(t) { return String(t).replace(/\{n\}/g, '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, ''); }
-function voFind(t) { const m = window.VO_MAP; if (!m) return null; return m[voKey(t)] || null; }
+function voFind(t) { if (LMP && LMP.limpia(String(t)) !== String(t)) return null; const m = window.VO_MAP; if (!m) return null; return m[voKey(t)] || null; }
 function voLoad(s) {
   if (!VOZ.cache[s]) VOZ.cache[s] = fetch('voz/' + s + '.mp3').then(r => r.arrayBuffer()).then(ab => new Promise((ok, ko) => AC.decodeAudioData(ab, ok, ko))).catch(() => { delete VOZ.cache[s]; return null; });
   return VOZ.cache[s];
@@ -11236,7 +11243,7 @@ function consAnim(k) {
   if (/maria|dry|polen|hachis|vaper|drypp/.test(k)) for (let i = 0; i < 6; i++) setTimeout(() => smokePuff(player.x + Math.sin(player.yaw) * .3, player.y + 1.7, player.z + Math.cos(player.yaw) * .3), 500 + i * 220);
 }
 const PUFFS = [];
-function smokePuff(x, y, z) { const m = new THREE.Mesh(new THREE.SphereGeometry(.12, 6, 4), new THREE.MeshBasicMaterial({ color: 0xdddddd, transparent: true, opacity: .55, depthWrite: false })); m.position.set(x, y, z); scene.add(m); PUFFS.push({ m, t: 0 }); }
+function smokePuff(x, y, z) { if (LMP) return; const m = new THREE.Mesh(new THREE.SphereGeometry(.12, 6, 4), new THREE.MeshBasicMaterial({ color: 0xdddddd, transparent: true, opacity: .55, depthWrite: false })); m.position.set(x, y, z); scene.add(m); PUFFS.push({ m, t: 0 }); }
 function updPuffs(dt) { for (let i = PUFFS.length - 1; i >= 0; i--) { const p = PUFFS[i]; p.t += dt; p.m.position.y += dt * .5; p.m.scale.setScalar(1 + p.t * 2.5); p.m.material.opacity = Math.max(0, .55 - p.t * .3); if (p.t > 1.8) { scene.remove(p.m); p.m.geometry.dispose(); p.m.material.dispose(); PUFFS.splice(i, 1); } } }
 function nearbyPeople(r = 14) { let n = 0; for (const p of peds) if (Math.hypot(p.x - player.x, p.z - player.z) < r && p.st !== 'dead') n++; for (const c of CHARS) if (c.g && c.g.visible && !c.room && Math.hypot(c.g.position.x - player.x, c.g.position.z - player.z) < r) n++; return n; }
 function hookConsume() {
@@ -12908,6 +12915,7 @@ const COL_EXTRA40 = [
 const COL_PREMIO40 = { común: 50, raro: 120, legendario: 300 };
 for (const c of COLS) { if (!c.r) c.r = { diente: 'raro', doritos: 'común', movil: 'raro', pastilla: 'legendario', tfue: 'común' }[c.id] || 'común'; if (!c.pista) c.pista = { diente: 'Se le cayó al Virao en una pelea a la salida del instituto, en la acera de enfrente.', doritos: 'Una bolsa de Doritos destrozada al lado del súper donde está el chino del Barrio.', movil: 'Entre el parque de la Estación y la ermita, en las piedras del botellón.', pastilla: 'En la calle que sube del bar de Araceli al anfiteatro.', tfue: 'Siguiendo la calle hacia delante desde el parque de la Estación.' }[c.id]; }
 COLS.push(...COL_EXTRA40);
+if (LMP) for (let i = COLS.length; i--;) if (LMP.sucio(COLS[i].n)) COLS.splice(i, 1);
 ALB.pages = Math.ceil(COLS.length / 4);
 const RADAR40 = { t: 0, beepT: 0 };
 function hookCols40() {
@@ -14656,7 +14664,7 @@ function jakiList48() {
   for (const b of d.querySelectorAll('[data-c]')) b.onclick = () => {
     if (player.car) return ($('jakiS').textContent = 'Bájate del coche primero.');
     if (S.money < 15) return ($('jakiS').textContent = 'No te llega para el porte (15 €).');
-    S.money -= 15; updMoney(); spawnOwned(b.dataset.c, player.x, player.z); const car = ownedCars[b.dataset.c]; if (car && S.cars[b.dataset.c].look && typeof applyLook43 === 'function') applyLook43(car, S.cars[b.dataset.c].look);
+    if (window.__next?.coche?.corta(b.dataset.c)) return; S.money -= 15; updMoney(); spawnOwned(b.dataset.c, player.x, player.z); const car = ownedCars[b.dataset.c]; if (car && S.cars[b.dataset.c].look && typeof applyLook43 === 'function') applyLook43(car, S.cars[b.dataset.c].look);
     $('jakiS').textContent = 'Te han traído tu ' + (S.cars[b.dataset.c].n || 'coche') + '. Está aquí al lado.'; save();
   };
 }

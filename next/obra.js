@@ -26,7 +26,7 @@ export const PESTANAS = ['Obra', 'Patio', 'Casa', 'Coches', 'Música', 'Campo', 
 /** Próxima decoración VIP bloqueada por fichas, o null si ya están todas abiertas. */
 export const siguienteDeco = (fichas = 0) => Object.entries(COSAS).filter(([, c]) => (c[8] ?? 0) > fichas).sort((a, b) => a[1][8] - b[1][8])[0] ?? null;
 /** Cultivos: horas de juego hasta recoger, lo que cuesta sembrar y lo que se saca vendiendo (o lo que se guarda en la mochila). */
-export const CULTIVOS = { tomate: { n: 'Tomates', h: 10, cuesta: 15, da: 90 }, vina: { n: 'Garnacha', h: 30, cuesta: 60, da: 380 }, maria: { n: 'María', h: 20, cuesta: 40, da: 0, item: 'maria', un: 8 } };
+export const CULTIVOS = { tomate: { n: 'Tomates', h: 10, cuesta: 15, da: 90 }, vina: { n: 'Garnacha', h: 30, cuesta: 60, da: 380 }, maria: { n: 'Marihuana', h: 20, cuesta: 40, da: 0, item: 'maria', un: 8 } };
 
 const lim = (v, a, b) => Math.max(a, Math.min(b, v));
 /** Medidas de una cosa ya girada (r: cuartos de vuelta). */

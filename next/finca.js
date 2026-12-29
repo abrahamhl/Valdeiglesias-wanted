@@ -103,7 +103,7 @@ export function creaFinca(g, op, prog, taller, lugares) {
   /** El juego solo cambia de día si el reloj salta más de medio día hacia atrás: el resto lo contamos aquí, para que el huerto no rejuvenezca. */
   function duerme(f) { const a = g.hora / 24; if (f < a && a - f <= .5) g.S.dayN = (g.S.dayN || 0) + 1; g.sleepTo(f); }
   function siembra(p, L, id) { const t = CULTIVOS[id].cuesta * L.length; if (g.S.money < t) return g.dlgText('Bancal', `Te faltan ${euros(t - g.S.money)}.`); g.S.money -= t; g.updMoney(); for (const c of L) { c.p = id; c.h = Math.round(hora() * 100) / 100; } g.closeDlg(); g.uiSnd('pickup'); pueblaCosas(p.id); g.save(); }
-  function trae(id, p, c) { g.spawnOwned(id, p.x, p.z); const v = g.cars.find((o) => o.ownId === id); if (!v || v === g.player.car) return; [v.x, v.z] = alMundo(p, c.x, c.z); v.yaw = p.yaw - c.r * Math.PI / 2; v.vx = v.vz = 0; v.mode = 'parked'; g.placeCar(v); }
+  function trae(id, p, c) { if (window.__next?.coche?.corta(id)) return; g.spawnOwned(id, p.x, p.z); const v = g.cars.find((o) => o.ownId === id); if (!v || v === g.player.car) return; [v.x, v.z] = alMundo(p, c.x, c.z); v.yaw = p.yaw - c.r * Math.PI / 2; v.vx = v.vz = 0; v.mode = 'parked'; g.placeCar(v); }
   function levanta() { if (!sent) return; const u = g.player; u.x = sent.de[0]; u.z = sent.de[1]; u.g.userData.seatHip = undefined; u.g.userData.accion = { n: 'Levantarse', v: 1.6 }; u.ocupado = false; u.dz = 0; sent = null; }
 
   // un solo punto de «pulsa E» que se va moviendo a lo que tienes más cerca

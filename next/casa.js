@@ -20,14 +20,14 @@ export function creaCasa(g, op, { prog, flota, taller, obrador, sitios, extra, s
   extra.casa = () => nx().casa; let listo = false, lento = 0, cerca = false, super_ = null, onda = 0, cayo = 0, dentro = false, chor = 0, giro = .4, alza = .3, zoom = 1, arr = null;
   // ---------- coches ----------
   const calla = () => { const h = D.getElementById('hint'); if (h) { h.textContent = ''; h.style.opacity = 0; } };
-  function coche(id) { if (!S.cars[id]) return null; let c = g.cars.find((o) => o.ownId === id && !o.burnt); if (!c) { g.spawnOwned(id, g.player.x, g.player.z); calla(); c = g.cars.find((o) => o.ownId === id && !o.burnt); if (!c) return null; c.garaje = true; } if (c.label) { c.mesh.remove(c.label); c.label = null; } c.secOk = true; flota.vistela(c); g.applyMods(c); return c; }
+  function coche(id) { if (!S.cars[id]) return null; let c = g.cars.find((o) => o.ownId === id && !o.burnt); if (!c) { if (window.__next?.coche?.fuera(id)) return null; /* lo dejaste en otro sitio, te lo han robado o está en el depósito */ g.spawnOwned(id, g.player.x, g.player.z); calla(); c = g.cars.find((o) => o.ownId === id && !o.burnt); if (!c) return null; c.garaje = true; } if (c.label) { c.mesh.remove(c.label); c.label = null; } c.secOk = true; flota.vistela(c); g.applyMods(c); return c; }
   const pon = (c, x, z, yaw) => { Object.assign(c, { x, z, yaw, vx: 0, vz: 0, mode: 'parked', driver: false, hp: Math.max(c.hp, 100), dead: false, boomT: 0 }); g.placeCar(c); };
   const orden = () => { const k = Object.keys(S.cars), f = nx().casa.plazas ?? []; return [...f.filter((q) => k.includes(q)), ...k.filter((q) => !f.includes(q))]; };
   function llena() { orden().slice(0, PLAZAS.length).forEach((id, i) => { let c = g.cars.find((o) => o.ownId === id && !o.burnt); if (c && (c === g.player.car || (Math.hypot(c.x - s.x, c.z - s.z) < 130 && !c.garaje))) return; c = coche(id); if (!c) return; const [x, z] = W(...PLAZAS[i]); pon(c, x, z, s.yaw); c.garaje = true; }); }
   function vacia() { for (const c of [...g.cars]) if (c.garaje && c !== g.player.car) g.removeCar(c); }
   /** Te sienta en el coche elegido: en casa sale por la puerta del garaje; fuera te lo acercan. */
   function conduce(id) {
-    if (S.inside || g.player.ocupado) return g.hint('Sal a la calle para sacar un coche', 2); if (S.wanted > 0) return g.hint('Con la policía detrás no te lo pueden acercar', 2.4); const c = coche(id); if (!c) return; c.garaje = false; const p = g.player; if (p.car && p.car !== c) { p.car.vx = p.car.vz = 0; g.enterExit(); } if (p.car === c) return;
+    if (S.inside || g.player.ocupado) return g.hint('Sal a la calle para sacar un coche', 2); if (S.wanted > 0) return g.hint('Con la policía detrás no te lo pueden acercar', 2.4); if (window.__next?.coche?.corta(id)) return; const c = coche(id); if (!c) return; c.garaje = false; const p = g.player; if (p.car && p.car !== c) { p.car.vx = p.car.vz = 0; g.enterExit(); } if (p.car === c) return;
     if (lejos() < 140) { const [x, z] = W(36, 5.5); pon(c, x, z, s.yaw + Math.PI / 2); } else { g.spawnOwned(id, p.x, p.z); calla(); } p.x = c.x; p.z = c.z; p.vy = 0; g.montar(c); nx().casa.ultimo = id; g.save(); g.banner(S.cars[id].n.toUpperCase(), '', 1.8);
   }
   // ---------- catálogo ----------

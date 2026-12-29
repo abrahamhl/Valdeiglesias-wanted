@@ -27,6 +27,7 @@ npm run -s mapa -- libre            siguiente número de bloque y de interior
 | Va lento, tarda en cargar o quieres añadir un efecto gráfico | `.claude/skills/rendimiento-y-graficos/SKILL.md` |
 | Frases y misiones de texto | `historia/LEEME.md` |
 | Cuentas, partida en la nube, online | `docs/GUIA.md`, apartados «Partida en la nube» y «Online» |
+| Modo limpio y lado oscuro, coche con GPS y robo, éxitos | `docs/next.md`, «Modo limpio, coche y éxitos» |
 | Modo guerrilla: bases, materiales, chatarrería, asaltos y peñas en la sala | `docs/next.md`, «Modo guerrilla» |
 | Next: coches, taller, casas, amigos, app de Android | `.agents/skills/next/SKILL.md` y `docs/next.md` |
 | Potencial, licencias y colaborar con otros juegos | `docs/estrategia.md` |

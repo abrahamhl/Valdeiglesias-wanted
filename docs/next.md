@@ -199,6 +199,23 @@ Para rehacer los recursos: `scripts/next-gente.mjs`, `npm run modelos -- next/ge
 - **Parque La Garnacha y vallas** (`comercio.js`, `patrocinios.json`): ver `docs/patrocinio.md`.
 - **Fotos** (`subidas.js`): se abren fuera del hilo del juego (`createImageBitmap`). Subir una de 1024 pasó de 19,4 a 1,9 ms en Chromium sin gráfica. La ropa y la cara del protagonista pasan primero: antes salía negro.
 
+## Modo limpio, coche y éxitos (29-12, app 0.11.0)
+**Modo limpio (`limpio-previa.js`, `oscuro.js`).** Next arranca sin ninguna referencia a drogas ni tabaco. Una persecución de la policía a unos camellos sí puede salir.
+- `limpio-previa.js` se carga antes que `game.js` y deja `window.__limpio`. En el juego normal (`index.html`) no existe y nada cambia.
+- Se limpia en tres capas: las listas del juego (tiendas, misiones, puertas), los textos al mostrarse (`limpia`, `opciones`) y una red de seguridad sobre toda la página y los rótulos dibujados. **Texto nuevo:** `tests/next-limpio.test.ts` avisa si algo se cuela en `game.js`, `next/*.js` o `historia/personajes.yaml`.
+- El lado oscuro se abre en una caseta sin rótulo al lado de la chatarrería, solo de 22 a 6, diciendo que se es mayor de edad. **Es una declaración, no una verificación.** Se guarda en el aparato (`localStorage.vw_oscuro`), no en la cuenta, y se recarga la página. Por la misma puerta se vuelve.
+- Lo que se llevaba encima pasa a `nx.aparte` al jugar en limpio y vuelve al activar el lado oscuro. No se pierde.
+- El casino, las apuestas y el alcohol siguen a la vista. Falta decidirlo: PEGI pone 18 a los juegos que simulan casino.
+
+**Tu coche (`coche.js`, en `nx.coche`).** Estados: `g` garaje, `c` en la calle, `r` robado, `d` depósito.
+- Se queda donde lo dejas y reaparece allí. Traerlo con la grúa cuesta 60 €. En la mansión cuenta como guardado; en un terreno tuyo no lo roban.
+- Lo pueden robar si llevas más de 5 min lejos de él: 1,2 % por minuto de día y 5 % de noche, con al menos 25 min entre robos. La alarma lo baja a un tercio. El tiempo es el jugado, no el del reloj.
+- Con GPS (400 €, **antes** del robo) sale en el mapa de 7 a 14 min. Sin él: preguntar (40 €), cámaras del centro (90 €) o denunciar. A los 30 min aparece en el depósito, junto al cuartel (120 €, más el 15 % de su precio si se quemó). Nunca se pierde.
+- Los ladrones son del juego. Que un jugador le robe el coche a otro necesita reglas nuevas en la base de datos.
+- Si sacas un coche del jugador por código, usa `g.spawnOwned`: `coche.corta` avisa si no está en el garaje. Para saberlo antes, `coche.fuera(id)`.
+
+**Éxitos (`logros.js`, en `nx.log`).** Una tabla, `LOGROS`, por roles. Cuentan lo que ya da experiencia (`prog.da(xp, motivo)`), así que una actividad nueva solo necesita su motivo. Los del lado oscuro no salen en la lista si no está activado.
+
 ## Modo guerrilla (29-12, app 0.10.0)
 Recoger, esconder, fabricar, construir y asaltar. Se inspira en las mecánicas de los juegos de supervivencia; no usa nada de la marca ni de los archivos de ninguno.
 - **Archivos:** `fortin.js` (cuentas puras: piezas, costes, apoyo, reparto del botín), `muros.js` (modelos), `guerrilla.js` (el modo entero), `chatarra.js` (chatarrería, camión y grúa), `clanes.js` (la sala).
