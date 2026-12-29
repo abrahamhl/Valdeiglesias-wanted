@@ -24,7 +24,7 @@ if (TOUCH) document.body.classList.add('touch');
 // ayuda de controles (portada y pausa)
 const KEYS_HELP = TOUCH
   ? [['Joystick izquierdo', 'andar'], ['Arrastrar a la derecha', 'mirar'], ['ENTRAR / COCHE', 'robar un coche'], ['PEGAR', 'pelear'], ['ACELERAR / FRENO', 'conducir'], ['MENÚ', 'pausa y ajustes']]
-  : [['WASD', 'moverse y conducir'], ['Ratón', 'mirar (haz clic en el juego)'], ['Shift', 'correr'], ['E', 'entrar / salir del coche'], ['Clic · Espacio', 'pegar'], ['Espacio', 'freno de mano'], ['Q · Tab', 'rueda de armas'], ['1-4 · R', 'cambiar de arma'], ['H · N', 'claxon · radio'], ['M · J', 'mapa · misiones'], ['I · P', 'inventario · móvil'], ['C', 'cámara'], ['Esc', 'pausa y menú']];
+  : [['WASD', 'moverse y conducir'], ['Ratón', 'mirar (haz clic en el juego)'], ['Shift', 'correr'], ['E', 'entrar / salir del coche'], ['Espacio', 'saltar · freno de mano'], ['Clic · V', 'pegar y disparar'], ['Clic derecho', 'apuntar'], ['Q · Tab', 'rueda de armas'], ['1-4 · R', 'cambiar de arma'], ['H · N', 'claxon · radio'], ['M · J', 'mapa · misiones'], ['I · P', 'inventario · móvil'], ['C', 'cámara'], ['Esc', 'pausa y menú']];
 function keysHelpHTML() { return KEYS_HELP.map(([k, v]) => `<span class="kh"><kbd>${k}</kbd>${v}</span>`).join(''); }
 $('keys').innerHTML = keysHelpHTML();
 
@@ -1389,7 +1389,7 @@ function carPhys(car, thr, steer, hand, dt) {
   let f0 = Math.sin(car.yaw), f1 = Math.cos(car.yaw), r0 = -f1, r1 = f0;
   let fw = car.vx * f0 + car.vz * f1, lat = car.vx * r0 + car.vz * r1;
   if (car.hp <= 0) thr = Math.min(thr, 0) * .3;
-  if (thr > 0) { if (fw < -0.5) fw += thr * 20 * dt; else fw += thr * (window.__next ? Math.min(car.acc, 2.6 + car.acc * .24 + (car.tiron || 0)) : car.acc) * (1 - Math.max(0, fw) / car.max) * dt; }
+  if (thr > 0) { if (fw < -0.5) fw += thr * 20 * dt; else fw += thr * (window.__next ? Math.min(car.acc, 2.6 + car.acc * .24 + (car.tiron || 0)) : car.acc) * (1 - Math.max(0, fw) / (window.__next?.punta?.(car.max) ?? car.max)) * dt; }
   else if (thr < 0) { if (fw > 0.5) fw += thr * (window.__next ? 14 : 22) * dt; else fw = Math.max(fw + thr * 6 * dt, -8); }
   fw -= (car.slope || 0) * 9.8 * .7 * dt;               // cuestas
   fw *= Math.exp(-(0.05 + (thr === 0 ? 0.28 : 0)) * dt);
@@ -1595,7 +1595,9 @@ var SKIN_AGE = { 'hombre-campo': 'old', 'hombre-traje': 'middleage', 'hombre-obr
 // _k corrige lo clara que es cada parte en la textura). La piel se elige por el tono del vecino.
 // Los modelos se bajan solo cuando hace falta uno de ese tipo cerca: no se cargan los 40 MB de golpe.
 // mujeres del juego (el resto de personajes con nombre son hombres; la gente de la calle va al azar)
-function esMujer(name) { return /^La /.test(name || '') || ['María Lastras', 'Rocío'].includes(name); }
+// Antes solo contaban «La …» y dos nombres sueltos: Laura, Nerea, Araceli, Lili o Mari Luz salían con cuerpo de hombre. Si añades una mujer con un nombre nuevo, ponlo aquí.
+const ELLAS = new Set('araceli lili luz mari maría maria maripuri puri chari charo rosa carmen pilar lola fabiola rocío rocio ana laura nerea marta lucía lucia nuria sara paula elena sonia nieves nayara jenni aroa sheila noa vero verónica conchi concha paqui encarna loli yoli yolanda sandra raquel patri patricia cristina andrea alba irene eva julia silvia mónica monica toñi merche mercedes dolores isabel teresa trini ángela angela inés ines clara lorena vanesa vane jessica tamara noelia natalia beatriz bea susana manuela antonia josefa pepa fermina remedios consuelo esperanza begoña olga alicia daniela carla sofía sofia martina valeria aurora lourdes montse gema doña abuela señora tía chica mujer vecina camarera dependienta cajera bibliotecaria dueña enfermera doctora profesora alcaldesa panadera'.split(' '));
+function esMujer(name) { const n = (name || '').trim(); return /^La /.test(n) || ELLAS.has((/^[\p{L}]+/u.exec(n) || [''])[0].toLowerCase()); }
 function skinLoad() { SKIN.ready = true; skinModel('hombre-sudadera'); for (const g of PEOPLE) skinUpgrade(g); }
 // En el móvil, las texturas de los modelos a 512 (lo aplica el cargador GLB): con los 12 tipos de vecino a 1024 se iban unos 250 MB en la gráfica y otro tanto en imágenes sueltas,
 // y Safari acababa cerrando el juego al rato de dar vueltas por el pueblo.
@@ -2941,7 +2943,8 @@ addEventListener('keydown', e => {
   if (e.code === 'KeyE' || e.code === 'KeyF' || e.code === 'Enter') actQ = true;
   if (e.code === 'KeyH') hornQ = true;
   if (e.code === 'KeyN' && player.car) setRadio((radioI + 1) % RADIO.length);
-  if (e.code === 'Space' && !player.car) punchQ = true; // Q abre la rueda de armas
+  if (e.code === 'Space' && !player.car) doJump(); // saltar; se pega y se dispara con el clic o con V (Control no: Control+W cierra la pestaña). Q abre la rueda de armas
+  if (e.code === 'KeyV' && !player.car) punchQ = true;
   if (e.code === 'KeyM') toggleMap();
   if (e.code === 'KeyC') { if (window.__next?.vista) window.__next.vista.siguiente(); else S.cam = (S.cam + 1) % 3; }
   if (e.code === 'KeyI') { if ($('ovInv').classList.contains('on')) $('ovInv').classList.remove('on'); else openInv(); }
@@ -3094,7 +3097,7 @@ function target() {
 function startMission(m) {
   S.mission = m; S.step = 0; S.armed = false; for (const id in markers) markers[id].g.visible = false;
   banner(m.name, m.race ? '¡Pasa por todos los puntos!' : '', 2.5);
-  if (m.race) { let d = 0, a = markers[m.id]; for (const st of m.steps) { const p = POI[st.to]; p.rp = p.rp || roadPointNear(p); d += Math.hypot(p.rp.x - a.x, p.rp.z - a.z); a = p.rp; } S.tLeft = Math.round(d * 1.45 / 11 + 25); }
+  if (m.race) { let d = 0, a = markers[m.id]; for (const st of m.steps) { const p = POI[st.to]; p.rp = p.rp || roadPointNear(p); d += Math.hypot(p.rp.x - a.x, p.rp.z - a.z); a = p.rp; } S.tLeft = Math.round(d * 1.45 / (window.__next ? 9.5 : 11) + 25); }
   beginStep();
 }
 function beginStep() {
@@ -3105,7 +3108,7 @@ function beginStep() {
   else if (st.fight) { S.wave = 0; spawnWave(); S.tLeft = 0; }
   else if (st.fire) { startFire(); S.tLeft = 0; }
   else if (st.gang) { S.tLeft = 0; const p = POI[st.at || 'chopera']; for (let i = 0; i < (st.n || 5); i++) { const b = newPelayero(p.x + mr(-12, 12), p.z + mr(-12, 12), i < 2 && !st.foe); b.mission = true; b.st = 'fight'; if (st.foe) foeLabel(b, st.foe); } banner(st.foe ? '¡SE LÍA!' : '¡LOS PELAYEROS!', st.foe ? st.foe + 's a la vista' : 'Vienen a por los de San Martín', 2); }
-  else if (!m.race) { const t = target(); S.tLeft = Math.round((Math.hypot(t.x - player.x, t.z - player.z) * 1.5 / 10 + 22) * (st.k || 1)); }
+  else if (!m.race) { const t = target(); S.tLeft = Math.round((Math.hypot(t.x - player.x, t.z - player.z) * 1.5 / (window.__next ? 8.8 : 10) + 22) * (st.k || 1)); }
   routeTimer = 0;
 }
 function spawnWave() {
@@ -3403,7 +3406,7 @@ function update(dt) {
     (window.__next?.conduce || carPhys)(pc, frozen ? 0 : inp.y, frozen ? 0 : -inp.x, inp.hand || frozen, dt);
     if (!pc.aire && hgt(pc.x, pc.z) < LAKE.y - .6 && (!COM || COM.enLago?.(pc.x, pc.z))) { pc.x = ox0; pc.z = oz0; pc.vx *= -.2; pc.vz *= -.2; }
     const hit = pc.aire ? 0 : collideCar(pc);
-    if (hit > (window.__next ? 4 : 7)) { if (window.__next) { pc.hp -= Math.max(0, hit - 9) * (pc.blin ? .4 : .85); if (!window.__next.golpe?.(hit)) sfxHit(); } else { pc.hp -= (hit - 7) * 2.2; sfxHit(); } camShake = Math.min(1, hit / 25); }
+    if (hit > (window.__next ? 4 : 7)) { if (window.__next) { pc.hp -= window.__next.dano?.(hit, pc.isTruck ? 2.5 : pc.tanque ? 26 : pc.blin ? 2.2 : 1) ?? 0; if (!window.__next.golpe?.(hit)) sfxHit(); } else { pc.hp -= (hit - 7) * 2.2; sfxHit(); } camShake = Math.min(1, hit / 25); }
     player.x = pc.x; player.z = pc.z; player.y = pc.aire ? pc.y : hgt(pc.x, pc.z);
   } else if (!frozen) {
     // movimiento relativo a la cámara (arriba = hacia donde mira la cámara)
@@ -3474,7 +3477,7 @@ function update(dt) {
       const nx = dx / d, nz = dz / d, pen = 2.05 - d, rv = (b.vx - a.vx) * nx + (b.vz - a.vz) * nz;
       if (rv < -2.5) {
         for (const c of [a, b]) if (c.mode === 'road') { c.mode = 'free'; c.idle = 0; }
-        if (a === pc || b === pc) { const o = a === pc ? b : a; if (!window.__next?.golpe?.(-rv)) sfxHit(); pc.hp -= Math.max(0, -rv - (window.__next ? 9 : 6)) * (window.__next ? .55 : 1.5); if (o.police && S.wanted < 2) crime(1, 1); gangAdd(Math.min(2, -rv / 12)); if (!o.police && Math.random() < .2) honk(o); camShake = Math.min(1, -rv / 20); }
+        if (a === pc || b === pc) { const o = a === pc ? b : a; if (!window.__next?.golpe?.(-rv)) sfxHit(); if (window.__next?.dano) { pc.hp -= window.__next.dano(-rv * .7, pc.isTruck ? 2.5 : pc.blin ? 2.2 : 1); if (!o.keep) o.hp -= window.__next.dano(-rv * .8); } else pc.hp -= Math.max(0, -rv - 6) * 1.5; if (o.police && S.wanted < 2) crime(1, 1); gangAdd(Math.min(2, -rv / 12)); if (!o.police && Math.random() < .2) honk(o); camShake = Math.min(1, -rv / 20); }
       }
       const ka = a.mode === 'road' ? 0 : b.mode === 'road' ? 1 : .5, kb = 1 - ka;
       a.x -= nx * pen * ka; a.z -= nz * pen * ka; b.x += nx * pen * kb; b.z += nz * pen * kb;
@@ -3584,7 +3587,7 @@ function updCamera(dt) {
     }
   }
   camS.spdK = lerp(camS.spdK || 0, clamp(spd / 30, 0, 1), 1 - Math.exp(-1.5 * dt));
-  let dist = (pc ? (pc.aire ? 15 : pc.isTruck || pc.agua ? 11 : pc.bike ? (window.__next ? 4.4 : 5.2) : window.__next ? (fovA < 1 ? 7.4 : 6.1) : 8) + camS.spdK * (window.__next ? 1.5 : 2.5) : window.__next ? 3.9 : 4.2) * (S.cam === 1 ? 1.7 : 1), pitch = camS.pitch;
+  let dist = (pc ? (pc.aire ? 15 : pc.isTruck || pc.agua || pc.tanque ? 11 : pc.bike ? (window.__next ? 4.4 : 5.2) : window.__next ? (fovA < 1 ? 7.4 : 6.1) : 8) + camS.spdK * (window.__next ? 1.5 : 2.5) : window.__next ? 3.9 : 4.2) * (S.cam === 1 ? 1.7 : 1), pitch = camS.pitch;
   if (S.cam === 2 && !S.inside) { dist = 38; pitch = 1.15; }
   if (S.inside) { pitch = .58; dist = 5.2; }
   const tun = pc && pc.dentro; if (tun) { pitch = -.03; dist = 13; }
@@ -4503,7 +4506,7 @@ function frAdd(id, n) { const before = frLevel(id); S.friends[id] = clamp(fr(id)
 const allies = [];
 function addAlly(c) {
   if (allies.find(a => a.c === c)) return; if (allies.length >= 2) return hint('Ya vas con dos colegas. Manda a uno a casa desde el móvil', 3);
-  const L = c.look || ['#888', '#e0ac83', '#333', '#222']; const g = personMesh(L[0], L[1], L[2], L[3], c.opt || {});
+  const L = c.look || ['#888', '#e0ac83', '#333', '#222']; const g = personMesh(L[0], L[1], L[2], L[3], Object.assign({ mujer: esMujer(c.name) }, c.opt));
   const nm = textSprite(c.name + ' ♥', .3, '#9eff9e', 'rgba(0,0,0,.6)'); nm.position.y = 2.15; g.add(nm);
   const a = { c, g, x: player.x + mr(-2, 2), z: player.z - 2, yaw: 0, ph: 0, cd: 0, punchT: 0, room: S.inside || null };
   collideCircle(a, .4, 0); c.hidden = true; c.g.visible = false; allies.push(a);
@@ -7018,7 +7021,8 @@ function rayCar(yaw, maxD) { // primer coche que cruza la línea de tiro
   return best ? { c: best, d: bd } : null;
 }
 function damageCar(c, n) {
-  if (c.burnt || (c.keep && !c.bike) || player.car === c) return; c.hp -= n; puff(sparkMat, c.x, (c.mesh ? c.mesh.position.y : 0) + 1, c.z, 4, { s0: .1, s1: .25, vy0: 1, vy1: 3, life: .3, spread: 3 });
+  if (c.burnt || (c.keep && !c.bike) || player.car === c) return; c.hp -= window.__next ? n * .6 : n; // en Next los coches aguantan más
+  puff(sparkMat, c.x, (c.mesh ? c.mesh.position.y : 0) + 1, c.z, 4, { s0: .1, s1: .25, vy0: 1, vy1: 3, life: .3, spread: 3 });
   if (c.hp <= 0 && !c.fuse) { c.fuse = mr(.8, 2); }
 }
 function shoot() {
@@ -7094,7 +7098,7 @@ function hookExplosions() {
     if (bikeK) { c.mesh.geometry = bikeGeo(bikeK, '#1c1c1c'); c.rider.visible = false; }
     flashBoom(c.x, c.mesh.position.y + 1.5, c.z);
     for (let i = 0; i < 6; i++) { const d = new THREE.Mesh(BOX, new THREE.MeshLambertMaterial({ color: 0x222222 })); d.scale.set(mr(.2, .6), mr(.05, .2), mr(.2, .6)); d.position.set(c.x, c.mesh.position.y + 1, c.z); scene.add(d); debris.push({ m: d, vx: mr(-8, 8), vy: mr(5, 11), vz: mr(-8, 8), t: 4 }); }
-    for (const o of cars) { if (o === c || o.burnt) continue; const d = Math.hypot(o.x - c.x, o.z - c.z); if (d < 8.5) { o.hp -= (8.5 - d) * 14; if (o.hp <= 0 && !o.fuse) o.fuse = mr(.35, 1.1); } }
+    for (const o of cars) { if (o === c || o.burnt) continue; const d = Math.hypot(o.x - c.x, o.z - c.z); if (d < 8.5) { o.hp -= (8.5 - d) * (window.__next ? 9 : 14); if (o.hp <= 0 && !o.fuse) o.fuse = mr(.35, 1.1); } }
     for (const b of brawlers) { const d = Math.hypot(b.x - c.x, b.z - c.z); if (d < 7 && b.st !== 'down' && (b.room || null) === null) hitPerson(b, c.x, c.z, 120); }
   };
 }
@@ -7502,9 +7506,10 @@ function betterTextures() {
 
 // ---------- guardado en la nube (tu cuenta de Claude) ----------
 let CLOUD = null, cloudT = 0, cloudDirty = false, cloudBusy = false;
+const SAVE_KEYS = ['inv', 'weap', 'ammo', 'eq', 'str', 'sta', 'fame', 'quests', 'known', 'hair', 'chap', 'gang', 'props', 'cars', 'biz', 'name', 'job', 'jobLv', 'jobSt', 'endings', 'friends', 'ctl', 'shirt', 'pant', 'dayN', 'drive', 'stash', 'party', 'valde', 'petTrophy', 'samuInv', 'bets', 'okupa', 'okupaDay', 'nx'];
 function applySave(sv) {
   S.money = sv.money || 0; S.done = sv.done || {}; if (sv.hq !== undefined) S.hq = sv.hq;
-  for (const k of ['inv', 'weap', 'ammo', 'eq', 'str', 'sta', 'fame', 'quests', 'known', 'hair', 'chap', 'gang', 'props', 'cars', 'biz', 'name', 'job', 'jobLv', 'jobSt', 'endings', 'friends', 'ctl', 'shirt', 'pant', 'dayN', 'drive', 'stash', 'party', 'valde', 'petTrophy', 'samuInv', 'bets', 'okupa', 'okupaDay', 'nx']) if (sv[k] !== undefined) S[k] = sv[k];
+  for (const k of SAVE_KEYS) if (sv[k] !== undefined) S[k] = sv[k];
   try { localStorage.setItem('valdeiglesias', JSON.stringify(sv)); } catch (e) { }
   updMoney(); updWeapHUD();
 }
@@ -7517,9 +7522,9 @@ async function cloudInit() {
     CLOUD = ref; cloudDirty = true;
   } catch (e) { }
 }
-async function cloudPush() {
+async function cloudPush(encima) { // encima: esta partida manda y borra lo que haya (elegirla a mano, o empezar de cero)
   if (!CLOUD || cloudBusy) return; cloudBusy = true; cloudDirty = false;
-  try { const sv = localStorage.getItem('valdeiglesias'); if (sv) await CLOUD.set({ ts: JSON.parse(sv).ts || Date.now(), json: sv }); } catch (e) { cloudDirty = true; }
+  try { const sv = localStorage.getItem('valdeiglesias'); if (CLOUD === CLOUD_FB && !encima) { if (!await subeNube()) cloudDirty = true; } else if (sv) await CLOUD.set({ ts: JSON.parse(sv).ts || Date.now(), json: sv }); } catch (e) { cloudDirty = true; }
   cloudBusy = false;
 }
 function hookSave() {
@@ -7662,19 +7667,67 @@ async function accToken() {
   try { const j = await accPost(`https://securetoken.googleapis.com/v1/token?key=${FB.key}`, { grant_type: 'refresh_token', refresh_token: ACC.rt }, true); ACC.tok = j.id_token; ACC.rt = j.refresh_token; ACC.uid = j.user_id; ACC.exp = Date.now() + (+j.expires_in - 60) * 1000; accSaveLocal(); return ACC.tok; }
   catch (e) { if (/caducado/.test(e.message)) accLogout(true); throw e; }
 }
-const docURL = () => `https://firestore.googleapis.com/v1/projects/${FB.project}/databases/(default)/documents/partidas/${ACC.uid}`;
+const docURL = () => `${ONL_EMU ? 'http://127.0.0.1:8080/v1/projects/demo-valdeiglesias-wanted' : 'https://firestore.googleapis.com/v1/projects/' + FB.project}/databases/(default)/documents/partidas/${ACC.uid}`;
 async function cloudGetDoc() {
   const t = await accToken(); let r;
   try { r = await fetch(docURL(), { headers: { Authorization: 'Bearer ' + t } }); } catch (e) { throw new AccError('Sin conexión.'); }
   if (r.status === 404) return null; if (!r.ok) throw new AccError('No se pudo leer la partida de la nube (' + r.status + ').');
-  const f = (await r.json()).fields || {}; return { json: f.json ? f.json.stringValue : '', ts: f.ts ? +f.ts.integerValue : 0 };
+  const j = await r.json(), f = j.fields || {}; return { json: f.json ? f.json.stringValue : '', ts: f.ts ? +f.ts.integerValue : 0, v: j.updateTime || '' };
 }
-async function cloudSetDoc(o) {
+async function cloudSetDoc(o, si) { // si: solo si en la nube sigue esa versión ('' = solo si aún no hay ninguna). false = otro aparato ha guardado antes
   const t = await accToken(); let r;
-  try { r = await fetch(docURL(), { method: 'PATCH', headers: { Authorization: 'Bearer ' + t, 'Content-Type': 'application/json' }, body: JSON.stringify({ fields: { json: { stringValue: o.json }, ts: { integerValue: String(Math.round(o.ts || Date.now())) }, name: { stringValue: ACC.user } } }) }); }
+  const cond = si !== undefined, name = docURL().replace(/^.*?\/v1\//, ''), write = { update: { name, fields: { json: { stringValue: o.json }, ts: { integerValue: String(Math.round(o.ts || Date.now())) }, name: { stringValue: ACC.user } } } };
+  if (cond) write.currentDocument = si ? { updateTime: si } : { exists: false };
+  try { r = await fetch(docURL().replace(/\/partidas\/.*$/, ':commit'), { method: 'POST', headers: { Authorization: 'Bearer ' + t, 'Content-Type': 'application/json' }, body: JSON.stringify({ writes: [write] }) }); }
   catch (e) { throw new AccError('Sin conexión.'); }
+  if (cond && [400, 404, 409, 412].includes(r.status)) { const e = await r.json().catch(() => ({})); if (/FAILED_PRECONDITION|ALREADY_EXISTS|NOT_FOUND|ABORTED/.test(e?.error?.status || '')) return false; }
   if (!r.ok) throw new AccError('No se pudo guardar en la nube (' + r.status + ').');
-  ACC.last = Date.now(); accRender();
+  baseNube(o.json, (await r.json().catch(() => ({}))).writeResults?.[0]?.updateTime || '');
+  ACC.last = Date.now(); accRender(); return true;
+}
+// ---- la misma cuenta en dos aparatos a la vez (móvil y ordenador) ----
+// Cada aparato recuerda la última partida que vio en la nube (la base). Al guardar, si otro aparato ha guardado mientras tanto, no se pisa:
+// se junta lo que ha cambiado cada uno desde esa base. El dinero, las balas y la experiencia se suman; lo demás, lo último que haya cambiado.
+let BASE = { uid: '', json: '', v: '' };
+try { Object.assign(BASE, JSON.parse(localStorage.getItem('vw_base') || '{}')); } catch (e) { }
+function baseNube(json, v) { BASE = { uid: ACC.uid, json, v }; if (ENVIOS.length) { ENVIOS = []; guardaEnvios(); } try { localStorage.setItem('vw_base', JSON.stringify(BASE)); } catch (e) { } }
+const baseVale = () => !!BASE.json && BASE.uid === ACC.uid;
+// Lo enviado sin confirmar (se cerró el juego, se cortó la red): cada guardado lleva el número de este aparato en `sinc`. Si la partida de la
+// nube trae uno de esos números, lo mío ya está dentro, y se compara con aquel envío: si no, el dinero se sumaría dos veces.
+let APARATO = '', ENVIOS = [];
+try { APARATO = localStorage.getItem('vw_disp') || ''; if (!APARATO) localStorage.setItem('vw_disp', APARATO = Math.random().toString(36).slice(2, 8)); ENVIOS = JSON.parse(localStorage.getItem('vw_envios') || '[]'); } catch (e) { }
+const guardaEnvios = () => { try { localStorage.setItem('vw_envios', JSON.stringify(ENVIOS)); } catch (e) { } };
+function marcaEnvio() { const sv = localSave(); if (!sv) return null; const c = sv.sinc = sv.sinc || {}; c[APARATO] = (c[APARATO] || 0) + 1; const json = JSON.stringify(sv); try { localStorage.setItem('valdeiglesias', json); } catch (e) { } ENVIOS.push({ uid: ACC.uid, n: c[APARATO], json }); if (ENVIOS.length > 3) ENVIOS.shift(); guardaEnvios(); return { json, ts: sv.ts }; }
+function baseDe(nube) { const n = nube?.sinc?.[APARATO], e = n && ENVIOS.find(q => q.uid === ACC.uid && q.n === n); try { return JSON.parse(e ? e.json : BASE.json); } catch (e2) { return {}; } }
+/* fusion:inicio (la prueba tests/fusion.test.ts saca este trozo tal cual) */
+const FUS_SUMA = /^(money|ammo|xp|pts|partidas|mis|co|fichas|ganadas)$/, FUS_ENTERO = /^(sitio|pos)$/;
+const fusObj = v => !!v && typeof v === 'object' && !Array.isArray(v), fusIgual = (a, b) => a === b || JSON.stringify(a) === JSON.stringify(b);
+function fusiona(base, aqui, nube, k = '', suma = false) {
+  if (fusIgual(aqui, nube) || fusIgual(nube, base)) return aqui; if (fusIgual(aqui, base)) return nube;
+  if (aqui === undefined || nube === undefined) return aqui === undefined ? nube : aqui; // uno lo quita y el otro lo cambia: se queda
+  if (FUS_ENTERO.test(k)) return aqui;
+  if (typeof aqui === 'number' && typeof nube === 'number') { if (!suma && !FUS_SUMA.test(k)) return Math.max(aqui, nube); const b = typeof base === 'number' ? base : 0, r = nube + aqui - b; return Math.min(aqui, nube, b) >= 0 ? Math.max(0, r) : r; }
+  if (fusObj(aqui) && fusObj(nube)) { const b = fusObj(base) ? base : {}, r = {}; for (const q of new Set([...Object.keys(nube), ...Object.keys(aqui)])) { const v = fusiona(b[q], aqui[q], nube[q], q, k === 'inv'); if (v !== undefined) r[q] = v; } return r; }
+  if (Array.isArray(aqui) && Array.isArray(nube) && [...aqui, ...nube].every(v => typeof v === 'string')) { const b = Array.isArray(base) ? base : []; return [...new Set([...aqui, ...nube])].filter(v => !b.includes(v) || (aqui.includes(v) && nube.includes(v))); }
+  return aqui;
+}
+/* fusion:fin */
+/** Mete en la partida en marcha lo que ha traído el otro aparato, sin cambiar los objetos de sitio (hay quien los tiene cogidos). */
+function vuelcaEn(d, o) { for (const k in d) if (!(k in o)) delete d[k]; for (const k in o) { if (fusObj(d[k]) && fusObj(o[k])) vuelcaEn(d[k], o[k]); else if (!fusIgual(d[k], o[k])) d[k] = o[k]; } }
+function juntaNube(cloud) { // todo seguido, sin esperas: entre leer la partida y escribirla no puede colarse un cambio
+  save(); const aqui = localSave() || {}; let nube, base; try { nube = JSON.parse(cloud.json); base = baseDe(nube); } catch (e) { return false; }
+  const r = fusiona(base, aqui, nube); r.ts = Date.now(); const vivos = {}; for (const k of SAVE_KEYS) if (r[k] !== undefined && !fusIgual(r[k], S[k])) { if (fusObj(S[k]) && fusObj(r[k])) vuelcaEn(S[k], r[k]); else S[k] = r[k]; vivos[k] = 1; }
+  S.money = r.money || 0; if (fusObj(r.done)) vuelcaEn(S.done, r.done); localStorage.setItem('valdeiglesias', JSON.stringify(r)); baseNube(cloud.json, cloud.v); updMoney(); updWeapHUD(); return true;
+}
+/** Sube la partida sin perder lo del otro aparato. Se reintenta si justo en medio guarda otra vez. */
+async function subeNube() {
+  for (let i = 0; i < 5; i++) {
+    if (i) await new Promise(ok => setTimeout(ok, Math.random() * 400 * i)); // que no se pisen los dos otra vez
+    const o = marcaEnvio(); if (!o) return true;
+    if (await cloudSetDoc(o, baseVale() ? BASE.v : '')) return true;
+    const c = await cloudGetDoc(); if (!c || !c.json) { baseNube('{}', c ? c.v : ''); continue; } if (!baseVale()) baseNube(c.json, c.v); else juntaNube(c);
+  }
+  return false;
 }
 // mismo formato que usa cloudPush(): get() → { exists, data() } y set({ ts, json })
 const CLOUD_FB = { async get() { const d = await cloudGetDoc(); return { exists: !!d, data: () => d }; }, set: o => cloudSetDoc(o) };
@@ -7704,8 +7757,10 @@ async function accSync(ask) {
   if (!cloud || !cloud.json) { cloudDirty = true; await cloudPush(); accMsg('Partida subida a la nube ✓'); return; }
   let csv = null; try { csv = JSON.parse(cloud.json); } catch (e) { }
   const lj = localStorage.getItem('valdeiglesias') || '';
-  if (lj === cloud.json || !csv) { accMsg('Todo al día ✓'); return; }
-  accMsg('');
+  // ya se conocían: se junta lo de aquí con lo que haya hecho el otro aparato, sin preguntar ni perder nada
+  if (csv && baseVale() && !saveEmpty(csv) && !saveEmpty(local)) { cloudDirty = true; if (BASE.v !== cloud.v) { const antes = JSON.stringify({ ...local, ts: 0 }); if (juntaNube(cloud) && !running && JSON.stringify({ ...localSave(), ts: 0 }) !== antes) takeCloud(localStorage.getItem('valdeiglesias')); } accMsg('Todo al día ✓'); return; }
+  if (lj === cloud.json || !csv) { baseNube(cloud.json, cloud.v); accMsg('Todo al día ✓'); return; }
+  accMsg(''); baseNube(cloud.json, cloud.v); // a partir de aquí, esta es la versión conocida
   // si la de la nube también está vacía no hay nada que traer: recargar aquí metía la página en un bucle sin fin
   if (saveEmpty(csv)) { cloudDirty = !saveEmpty(local); accMsg('Todo al día ✓'); return; }
   if (saveEmpty(local)) return takeCloud(cloud.json);
@@ -7715,7 +7770,7 @@ async function accSync(ask) {
   $('accPickL').innerHTML = saveSummary(local, 'La de este dispositivo');
   $('ovAcc').classList.add('pick');
   $('accPickC').onclick = () => { $('ovAcc').classList.remove('pick'); takeCloud(cloud.json); };
-  $('accPickL').onclick = async () => { $('ovAcc').classList.remove('pick'); cloudDirty = true; try { await cloudPush(); accMsg('Subida la partida de este dispositivo ✓'); } catch (e) { accMsg(e.message, true); } };
+  $('accPickL').onclick = async () => { $('ovAcc').classList.remove('pick'); cloudDirty = true; try { await cloudPush(true); accMsg('Subida la partida de este dispositivo ✓'); } catch (e) { accMsg(e.message, true); } };
 }
 function accLogout(expired) {
   Object.assign(ACC, { user: '', uid: '', rt: '', tok: '', exp: 0, last: 0 }); try { localStorage.removeItem('vw_acc'); } catch (e) { }
@@ -7748,7 +7803,7 @@ function wireAcc() {
     catch (er) { accMsg(er instanceof AccError ? er.message : 'Algo ha fallado. Prueba otra vez.', true); }
     go.disabled = false;
   });
-  $('accNow').onclick = async () => { accMsg('Guardando…'); try { save(); cloudDirty = true; CLOUD = CLOUD_FB; await cloudSetDoc({ json: localStorage.getItem('valdeiglesias') || '{}', ts: (localSave() || {}).ts || Date.now() }); accMsg('Guardado en la nube ✓'); } catch (e) { accMsg(e.message, true); } };
+  $('accNow').onclick = async () => { accMsg('Guardando…'); try { save(); cloudDirty = true; CLOUD = CLOUD_FB; if (!await subeNube()) throw new AccError('Tu otro aparato está guardando ahora mismo. Prueba otra vez.'); accMsg('Guardado en la nube ✓'); } catch (e) { accMsg(e.message, true); } };
   $('accOutB').onclick = () => { accLogout(); accMsg('Sesión cerrada. Tu partida sigue en este dispositivo.'); };
   $('accClose').onclick = () => { $('ovAcc').classList.remove('on'); relockSoon(); };
   $('ovAcc').addEventListener('click', e => { if (e.target.id === 'ovAcc' && !$('ovAcc').classList.contains('pick')) $('ovAcc').classList.remove('on'); });
@@ -10131,6 +10186,11 @@ function onlURL(path, q = '') {
   if (ONL_EMU) return `http://127.0.0.1:9000/${path}.json?ns=demo-valdeiglesias-wanted-default-rtdb&${tok}${q}`;
   return `${ONL_RTDB}/${path}.json?${tok}${q}`;
 }
+// Con la misma cuenta en el móvil y en el ordenador, cada aparato tiene su ficha (uid_m y uid_o): se ven y juegan a la vez.
+// Hace falta la regla nueva de nube/database.rules.json; si el servidor aún no la tiene, se usa la ficha de siempre (una por cuenta).
+ONL.suf = /Android|iPhone|iPad|Mobile/i.test(navigator.userAgent) || (/Macintosh/.test(navigator.userAgent) && navigator.maxTouchPoints > 1) ? '_m' : '_o'; ONL.sufOk = false; ONL.mias = []; ONL.no = 0;
+const onlId = () => ACC.uid ? ACC.uid + ONL.suf : '', onlBase = id => String(id).replace(/_[mo]$/, '');
+function onlSinSuf() { if (ONL.sufOk || !ONL.suf) return false; ONL.suf = ''; ONL.full = true; return true; }
 const onlNum = v => Math.round(v * 100) / 100;
 function onlVeh() { // qué llevas, en un texto corto que los demás saben dibujar
   const c = player.car; if (!c) return '';
@@ -10155,12 +10215,12 @@ async function onlSend(force) {
   ONL.lastSend = now;
   ONL.busy = true;
   try {
-    await accToken();
+    await accToken(); if (ONL.mias.push(st.p) > 12) ONL.mias.shift();
     const body = ONL.full ? { n: ACC.user, l: st.l, p: st.p, v: st.v, t: { '.sv': 'timestamp' } } : { p: st.p, v: st.v, t: { '.sv': 'timestamp' } };
     if (!ONL.full && st.l !== ONL.sentL) body.l = st.l; // la ropa solo cuando cambia
-    const r = await fetch(onlURL('online/pueblo/j/' + ACC.uid, '&print=silent'), { method: ONL.full ? 'PUT' : 'PATCH', body: JSON.stringify(body) });
-    if (r.ok) { ONL.ok = true; ONL.full = false; ONL.sentL = st.l; ONL.sent = key; ONL.sentT = now; }
-    else if (r.status === 401 || r.status === 403) { ONL.full = true; ACC.exp = 0; } // pase caducado o escritura rechazada: la próxima, completa y con pase nuevo
+    const r = await fetch(onlURL('online/pueblo/j/' + onlId(), '&print=silent'), { method: ONL.full ? 'PUT' : 'PATCH', body: JSON.stringify(body) });
+    if (r.ok) { ONL.ok = true; ONL.no = 0; ONL.sufOk = !!ONL.suf; ONL.full = false; ONL.sentL = st.l; ONL.sent = key; ONL.sentT = now; }
+    else if (r.status === 401 || r.status === 403) { ONL.full = true; ACC.exp = 0; if (++ONL.no > 1) onlSinSuf(); } // pase caducado o escritura rechazada: la próxima, completa y con pase nuevo
   } catch (e) { ONL.ok = false; onlStatus(); }
   ONL.busy = false;
 }
@@ -10186,7 +10246,9 @@ function onlListen() {
 }
 function onlPut(id, d, merge) {
   if (d === null) { onlDrop(id); return; }
-  if (id === ACC.uid) { if (d.t) ONL.off = d.t - Date.now(); return; } // mi propio eco: sirve para saber la hora del servidor
+  if (id === onlId()) {
+    if (!ONL.suf && d.p && !ONL.mias.includes(d.p) && !ONL.doble) { ONL.doble = true; hint('Esta cuenta está abierta en otro aparato. Tu progreso se junta solo, pero para verte en los dos hacen falta dos cuentas (o las reglas nuevas del online).', 7); }
+    if (d.t) ONL.off = d.t - Date.now(); return; } // mi propio eco: sirve para saber la hora del servidor
   if (!ONL.others[id]) { // ficha vieja de alguien que se cortó: no se dibuja, y si lleva más de 10 min se borra
     const age = Date.now() + ONL.off - ((d && d.t) || 0);
     if (age > 20000) { if (age > 660000 && !merge) fetch(onlURL('online/pueblo/j/' + id, '&print=silent'), { method: 'DELETE' }).catch(() => { }); return; }
@@ -10198,7 +10260,7 @@ function onlPut(id, d, merge) {
   if (p.length >= 3 && p.every(isFinite)) { o.tx = p[0]; o.tz = p[1]; o.ty = p[2]; o.th = p.length > 3 ? p[3] : null; if (o.new) { o.x = o.tx; o.z = o.tz; o.yaw = o.ty; o.h = o.th; } }
   if (o.d.l !== o.look) onlBody(o);
   if (o.d.v !== o.vc) onlVehMesh(o);
-  if (o.new && o.d.n) { o.new = false; if ((Date.now() + ONL.off) - (o.d.t || 0) < 15000) hint(o.d.n + ' está en el pueblo', 2.5); }
+  if (o.new && o.d.n) { o.new = false; if ((Date.now() + ONL.off) - (o.d.t || 0) < 15000) hint(onlBase(id) === ACC.uid ? 'Tu ' + (id.endsWith('_m') ? 'móvil' : 'ordenador') + ' está en el pueblo' : o.d.n + ' está en el pueblo', 2.5); }
   onlStatus();
 }
 function onlFetch(id) { // pide una ficha entera (nombre y ropa) una sola vez
@@ -10270,7 +10332,7 @@ function onlSet(on) {
 }
 function onlBye() { // al irte, se borra tu ficha (si no llega, los demás te quitan a los 20 s sin latido)
   if (!ACC.uid || !ACC.tok) return;
-  try { fetch(onlURL('online/pueblo/j/' + ACC.uid), { method: 'DELETE', keepalive: true }); } catch (e) { }
+  try { fetch(onlURL('online/pueblo/j/' + onlId()), { method: 'DELETE', keepalive: true }); } catch (e) { }
 }
 function buildBlock31() {
   const accIn = $('accIn');
@@ -10288,7 +10350,7 @@ function buildBlock31() {
   document.addEventListener('visibilitychange', () => { if (!ONL.on) return; if (document.hidden) onlBye(); else { ONL.full = true; onlSend(true); } });
   // al cerrar sesión se sale del online
   const oOut = accLogout; accLogout = (...a) => { if (ONL.on) onlSet(false); return oOut(...a); };
-  if (window.__game) Object.assign(window.__game, { drawBigMap: () => drawBigMap(), circs, ONL, onlSet, sleepTo, get emisoras() { return RADIOS37; }, get miMusica() { return myTracks; }, nube: { get uid() { return ACC.uid; }, get user() { return ACC.user; }, get rt() { return ACC.rt; }, accToken, onlURL, openAcc, caduca: () => { ACC.exp = 0; } } }); // lo que usa Next para las salas y las casas
+  if (window.__game) Object.assign(window.__game, { drawBigMap: () => drawBigMap(), circs, ONL, onlSet, sleepTo, get emisoras() { return RADIOS37; }, get miMusica() { return myTracks; }, nube: { get uid() { return onlId(); }, sinSuf: onlSinSuf, sufOk() { ONL.sufOk = !!ONL.suf; }, get user() { return ACC.user; }, get rt() { return ACC.rt; }, accToken, onlURL, openAcc, caduca: () => { ACC.exp = 0; } } }); // lo que usa Next para las salas y las casas
   onlStatus();
   if (localStorage.getItem('vw_online') === '1' && ACC.rt) onlSet(true);
 }
@@ -11555,7 +11617,7 @@ function zumDeath() {
   S.dead = 1; save(); try { cloudPush(); } catch (e) { }
   let ov = $('dead34'); if (!ov) { ov = document.createElement('div'); ov.id = 'dead34'; ov.style.cssText = 'position:fixed;inset:0;z-index:90;background:#000;color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;text-align:center;padding:24px;font-family:inherit'; document.body.appendChild(ov); }
   ov.innerHTML = '<div style="font-size:42px;font-weight:800;letter-spacing:2px">HAS MUERTO</div><div style="font-size:17px;max-width:420px;color:#ddd">El Zumbido no perdona. No encontraste a Paco Alexis a tiempo y San Martín se queda sin ti.<br><br>Esta partida ha terminado.</div><button id="dead34b" style="font-size:18px;padding:12px 22px;border-radius:12px;border:none;background:#ff2fb4;color:#fff;font-family:inherit">Empezar una partida nueva</button>';
-  $('dead34b').onclick = async () => { try { localStorage.setItem('valdeiglesias', JSON.stringify({ ts: Date.now() })); await cloudPush(); } catch (e) { } location.reload(); };
+  $('dead34b').onclick = async () => { try { localStorage.setItem('valdeiglesias', JSON.stringify({ ts: Date.now() })); await cloudPush(true); } catch (e) { } location.reload(); };
 }
 function buildBlock34() {
   const KEYS = ['aviHad', 'zumbido', 'zumbidoAt', 'zumHunt', 'dead'];
@@ -11716,7 +11778,7 @@ function updBlock35(dt) { if (S.grace > 0) S.grace -= dt; updCols(dt); updOrtu(d
 // =====================================================================
 
 // ---------------------------------------------------------------------
-//  1 · SALTAR (V en el ordenador, botón SALTAR en el móvil) Y TEJADOS
+//  1 · SALTAR (Espacio en el ordenador, botón SALTAR en el móvil) Y TEJADOS
 // ---------------------------------------------------------------------
 function roofH(b, lx, lz) { if (!b.rh) return b.top; const d = b.ax ? Math.abs(lz) / b.hd : Math.abs(lx) / b.hw; return b.eave + b.rh * (1 - Math.min(1, d)); }
 function carTopAt(x, z, curY) { let best = -1e9; for (const c of cars) { if (c === player.car || c.hidden || (c.mesh && !c.mesh.visible) || c.bike || c.moto) continue; const dx = x - c.x, dz = z - c.z; if (dx * dx + dz * dz > 9) continue; const f0 = Math.sin(c.yaw), f1 = Math.cos(c.yaw), lz = dx * f0 + dz * f1, lx = dx * f1 - dz * f0; if (Math.abs(lx) < .95 && Math.abs(lz) < 2.15) { const t = hgt(c.x, c.z) + (c.isTruck ? 2.8 : 1.45); if (t <= curY + .8 && t > best) best = t; } } return best; }
@@ -11724,7 +11786,6 @@ function roofAt(x, z, curY) { if (S.inside || S.onTower) return -1e9; let best =
 function jumpUI() {
   const pb = $('bRun'); if (pb && !$('bJump')) { const b = document.createElement('button'); b.className = 'cb'; b.id = 'bJump'; b.textContent = 'SALTAR'; pb.after(b); b.addEventListener('pointerdown', e => { e.preventDefault(); e.stopPropagation(); doJump(); }); }
   const st = document.createElement('style'); st.textContent = 'body.incar #bJump{display:none}#bJump{background:#2d5a8a}'; document.head.appendChild(st);
-  addEventListener('keydown', e => { if (e.code === 'KeyV' && !e.repeat && running && !typing(e)) doJump(); });
 }
 function updJumpAnim(dt) { if (!(player.jumpT > 0) || !player.g.userData.arms) return; player.jumpT -= dt; const [a1, a2] = player.g.userData.arms; a1.rotation.x = a2.rotation.x = -2.4 * Math.min(1, player.jumpT * 3); }
 
@@ -11945,7 +12006,7 @@ function roofCourse() {
 const MIS_ROOF = { id: 'tejados', name: 'Por los tejados', pay: 250, side: true, hidden: 1, noOffer: true, noGate: true,
   steps: [
     { to: 'q_roof0', txt: 'Ve al punto de salida: hay unas cajas para subir al tejado', k: 1.5 },
-    { txt: 'Salta por los tejados y pasa por todos los aros (V o SALTAR)', custom: { begin: () => roofStart(), upd: () => ROOF.rings.length > 0 && ROOF.rings.every(r => r.done) } },
+    { txt: 'Salta por los tejados y pasa por todos los aros (Espacio o SALTAR)', custom: { begin: () => roofStart(), upd: () => ROOF.rings.length > 0 && ROOF.rings.every(r => r.done) } },
   ], after: () => roofEnd() };
 function roofPrep() {
   const ch = roofCourse(); if (!ch) return false; ROOF.chain = ch; const b0 = ch[0], gx = b0.x + (b0.hw + 1.2) * b0.c, gz = b0.z + (b0.hw + 1.2) * b0.s; ROOF.start = { x: gx, z: gz, b0 };
@@ -13359,6 +13420,7 @@ function updSpawn43() {
   if (!S.chap || S.inside || player.car) return; // partida nueva: empieza la historia donde toca
   const h = homeSpot43(); if (!h) return;
   player.x = h.x; player.z = h.z; player.y = hgt(h.x, h.z); player.vx = player.vz = 0; camS.x = player.x - 5; camS.z = player.z; camS.y = player.y + 3;
+  if (window.__next) return; // en Next se vuelve al último sitio (next/ultimo.js) o a la mansión
   setTimeout(() => hint('Apareces en ' + (h.n === 'tu casa' ? 'tu casa, debajo de Hogares' : h.n.toLowerCase()), 3), 4500);
 }
 
@@ -15380,5 +15442,5 @@ if (TOUCH) canvas.addEventListener('webglcontextrestored', () => { if (running) 
 applyQuality();
 requestAnimationFrame(loop);
 boot();
-window.__game = { tactil: { ped, joy, set mano(v) { tHand = v; }, get corre() { return tCorre; }, set corre(v) { tCorre = v; } }, cGrid, nombreMision: (id) => (MISSIONS.find((m) => m.id === id) || { name: 'Misión' }).name, get rain() { return rain; }, fastTravel: (...a) => fastTravel(...a), newCop, roadblocks, markers, endEvent, gpsGoal, drawBigMap: () => drawBigMap(), radioAudio, doJump, roofAt, playerPunch: () => playerPunch(), get ruta() { return customRoute; }, set ruta(p) { customRoute = p && { x: p.x, z: p.z, t: 1e9, user: true }; routeTimer = 0; }, ROOM_NAMES, startMission2: m => startMission(m), addBld, addPlat, addChar, startDJ: (...a) => startDJ(...a), nightAdd: v => { clockT = (clockT + v * DAY_LEN) % DAY_LEN; }, fade: () => fade(), clearBrawlers: () => clearBrawlers(), pickM, SHIRTS, SKINS, PANTS, WEAP, W_ORDER, ITEMS, SHOPS, equip: w => equip2(w), updWeapHUD: () => updWeapHUD(), get handMesh() { return handMesh; }, spawnFoes: (...a) => spawnFoes(...a), foeLabel, newPelayero, djStep, bossStep, startSideM: m => startSide(m), endMission: (a, b) => endMission(a, b), nextStep: () => nextStep(), respawn: (...a) => respawn(...a), damageCar: (c, n) => damageCar(c, n), puff, smokeMat, fireMat, sparkMat, blood, groundAt, roadPointNear, enterExit: () => enterExit(), dropPickup, sfxShot: (k, x, z) => sfxShot(k, x, z), sacude: k => { camShake = Math.max(camShake, k); }, clearEvtFoes, startMusic: a => startMusic(a), stopMusic: () => stopMusic(), nodes, bGrid, get storyMk() { return storyMk; }, STORYN: () => STORY.length, MS: () => MS, get COM() { return COM; }, TSP, ARB, get AC() { return AC; }, get master() { return master; }, SND, get radioI() { return radioI; }, get hora() { return clockT / DAY_LEN * 24 % 24; }, beep, removeCar, collideCircle: (o, r, b, y) => collideCircle(o, r, b, y), carAlarm: c => carAlarm(c), findRoute: (a, b, c, d) => findRoute(a, b, c, d), routeTo, setWanted, personMesh, roomNPC, playCine, orbitShot, faceShot, twoShot, banner, hint, uiSnd, save, updMoney, textSprite, setOpts, closeDlg: () => closeDlg(), dlgText: (a, b) => dlgText(a, b), openDialog: o => openDlg(o), echar, knock, hitPerson, crime, inp, camera, nearSeg, uiOpen, addMision: m => MISSIONS.push(m), IY, shopWall, lampPie, addCirc, footMinMax, CARSN: () => HUECOS && HUECOS.length, PERF, renderer, sun, hemi, matCar, get rinfo() { return renderer.info; }, scene, HOUSES, hogaresDlg, get mg() { return mg; }, setWeather, setRadio, explodeCar, spawnRoadblock, get heli() { return heli; }, lanchas: () => lanchas(), frAdd, circs, get mapa() { return { img: mapImg, bounds, MS }; }, startEvent, evt, carMods, saveMods, applyMods, CARSHOP, montar, makeCar, placeCar: c => placeCar(c), addAlly, allies, JOBS, startShift, startJobStory, djHit, get mini() { return mini; }, roadHitEx, chr, STORY, startChapter, PROPS, dealerDlg, propDlg, spawnOwned, gangAdd, get cine() { return cine; }, nextShot, startSide: id => startSide(MISSIONS.find(m => m.id === id)), renderMisList2, gameProgress, MISSIONS, inNPC, setClock: v => clockT = v * DAY_LEN, openPhone, phoneApp, callJaki, CHECKS, toggleMap, enterRoom, exitRoom, openShop, useItem, addItem, DOORS, CHARS, fires, ball, ROOMS, openDlg, findInteract, fxS, info: () => ({ calls: renderer.info.render.calls, tris: renderer.info.render.triangles, geos: renderer.info.memory.geometries }), S, player, cars, peds, segs, blds, POI, brawlers, camS, hgt, startMission: id => startMission(MISSIONS.find(m => m.id === id)) };
+window.__game = { esMujer, tactil: { ped, joy, set mano(v) { tHand = v; }, get corre() { return tCorre; }, set corre(v) { tCorre = v; } }, cGrid, nombreMision: (id) => (MISSIONS.find((m) => m.id === id) || { name: 'Misión' }).name, get rain() { return rain; }, fastTravel: (...a) => fastTravel(...a), newCop, roadblocks, markers, endEvent, gpsGoal, drawBigMap: () => drawBigMap(), radioAudio, doJump, roofAt, playerPunch: () => playerPunch(), get ruta() { return customRoute; }, set ruta(p) { customRoute = p && { x: p.x, z: p.z, t: 1e9, user: true }; routeTimer = 0; }, ROOM_NAMES, startMission2: m => startMission(m), addBld, addPlat, addChar, startDJ: (...a) => startDJ(...a), nightAdd: v => { clockT = (clockT + v * DAY_LEN) % DAY_LEN; }, fade: () => fade(), clearBrawlers: () => clearBrawlers(), pickM, SHIRTS, SKINS, PANTS, WEAP, W_ORDER, ITEMS, SHOPS, equip: w => equip2(w), updWeapHUD: () => updWeapHUD(), get handMesh() { return handMesh; }, spawnFoes: (...a) => spawnFoes(...a), foeLabel, newPelayero, djStep, bossStep, startSideM: m => startSide(m), endMission: (a, b) => endMission(a, b), nextStep: () => nextStep(), respawn: (...a) => respawn(...a), damageCar: (c, n) => damageCar(c, n), puff, smokeMat, fireMat, sparkMat, blood, groundAt, roadPointNear, enterExit: () => enterExit(), dropPickup, sfxShot: (k, x, z) => sfxShot(k, x, z), sacude: k => { camShake = Math.max(camShake, k); }, clearEvtFoes, startMusic: a => startMusic(a), stopMusic: () => stopMusic(), nodes, bGrid, get storyMk() { return storyMk; }, STORYN: () => STORY.length, MS: () => MS, get COM() { return COM; }, TSP, ARB, get AC() { return AC; }, get master() { return master; }, SND, get radioI() { return radioI; }, get hora() { return clockT / DAY_LEN * 24 % 24; }, beep, removeCar, collideCircle: (o, r, b, y) => collideCircle(o, r, b, y), carAlarm: c => carAlarm(c), findRoute: (a, b, c, d) => findRoute(a, b, c, d), routeTo, setWanted, personMesh, roomNPC, playCine, orbitShot, faceShot, twoShot, banner, hint, uiSnd, save, updMoney, textSprite, setOpts, closeDlg: () => closeDlg(), dlgText: (a, b) => dlgText(a, b), openDialog: o => openDlg(o), echar, knock, hitPerson, crime, inp, camera, nearSeg, uiOpen, addMision: m => MISSIONS.push(m), IY, shopWall, lampPie, addCirc, footMinMax, CARSN: () => HUECOS && HUECOS.length, PERF, renderer, sun, hemi, matCar, get rinfo() { return renderer.info; }, scene, HOUSES, hogaresDlg, get mg() { return mg; }, setWeather, setRadio, explodeCar, spawnRoadblock, get heli() { return heli; }, lanchas: () => lanchas(), frAdd, circs, get mapa() { return { img: mapImg, bounds, MS }; }, startEvent, evt, carMods, saveMods, applyMods, CARSHOP, montar, makeCar, placeCar: c => placeCar(c), addAlly, allies, JOBS, startShift, startJobStory, djHit, get mini() { return mini; }, roadHitEx, chr, STORY, startChapter, PROPS, dealerDlg, propDlg, spawnOwned, gangAdd, get cine() { return cine; }, nextShot, startSide: id => startSide(MISSIONS.find(m => m.id === id)), renderMisList2, gameProgress, MISSIONS, inNPC, setClock: v => clockT = v * DAY_LEN, openPhone, phoneApp, callJaki, CHECKS, toggleMap, enterRoom, exitRoom, openShop, useItem, addItem, DOORS, CHARS, fires, ball, ROOMS, openDlg, findInteract, fxS, info: () => ({ calls: renderer.info.render.calls, tris: renderer.info.render.triangles, geos: renderer.info.memory.geometries }), S, player, cars, peds, segs, blds, POI, brawlers, camS, hgt, startMission: id => startMission(MISSIONS.find(m => m.id === id)) };
 }

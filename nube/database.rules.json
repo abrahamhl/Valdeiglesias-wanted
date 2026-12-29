@@ -7,7 +7,7 @@
         "j": {
           ".read": "auth != null",
           "$uid": {
-            ".write": "auth != null && (auth.uid === $uid || (!newData.exists() && data.child('t').val() < now - 600000))",
+            ".write": "auth != null && ((auth.uid === $uid || $uid === auth.uid + '_m' || $uid === auth.uid + '_o') || (!newData.exists() && data.child('t').val() < now - 600000))",
             ".validate": "newData.hasChildren(['n', 'l', 'p', 'v', 't'])",
             "n": { ".validate": "newData.isString() && auth.token.email === newData.val() + '@jugadores.valdeiglesias-wanted.firebaseapp.com'" },
             "l": { ".validate": "newData.isString() && newData.val().length <= 40" },
@@ -20,11 +20,11 @@
       },
       "salas": {
         "$cod": {
-          ".read": "auth != null && data.child('j').child(auth.uid).exists()",
+          ".read": "auth != null && (data.child('j').child(auth.uid).exists() || data.child('j').child(auth.uid + '_m').exists() || data.child('j').child(auth.uid + '_o').exists())",
           ".validate": "$cod.matches(/^[A-HJ-NP-Z2-9][A-HJ-NP-Z2-9][A-HJ-NP-Z2-9][A-HJ-NP-Z2-9][A-HJ-NP-Z2-9][A-HJ-NP-Z2-9]$/)",
           "j": {
             "$uid": {
-              ".write": "auth != null && (auth.uid === $uid || (!newData.exists() && data.child('t').val() < now - 600000))",
+              ".write": "auth != null && ((auth.uid === $uid || $uid === auth.uid + '_m' || $uid === auth.uid + '_o') || (!newData.exists() && data.child('t').val() < now - 600000))",
               ".validate": "newData.hasChildren(['n', 'c', 'e', 'm', 't'])",
               "n": { ".validate": "newData.isString() && auth.token.email === newData.val() + '@jugadores.valdeiglesias-wanted.firebaseapp.com'" },
               "c": { ".validate": "newData.isString() && newData.val().length <= 140" },
@@ -37,9 +37,9 @@
             }
           },
           "plan": {
-            ".write": "auth != null && data.parent().child('j').child(auth.uid).exists()",
+            ".write": "auth != null && (data.parent().child('j').child(auth.uid).exists() || data.parent().child('j').child(auth.uid + '_m').exists() || data.parent().child('j').child(auth.uid + '_o').exists())",
             ".validate": "newData.hasChildren(['de', 'k', 'q', 'h', 't'])",
-            "de": { ".validate": "newData.val() === auth.uid" },
+            "de": { ".validate": "newData.val() === auth.uid || newData.val() === auth.uid + '_m' || newData.val() === auth.uid + '_o'" },
             "k": { ".validate": "newData.isString() && newData.val().matches(/^(quedada|carrera|batalla|golpe|airsoft|deriva|monte|caza|pesca)$/)" },
             "q": { ".validate": "newData.isString() && newData.val().length <= 30" },
             "h": { ".validate": "newData.isNumber() && newData.val() > now - 60000 && newData.val() < now + 600000" },
@@ -49,7 +49,7 @@
           "voz": {
             "$para": {
               "$de": {
-                ".write": "auth != null && root.child('online/salas/' + $cod + '/j/' + auth.uid).exists() && (auth.uid === $de || (auth.uid === $para && !newData.exists()))",
+                ".write": "auth != null && (root.child('online/salas/' + $cod + '/j').child(auth.uid).exists() || root.child('online/salas/' + $cod + '/j').child(auth.uid + '_m').exists() || root.child('online/salas/' + $cod + '/j').child(auth.uid + '_o').exists()) && ((auth.uid === $de || $de === auth.uid + '_m' || $de === auth.uid + '_o') || ((auth.uid === $para || $para === auth.uid + '_m' || $para === auth.uid + '_o') && !newData.exists()))",
                 ".validate": "newData.hasChildren(['s', 't'])",
                 "s": { ".validate": "newData.isString() && newData.val().length <= 9000" },
                 "t": { ".validate": "newData.val() === now" },

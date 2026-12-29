@@ -17,7 +17,7 @@ export const MOTORES = {
 };
 export const DE = { zaeta: 'seis', kiri10: 'seis', horiz: 'seis', bav2: 'plano', bav3: 'plano', roadster: 'plano', libeccio: 'plano', pleya: 'boxer', padel: 'turbo4', sigil: 'turbo4', asti: 'turbo4', kiri86: 'turbo4', suvx: 'v8', titan: 'v8', exter: 'v8', lifted: 'v8', bokaroo: 'v8', eugene: 'v8', riverside: 'v8', gourami: 'v12', saba: 'v12', conquer: 'diesel', furgon: 'diesel', lct: 'diesel' };
 /** Motor que lleva un vehículo. */
-export const motorDe = (c) => c.agua || c.aire || c.tren ? c.motor ?? 'coche' : c.isTruck ? 'diesel' : c.bike ? { cross: 'mono', ciclo: 'mono', moto: 'tetra' }[c.bike] ?? null : DE[c.nxF?.n] ?? (c.vk === 'van' ? 'diesel' : 'coche');
+export const motorDe = (c) => c.agua || c.aire || c.tren || c.tanque ? c.motor ?? 'coche' : c.isTruck ? 'diesel' : c.bike ? { cross: 'mono', ciclo: 'mono', moto: 'tetra' }[c.bike] ?? null : DE[c.nxF?.n] ?? (c.vk === 'van' ? 'diesel' : 'coche');
 const lim = (v, a, b) => Math.max(a, Math.min(b, v));
 /** Explosiones por segundo de este motor a estas revoluciones (900 al ralentí, 6.600 al corte). */
 export const explosiones = (t, rpm) => { const [a, b] = MOTORES[t].f; return a + (lim(rpm, 850, 6700) - 900) / 5700 * (b - a); };
@@ -27,9 +27,16 @@ export function mezcla(t, f) {
   // cada trozo aguanta solo casi todo su terreno y el cambio se hace a mitad de camino: dos motores a la vez hacen batido
   const u = lim(Math.log(f / B[i][2]) / Math.log(B[i + 1][2] / B[i][2]), 0, 1), w = lim((u - .3) / .4, 0, 1); return B.map((_, k) => k === i ? Math.cos(w * Math.PI / 2) : k === i + 1 ? Math.sin(w * Math.PI / 2) : 0);
 }
+const SUAVE = new Float32Array(1025).map((_, i) => { const x = i / 512 - 1; return Math.tanh(x * 1.7) / 1.7 * .74; });
+/** Hasta qué agudo se oye el motor desde dentro del coche: rueda sordo y se abre al pisar. */
+export const abreDentro = (r, carga, libre) => (460 + r * .18 + carga * (900 + r * .55)) * (libre ? 1.45 : 1);
 /** Un motor sonando. da(tipo) devuelve su grabación ya leída, o null si aún no está. */
 export function creaMotor(A, da, destino) {
-  const lp = A.createBiquadFilter(), sal = A.createGain(), pan = A.createStereoPanner ? A.createStereoPanner() : null; lp.type = 'lowpass'; lp.Q.value = .5; sal.gain.value = 0; lp.connect(sal); if (pan) { sal.connect(pan); pan.connect(destino); } else sal.connect(destino);
+  const lp = A.createBiquadFilter(), sal = A.createGain(), pan = A.createStereoPanner ? A.createStereoPanner() : null; lp.type = 'lowpass'; lp.Q.value = .5; sal.gain.value = 0;
+  // Cuerpo: dos realces que persiguen la explosión del motor y su doble (lo que se nota en el pecho), y una saturación suave que
+  // redondea los picos. Sin esto la grabación, hecha con el capó abierto, sonaba a lata.
+  const pe = A.createBiquadFilter(), pe2 = A.createBiquadFilter(), hoj = A.createBiquadFilter(), sat = A.createWaveShaper(); pe.type = pe2.type = 'peaking'; pe.Q.value = 1.1; pe2.Q.value = 1.3; pe.gain.value = 7; pe2.gain.value = 5; hoj.type = 'peaking'; hoj.frequency.value = 2900; hoj.Q.value = .8; hoj.gain.value = -4; sat.curve = SUAVE;
+  lp.connect(hoj); hoj.connect(pe); pe.connect(pe2); pe2.connect(sat); sat.connect(sal); if (pan) { sal.connect(pan); pan.connect(destino); } else sal.connect(destino);
   let tipo = null, N = []; const mata = (q, en = .12) => { q.v.gain.setTargetAtTime(0, A.currentTime, en / 3); q.s.stop(A.currentTime + en + .05); q.s.onended = () => q.v.disconnect(); };
   return {
     get suena() { return N.filter(Boolean).length; }, get tipo() { return tipo; },
@@ -42,7 +49,7 @@ export function creaMotor(A, da, destino) {
         if (!q) { const s = A.createBufferSource(), v = A.createGain(); s.buffer = b; s.loop = true; s.loopStart = ini / HZ; s.loopEnd = (ini + largo) / HZ; s.playbackRate.value = f / F; v.gain.value = 0; s.connect(v); v.connect(lp); s.start(0, s.loopStart + Math.random() * largo / HZ * .9); q = N[i] = { s, v }; }
         q.v.gain.setTargetAtTime(w[i], T, .03); q.s.playbackRate.setTargetAtTime(f / F, T, .025);
       }
-      sal.gain.setTargetAtTime(vol * M.vol, T, .04); lp.frequency.setTargetAtTime(abre, T, .05); if (pan) pan.pan.setTargetAtTime(lado, T, .06);
+      { const h = Math.max(45, f); pe.frequency.setTargetAtTime(h, T, .04); pe2.frequency.setTargetAtTime(h * 2, T, .04); } sal.gain.setTargetAtTime(vol * M.vol, T, .04); lp.frequency.setTargetAtTime(abre, T, .05); if (pan) pan.pan.setTargetAtTime(lado, T, .06);
     },
   };
 }

@@ -10,7 +10,7 @@ export function creaAccion(g, op, { arsenal, sonido, prog }) {
   const S = g.S, poses = new WeakMap(), caidos = new Set(), velo = document.createElement('div'), st = document.createElement('style');
   velo.id = 'nxVelo'; st.textContent = '#nxVelo{position:fixed;inset:0;pointer-events:none;z-index:0;opacity:0;background:radial-gradient(ellipse at center,#0000 calc(62% - var(--c,0)*52%),#1a0000d9 calc(100% - var(--c,0)*38%),#000 calc(128% - var(--c,0)*34%))}#nxNegro{position:fixed;inset:0;pointer-events:none;z-index:1;background:#000;opacity:0}body.lowhp #hurt{opacity:0!important;animation:none!important}'; document.head.append(st);
   const negro = document.createElement('div'); negro.id = 'nxNegro'; document.body.prepend(velo, negro);
-  let salto = null, balas = S.ammo, eq0 = S.eq, apunta = 0, tiro = 9, visto = 0, corro = 0, late = 0, tP = 0, avisado = 0, k0 = -1, muerte = 0, tI = 3;
+  let salto = null, balas = S.ammo, eq0 = S.eq, apunta = 0, tiro = 9, visto = 0, corro = 0, late = 0, tP = 0, avisado = 0, k0 = -1, muerte = 0, tI = 3, raro = 0;
   const pon = (m, n, x) => { const u = m.userData; if (u.accion?.n !== n) u.accion = { n, t: 0, v: 1, ...x }; };
   /** Giros de los brazos en el instante t de una animación (se leen una vez por esqueleto). */
   function brazos(k, n, t) {
@@ -26,6 +26,12 @@ export function creaAccion(g, op, { arsenal, sonido, prog }) {
     if (!salto) return; salto.alto = Math.max(salto.alto, alto);
     if (alto > .35 && vy < 4 && u.accion?.n !== 'SaltoAire' && !p.cl) u.accion = { n: 'SaltoAire', t: 0, v: 1, bucle: true, salto: 1 };
     if (alto < .3 && vy <= .01) { const corre = Math.hypot(p.vx, p.vz) > 2.5; if (!u.accion || u.accion.salto) u.accion = salto.alto > 4 ? { n: 'Rodar', t: 0, v: 1.5, salto: 1 } : corre ? null : { n: 'SaltoCae', t: .05, v: 1.9, a: .75, salto: 1 }; salto = null; sonido.golpe?.(); }
+  }
+  /** De pie en el suelo no se vuela ni se nada: si alguien (un vehículo, un salto, un minijuego) deja puesta esa postura, o el cuerpo torcido, se quita. */
+  function endereza(dt) {
+    const p = g.player, u = p.g.userData, G = p.g, N = window.__next, n = u.accion?.n, aire = n === 'NadaQuieto' || n === 'Nada' || n === 'SaltoAire', torcido = Math.abs(G.rotation.x) > .02 || Math.abs(G.rotation.z) > .02;
+    if (!(aire || torcido || u.pose) || p.car || p.ocupado || p.cl || p.nada || u.nada || N?.salto?.on || S.over > 0 || g.cine || p.y - Math.max(g.groundAt(p.x, p.z, p.y), g.roofAt?.(p.x, p.z, p.y) ?? -1e9) > .3) { raro = 0; return; }
+    if ((raro += dt) < .25) return; raro = 0; if (aire) { u.accion = null; salto = null; } if (torcido) G.rotation.x = G.rotation.z = 0; if (u.pose) u.pose = null;
   }
   /** Quien cae se desploma en vez de volcarse como una tabla. */
   function desploma() {
@@ -51,7 +57,7 @@ export function creaAccion(g, op, { arsenal, sonido, prog }) {
     corrillo, corre, get negro() { return muerte; }, get apuntando() { return apunta > 0; }, encara,
     antes(dt) {
       if (!(dt > 0)) return; const p = g.player, A = g.WEAP[S.eq], u = p.g.userData, gun = !!A?.gun && !p.car && !p.ocupado && S.over <= 0;
-      salta(); desploma(); policia(dt);
+      salta(); endereza(dt); desploma(); policia(dt);
       if ((tI -= dt) <= 0) { tI = 2; const n = prog.nx(); if (!n.arma && !g.cine && !S.inside && !S.mission && S.over <= 0) { n.arma = 1; if (!S.weap.pistola) { arsenal.da('pistola', 60); g.banner('PISTOLA Y 60 BALAS', 'Toca el dibujo del arma para cambiar a los puños', 3.6); } } }
       if (S.eq === eq0 && S.ammo < balas) { tiro = 0; apunta = 2.6; susto(); } eq0 = S.eq; balas = S.ammo; tiro += dt; apunta -= dt;
       if (gun && (apunta > 0 || window.__next?.vista?.apunta) && !salto && !u.accion) encara(p.g, tiro);

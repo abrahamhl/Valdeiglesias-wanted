@@ -56,7 +56,7 @@ export function creaCosta(g, op, { comarca, obrador: O, deriva, taller, guion: G
     for (let i = 0; i < 3; i++) { k.caja('', 6.6, 0, -6.6 + i * 1.6, 1.3, 1.3, 1.4, '#141618'); k.mol('').tubo(5.93, .65, -6.6 + i * 1.6, .5, .5, .05, '#30353b', 0, 0, Math.PI / 2, 18).tubo(5.9, .65, -6.6 + i * 1.6, .16, .16, .06, '#8d949b', 0, 0, Math.PI / 2, 12); } k.mol('luz').caja(0, 4.2, -4, 8, .1, .3, '#ff4fb0').caja(-7.8, 2.4, -4, .08, .1, 9, '#39d5ff').caja(7.8, 3, -4, .08, .1, 9, '#39d5ff');
     k.persona(3, .6, -.4, 'Hablar', ['#1b1b1d', '#c98e68', '#3a3d40', '#1b1512']); k.persona(-3.4, -4, 1.4, 'Interactuar', ['#8d1f14', '#e0ac83', '#24303a', '#5a3a22']); k.puerta(0, 3.4, 6, 'Hablar con el Titi', 'EL TITI', titi);
   } });
-  const chapa = (m) => { const f = g.CARSHOP.find((q) => q.nx === m); return f ?? null; }, enCoche = () => { const c = g.player.car; return c?.nxF && !c.police && !c.bike && !c.aire && !c.agua && !c.tren ? c : null; };
+  const chapa = (m) => { const f = g.CARSHOP.find((q) => q.nx === m); return f ?? null; }, enCoche = () => { const c = g.player.car; return c?.nxF && !c.police && !c.bike && !c.aire && !c.agua && !c.tanque && !c.tren ? c : null; };
   function titi() {
     const c = enCoche(), f = c && chapa(c.nxF.n), mio = c && (c.ownId || c.mine), op1 = [];
     if (c) op1.push(['Trucarlo: centralita, escape libre y graves', () => { g.closeDlg(); taller.abre(c, true); }]);

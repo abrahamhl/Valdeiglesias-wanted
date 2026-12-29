@@ -8,6 +8,8 @@ export function leeSenal(t) { try { const q = JSON.parse(t); return q && (q.k ==
 
 /** iPhone: como juego suena aunque el interruptor esté en silencio; con la voz abierta hay que dejarle el micrófono. */
 export const sesion = (voz) => { try { if (navigator.audioSession) navigator.audioSession.type = voz ? 'play-and-record' : 'playback'; } catch { /* sin eso, suena como siempre */ } };
+/** Fichas de la misma cuenta: uid, uid_m (móvil) y uid_o (ordenador). */
+export const mismaCuenta = (a, b) => String(a).replace(/_[mo]$/, '') === String(b).replace(/_[mo]$/, '');
 export function creaVoz(g, op, salas, { RTC = globalThis.RTCPeerConnection, micro = (c) => navigator.mediaDevices.getUserMedia(c) } = {}) {
   const P = new Map(), H = D.createElement('div'), st = D.createElement('style'); let on = false, mudo = false, mic = null, ses = '', t = 0, error = '', cambio = null, medidor = null, sala = null;
   st.textContent = '#nxVo{position:fixed;left:max(14px,env(safe-area-inset-left));top:calc(max(12px,env(safe-area-inset-top)) + 8px);z-index:9;display:none;color:#fff;font:700 17px/1.3 "Barlow Condensed","Arial Narrow",sans-serif;text-shadow:0 1px 3px #000,0 0 4px #000}#nxVo.on{display:block}#nxVo button{min-height:44px;padding:0 14px;border:0;background:#000a;color:#fff;font:inherit}#nxVo button.no{color:#ff8a78}#nxVo span{display:block;opacity:.7}#nxVo span.si{opacity:1;color:#7dff8a}'; D.head.append(st); H.id = 'nxVo'; H.innerHTML = '<button></button><div></div>'; D.body.append(H); H.firstChild.onclick = () => calla();
@@ -37,7 +39,8 @@ export function creaVoz(g, op, salas, { RTC = globalThis.RTCPeerConnection, micr
     antes(dt) {
       if (!on || !(dt > 0) || (t -= Math.max(dt, .016)) > 0) return; t = CADA / 1000; if (salas.codigo !== sala) return cuelga(); if (salas.estado !== 'dentro') return; const V = salas.voz ?? {}, yo = salas.yo, vivos = new Set(salas.gente.map((q) => q.id));
       for (const id of P.keys()) if (!vivos.has(id) || !V[id]?.[id]) quita(id);
-      for (const id of vivos) { if (id === yo) continue; const el = V[id]?.[id]?.s; if (typeof el !== 'string') continue; const q = P.get(id), s = leeSenal(V[yo]?.[id]?.s); if (q) q.t += CADA / 1000;
+      for (const id of vivos) { if (mismaCuenta(id, yo)) continue; // tu otro aparato: se acoplaría el sonido
+        const el = V[id]?.[id]?.s; if (typeof el !== 'string') continue; const q = P.get(id), s = leeSenal(V[yo]?.[id]?.s); if (q) q.t += CADA / 1000;
         if (llama(yo, id)) { if (!q || q.el !== el || (q.estado !== 'dentro' && q.t > 14)) propon(id, el); else if (s?.k === 'answer' && s.a === el && s.b === ses && q.pc.signalingState === 'have-local-offer' && !q.r) { q.r = 1; q.pc.setRemoteDescription({ type: 'answer', sdp: s.d }).catch(() => quita(id)); } }
         else if (s?.k === 'offer' && s.a === el && s.b === ses && q?.de !== s.d) contesta(id, s); }
       for (const q of P.values()) q.habla = nivel(q.m) > 22; void medidor; pinta();

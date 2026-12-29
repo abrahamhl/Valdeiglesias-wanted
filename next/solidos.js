@@ -105,7 +105,7 @@ export function creaSolidos(g, op, { detalle, coches, luces }) {
 
   // ---- coches que vuelcan o saltan por los aires ----
   function cocheSuelto(c, vel, gi) {
-    if (sueltos.has(c) || c.bike || c.agua || c.aire || c.tren || !c.mesh) return null; const m = c.mesh, e = c.nxF?.e, a = (e?.ancho ?? 1.8) / 2, h = (e?.alto ?? 1.4) / 2, l = (e?.largo ?? 4.2) / 2; if (empujan.has(c)) { quita(empujan.get(c)); empujan.delete(c); }
+    if (sueltos.has(c) || c.bike || c.agua || c.tanque || c.aire || c.tren || !c.mesh) return null; const m = c.mesh, e = c.nxF?.e, a = (e?.ancho ?? 1.8) / 2, h = (e?.alto ?? 1.4) / 2, l = (e?.largo ?? 4.2) / 2; if (empujan.has(c)) { quita(empujan.get(c)); empujan.delete(c); }
     q0.setFromEuler(m.rotation); W.set(0, h, 0).applyQuaternion(q0); const r = mete(m, [a * .94, h * .92, l * .96], c.isTruck ? 3500 : 1250, m.position.x + W.x, m.position.y + W.y + .05, m.position.z + W.z, q0, vel, gi, { coche: c, dy: h, roce: .45, bote: .12 }); if (r) { sueltos.add(c); c.vx = c.vz = 0; c.fw = 0; } return r;
   }
   function onda(x, y, z, r = 8, menos = null) {
@@ -130,7 +130,7 @@ export function creaSolidos(g, op, { detalle, coches, luces }) {
   function empuja(dt) {
     const pl = g.player; let algo = cu.length > 0;
     for (const c of g.cars) {
-      if (!c.mesh || c.agua || c.aire || c.tren) continue; const d = Math.hypot(c.x - pl.x, c.z - pl.z); if (d > 110) { previa.delete(c); continue; } const v = Math.hypot(c.vx, c.vz), a = previa.get(c);
+      if (!c.mesh || c.agua || c.tanque || c.aire || c.tren) continue; const d = Math.hypot(c.x - pl.x, c.z - pl.z); if (d > 110) { previa.delete(c); continue; } const v = Math.hypot(c.vx, c.vz), a = previa.get(c);
       if (c.burnt) { if (a && !a.q && d < 110) revientaCoche(c); previa.set(c, { q: 1 }); continue; }
       // un golpe muy fuerte de tu coche hace volcar al del tráfico
       if (a && !a.q && c !== pl.car && pl.car && !c.bike && !c.police && !c.noSteal && c.driver && a.modo === 'road' && c.mode === 'free' && Math.hypot(pl.car.x - c.x, pl.car.z - c.z) < 6 && !window.__next?.carreras?.on) { const yo2 = previa.get(pl.car), rv = yo2 ? Math.hypot(yo2.vx - a.vx, yo2.vz - a.vz) : 0;
@@ -138,7 +138,7 @@ export function creaSolidos(g, op, { detalle, coches, luces }) {
       previa.set(c, { vx: c.vx, vz: c.vz, modo: c.mode }); if (piezas.has(c) && c.hp >= 100) { for (const o of piezas.get(c).m) { c.mesh.remove(o); o.geometry.dispose(); } piezas.delete(c); }
       if (v > 2 && d < 70 && !c.alto) { const f0 = Math.sin(c.yaw), f1 = Math.cos(c.yaw), s = Math.sign(c.vx * f0 + c.vz * f1) || 1, l = (c.nxF?.e.largo ?? (c.bike ? 1.8 : 4.2)) / 2, w = c.bike ? .4 : (c.nxF?.e.ancho ?? 1.8) / 2, av = v * dt + .55;
         detalle.cerca(c.x + f0 * s * l, c.z + f1 * s * l, 2.6 + av, (k, L, j, px, pz) => { const D = MUEBLES[k]; if (!D || v < D.v || (c.bike && D.m > 40)) return; const rx = px - c.x, rz = pz - c.z, u = (rx * f0 + rz * f1) * s, q = rx * f1 - rz * f0; if (u < 0 || u > l + av + D.c[2] || Math.abs(q) > w + Math.min(D.c[0], .4) + .06) return;
-          const e = suelta(k, L, j, [c.vx * (.75 + Math.random() * .3) + f1 * q * 2, 1.2 + v * (.1 + 12 / (60 + D.m) * .5), c.vz * (.75 + Math.random() * .3) - f0 * q * 2]); if (!e) return; algo = true; const n = frenazo(1, D.m); c.vx *= n; c.vz *= n; if (c === pl.car) { g.sacude(Math.min(.5, D.m / 220)); if (D.m > 20) c.hp -= D.m * v * .003; } if (t - sonado > .12) { sonado = t; window.__next?.golpe?.(Math.min(16, 3 + v * D.m / 160), px, pz); } }); }
+          const e = suelta(k, L, j, [c.vx * (.75 + Math.random() * .3) + f1 * q * 2, 1.2 + v * (.1 + 12 / (60 + D.m) * .5), c.vz * (.75 + Math.random() * .3) - f0 * q * 2]); if (!e) return; algo = true; const n = frenazo(1, D.m); c.vx *= n; c.vz *= n; if (c === pl.car) { g.sacude(Math.min(.5, D.m / 220)); if (D.m > 20) c.hp -= D.m * v * .0009; } if (t - sonado > .12) { sonado = t; window.__next?.golpe?.(Math.min(16, 3 + v * D.m / 160), px, pz); } }); }
       // empujador: solo si hay algo con peso cerca
       const cerca = algo && !sueltos.has(c) && cu.some((e) => e.coche !== c && Math.abs(e.x - c.x) + Math.abs(e.z - c.z) < 14); let b = empujan.get(c); if (!cerca) { if (b) { quita(b); empujan.delete(c); } continue; }
       const m = c.mesh, h = (c.nxF?.e.alto ?? 1.4) / 2; q0.setFromEuler(m.rotation); W.set(0, h, 0).applyQuaternion(q0); const x = m.position.x + W.x, y = m.position.y + W.y, z = m.position.z + W.z;
@@ -153,7 +153,8 @@ export function creaSolidos(g, op, { detalle, coches, luces }) {
     const c = e.coche; W.copy(Y).applyQuaternion(e.o.quaternion); if (c.burnt) return; if (W.y > .7) { p0.set(0, 0, 1).applyQuaternion(e.o.quaternion); c.yaw = Math.atan2(p0.x, p0.z); c.mode = c.driver ? 'free' : 'parked'; c.idle = 0; fuera(i); g.placeCar(c); } else if (c.hp > 0) c.hp = 0; // panza arriba: arde y acaba explotando
   }
   const api = {
-    get on() { return !!J && !roto; }, onda, tiro, restos: (...a) => { try { return restos(...a); } catch { return false; } }, cocheSuelto, suelta, cuerpos: cu, get n() { return { cuerpos: cu.length, losas: losas.size, empujan: empujan.size }; },
+    get on() { return !!J && !roto; }, onda, /** Ha cambiado una casa: las losas de alrededor se vuelven a hacer. */
+    olvida(x, z, r) { for (const [k, L] of losas) if (Math.abs(L.x - x) < LADO / 2 + r && Math.abs(L.z - z) < LADO / 2 + r) { L.b.forEach(quita); losas.delete(k); } }, tiro, restos: (...a) => { try { return restos(...a); } catch { return false; } }, cocheSuelto, suelta, cuerpos: cu, get n() { return { cuerpos: cu.length, losas: losas.size, empujan: empujan.size }; },
     antes(dt) {
       tocados.length = 0; if (dt <= 0 || roto) return; t += dt; if (g.S.inside || !listo()) return;
       try {
@@ -161,7 +162,7 @@ export function creaSolidos(g, op, { detalle, coches, luces }) {
         ley.ji.Step(Math.min(dt, .05), dt > .02 ? 2 : 1); const pl = g.player;
         for (let i = cu.length - 1; i >= 0; i--) {
           const e = cu[i], p = e.b.GetPosition(), r = e.b.GetRotation(), x = p.GetX(), y = p.GetY(), z = p.GetZ(); e.t += dt; if (!Number.isFinite(x + y + z)) { fuera(i); continue; } e.x = x; e.z = z; q1.set(r.GetX(), r.GetY(), r.GetZ(), r.GetW()); const vivo = e.b.IsActive(), d = Math.hypot(x - pl.x, z - pl.z);
-          if (vivo) { pisa(x, z, 3); const w = e.b.GetLinearVelocity(), v = Math.hypot(w.GetX(), w.GetY(), w.GetZ()); if (e.v - v > 3 && e.m > 3 && d < 45 && t - sonado > .16) { sonado = t; window.__next?.golpe?.(Math.min(e.coche ? 14 : 8, 3 + (e.v - v) * (e.coche ? 1 : .5)), x, z); if (e.coche || e.m > 60) g.puff(g.sparkMat, x, y - e.dy * .8, z, 5, { s0: .05, s1: .14, vy0: .5, vy1: 3, life: .3, spread: 3 }); } e.v = v; }
+          if (vivo) { pisa(x, z, 3); const w = e.b.GetLinearVelocity(), v = Math.hypot(w.GetX(), w.GetY(), w.GetZ()); if (e.v - v > 3 && e.m > 3 && d < 45 && t - sonado > .16) { sonado = t; if (e.coche && !e.coche.burnt) e.coche.hp -= window.__next?.dano?.(e.v - v) ?? 0; window.__next?.golpe?.(Math.min(e.coche ? 14 : 8, 3 + (e.v - v) * (e.coche ? 1 : .5)), x, z); if (e.coche || e.m > 60) g.puff(g.sparkMat, x, y - e.dy * .8, z, 5, { s0: .05, s1: .14, vy0: .5, vy1: 3, life: .3, spread: 3 }); } e.v = v; }
           if (y < g.hgt(x, z) - 4 || (e.vida && e.t > e.vida && d > 12) || (e.mueble && e.t > 40 && d > 95 && Math.hypot(e.mueble.x - pl.x, e.mueble.z - pl.z) > 95) || (e.coche && !g.cars.includes(e.coche))) { fuera(i); continue; }
           const o = e.o; W.set(0, e.dy, 0).applyQuaternion(q1); if (e.coche) { const c = e.coche; if (pl.car === c || (c.mode === 'chase')) { fuera(i); continue; } c.x = x; c.z = z; c.vx = c.vz = 0; tocados.push([o, o.position.x, o.position.y, o.position.z, o.rotation.x, o.rotation.y, o.rotation.z]); }
           o.position.set(x - W.x, y - W.y, z - W.z); o.quaternion.copy(q1); if (e.coche && !e.fin && (!vivo || e.t > 7)) { e.fin = 1; posa(e, i); }

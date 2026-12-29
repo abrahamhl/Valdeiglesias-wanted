@@ -48,7 +48,7 @@ export function creaGuia(g, op, { guion: G, cronica, incendio, prog, extra }) {
   const calle = (x, z, r = 60) => { const q = g.nearSeg(x, z, r, (s) => s.drive && s.w > 3.5); if (!q) return null; const s = q.s, o = Math.max(0, s.w / 2 - 1.7); return { x: s.ax + s.dx * q.t - s.dz * o, z: s.az + s.dz * q.t + s.dx * o, n: s.name || '' }; };
   const ruido = (de, a, b) => { for (let i = 0; i < 14; i++) { const an = R() * 6.283, d = a + R() * (b - a), q = calle(de.x + Math.cos(an) * d, de.z + Math.sin(an) * d); if (q) { const l = Math.hypot(q.x - de.x, q.z - de.z); if (l > a * .75 && l < b * 1.2) return q; } } return null; };
   const destino = (de, a, b) => { const L = Object.values(P).filter((p) => p?.name && !/^(q_|d_)/.test(p.id ?? '') && p.kind !== 'nx' && (() => { const d = Math.hypot(p.x - de.x, p.z - de.z); return d > a && d < b; })()); if (!L.length) return null; const p = g.pickM(L); p.rp ??= g.roadPointNear(p); return p; };
-  const enCoche = () => { const c = g.player.car; return !!c && !c.bike && !c.agua && !c.aire && !c.tren; };
+  const enCoche = () => { const c = g.player.car; return !!c && !c.bike && !c.agua && !c.tanque && !c.aire && !c.tren; };
   const fin = (xp) => G.haz('Hecho', () => prog.da(xp, 'trabajillo'), () => true);
   const TARDE = ['¿Esto venía andando?', 'Ya he cenado, desayunado y me he divorciado.', 'Una estrella. Y porque no hay media.'];
   const CARGA = {

@@ -2,16 +2,16 @@
 const T = window.THREE, CLAVE = 'vw_next_carreras';
 export const CIRCUITOS = [
   { id: 'casco', n: 'Vuelta al casco', por: ['toros', 'castillo', 'cristo', 'conchas'], premio: 700, vmax: 21, rival: 'La Trini' },
-  { id: 'ermitas', n: 'Las tres ermitas', por: ['ecce', 'sangre', 'supeco', 'cristo'], premio: 1300, vmax: 26, rival: 'El Nano' },
-  { id: 'pantanos', n: 'Carretera de los Pantanos', por: ['supeco', 'pelayos'], premio: 2600, vmax: 37, rival: 'La Sombra', ida: true },
-  { id: 'ferro', n: 'Sprint de la Estación', desde: 'estacion', por: ['piscina', 'cristo'], premio: 900, vmax: 27, rival: 'Raíles' },
-  { id: 'bajada', n: 'Bajada de la Sangre', desde: 'sangre', por: ['conchas', 'castillo'], premio: 1100, vmax: 28, rival: 'La Trini', ida: true },
-  { id: 'poligono', n: 'Noche en el Supeco', desde: 'supeco', por: ['valder', 'toros'], premio: 1900, vmax: 33, rival: 'El Nano' },
+  { id: 'ermitas', n: 'Las tres ermitas', por: ['ecce', 'sangre', 'supeco', 'cristo'], premio: 1300, vmax: 24, rival: 'El Nano' },
+  { id: 'pantanos', n: 'Carretera de los Pantanos', por: ['supeco', 'pelayos'], premio: 2600, vmax: 30, rival: 'La Sombra', ida: true },
+  { id: 'ferro', n: 'Sprint de la Estación', desde: 'estacion', por: ['piscina', 'cristo'], premio: 900, vmax: 24, rival: 'Raíles' },
+  { id: 'bajada', n: 'Bajada de la Sangre', desde: 'sangre', por: ['conchas', 'castillo'], premio: 1100, vmax: 25, rival: 'La Trini', ida: true },
+  { id: 'poligono', n: 'Noche en el Supeco', desde: 'supeco', por: ['valder', 'toros'], premio: 1900, vmax: 28, rival: 'El Nano' },
 ];
 /** Un circuito por su nombre corto, o una carrera libre de un sitio a otro: 'castillo>estacion'. */
-export function circuitoDe(id, nombre = (k) => k) { const c = CIRCUITOS.find((q) => q.id === id); if (c) return c; const m = /^([a-z]{2,12})>([a-z]{2,12})$/.exec(id ?? ''); return m && m[1] !== m[2] ? { id, n: `${nombre(m[1])} → ${nombre(m[2])}`, desde: m[1], por: [m[2]], premio: 600, vmax: 31, rival: 'El Nano', ida: true } : null; }
+export function circuitoDe(id, nombre = (k) => k) { const c = CIRCUITOS.find((q) => q.id === id); if (c) return c; const m = /^([a-z]{2,12})>([a-z]{2,12})$/.exec(id ?? ''); return m && m[1] !== m[2] ? { id, n: `${nombre(m[1])} → ${nombre(m[2])}`, desde: m[1], por: [m[2]], premio: 600, vmax: 27, rival: 'El Nano', ida: true } : null; }
 /** Suaviza una ruta de puntos y la deja con uno cada `paso` metros: [{x,z,s,yaw,v}], con la velocidad que admite cada curva. */
-export function traza(puntos, vmax, paso = 4, lateral = 7) {
+export function traza(puntos, vmax, paso = 4, lateral = 6) {
   let P = puntos.filter((p, i) => !i || Math.hypot(p.x - puntos[i - 1].x, p.z - puntos[i - 1].z) > .5);
   for (let k = 0; k < 2; k++) { const Q = [P[0]]; for (let i = 0; i < P.length - 1; i++) { const a = P[i], b = P[i + 1], l = Math.hypot(b.x - a.x, b.z - a.z), m = Math.min(.25, 5 / l); Q.push({ x: a.x + (b.x - a.x) * m, z: a.z + (b.z - a.z) * m }, { x: b.x + (a.x - b.x) * m, z: b.z + (a.z - b.z) * m }); } Q.push(P[P.length - 1]); P = Q; }
   const R = []; let queda = 0, s = 0; for (let i = 0; i < P.length - 1; i++) { const a = P[i], b = P[i + 1], l = Math.hypot(b.x - a.x, b.z - a.z); while (queda <= l) { const k = l ? queda / l : 0; R.push({ x: a.x + (b.x - a.x) * k, z: a.z + (b.z - a.z) * k, s, yaw: Math.atan2(b.x - a.x, b.z - a.z), v: vmax }); s += paso; queda += paso; } queda -= l; }

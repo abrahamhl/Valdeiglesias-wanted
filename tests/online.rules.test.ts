@@ -96,4 +96,18 @@ describe.skipIf(!process.env.FIREBASE_DATABASE_EMULATOR_HOST)('reglas del online
     await assertSucceeds(remove(ref(db('luis'), `${v}/luis/ana`))); // quien la recibe la puede borrar
     await assertSucceeds(remove(ref(db('ana'), `${v}/ana/ana`)));
   });
+  it('la misma cuenta en el móvil y el ordenador: una ficha por aparato, y solo suyas', async () => {
+    await assertSucceeds(set(ref(db('ana'), 'online/pueblo/j/ana_m'), ficha('ana')));
+    await assertSucceeds(set(ref(db('ana'), 'online/pueblo/j/ana_o'), ficha('ana')));
+    await assertFails(set(ref(db('luis'), 'online/pueblo/j/ana_m'), ficha('luis')));
+    await assertFails(set(ref(db('ana'), 'online/pueblo/j/ana_x'), ficha('ana')));
+    const S2 = 'online/salas/HJKLMN', yo = { n: 'ana', c: '', e: '', m: '', t: serverTimestamp() };
+    await assertSucceeds(set(ref(db('ana'), S2 + '/j/ana_m'), yo));
+    await assertSucceeds(set(ref(db('ana'), S2 + '/j/ana_o'), yo));
+    await assertSucceeds(get(ref(db('ana'), S2)));
+    await assertFails(get(ref(db('luis'), S2)));
+    await assertSucceeds(set(ref(db('ana'), S2 + '/plan'), { de: 'ana_o', k: 'airsoft', q: 'x', h: Date.now() + 12000, t: serverTimestamp() }));
+    await assertSucceeds(set(ref(db('ana'), S2 + '/voz/luis/ana_m'), { s: 'x', t: serverTimestamp() }));
+    await assertFails(set(ref(db('luis'), S2 + '/voz/ana_m/luis'), { s: 'x', t: serverTimestamp() }));
+  });
 });

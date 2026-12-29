@@ -19,6 +19,7 @@
     "test:next": "node scripts/humo.mjs --next",
     "test:rules:unit": "vitest run tests/firebase.rules.test.ts tests/online.rules.test.ts",
     "test:rules": "firebase emulators:exec --config nube/firebase.json --project demo-valdeiglesias-wanted --only auth,firestore,database \"npm run test:rules:unit\"",
+    "test:aparatos": "firebase emulators:exec --config nube/firebase.json --project demo-valdeiglesias-wanted --only auth,firestore,database \"node scripts/dos-aparatos.mjs\"",
     "test:all": "npm run typecheck && npm run lint && npm test && npm run build && npm run test:e2e && npm run test:rules",
     "comprobar": "node scripts/comprobar.mjs",
     "next:navegador": "node scripts/next-navegador.mjs",

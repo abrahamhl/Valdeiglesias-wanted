@@ -4,7 +4,7 @@ export const presupuesto = (hp, grua = false) => Math.round((100 - Math.max(0, M
 export const CHATARRA = { id: 'chatarra', n: 'Utilitario de desguace', price: 600, color: '#8a5a3a', v: 'civil', acc: 7.4, max: 28 };
 export function creaMecanico(g, op, O) {
   const S = g.S; let d = null;
-  const cerca = (m) => { const p = g.player; if (p.car && !p.car.aire && !p.car.agua && !p.car.tren) return p.car; let b = null, D = m; for (const c of g.cars) { if (!c.mine && !c.ownId) continue; const q = Math.hypot(c.x - p.x, c.z - p.z); if (q < D) { D = q; b = c; } } return b; };
+  const cerca = (m) => { const p = g.player; if (p.car && !p.car.aire && !p.car.agua && !p.car.tanque && !p.car.tren) return p.car; let b = null, D = m; for (const c of g.cars) { if (!c.mine && !c.ownId) continue; const q = Math.hypot(c.x - p.x, c.z - p.z); if (q < D) { D = q; b = c; } } return b; };
   const paga = (n) => { if (S.money < n) { g.hint(`Te faltan ${n - S.money} €`, 2.2); return false; } S.money -= n; g.updMoney(); g.save(); return true; };
   function repara(c, grua) { const n = presupuesto(c.hp, grua); if (c.burnt) return g.hint('Eso ya no es un coche, es un cenicero', 2.4); if (!paga(n)) return; c.hp = 100; c.dead = false; c.boomT = 0; g.uiSnd('success'); g.banner(grua ? 'GRÚA EN CAMINO… Y LISTO' : 'COMO NUEVO', `−${n} €`, 2.6); }
   function compra() { if (S.cars[CHATARRA.id]) { g.closeDlg(); return g.spawnOwned(CHATARRA.id, d.x, d.z); } if (!paga(CHATARRA.price)) return; S.cars[CHATARRA.id] = { n: CHATARRA.n }; g.save(); g.closeDlg(); g.banner('¡COCHE… NUEVO!', 'Arranca, frena y casi todas las puertas cierran', 3); g.spawnOwned(CHATARRA.id, d.x, d.z); }

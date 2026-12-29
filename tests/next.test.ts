@@ -7,7 +7,7 @@ import { presupuesto } from '../next/mecanico.js';
 // @ts-expect-error módulo de JavaScript sin tipos
 import { enOrden, esHalloween, oleada, SELLOS } from '../next/muertos.js';
 // @ts-expect-error módulo de JavaScript sin tipos
-import { P, conduce, creaCuerpo, inercia, muelle, mueveCuerpo } from '../next/fisica.js';
+import { P, conduce, creaCuerpo, dano, inercia, muelle, mueveCuerpo, punta } from '../next/fisica.js';
 
 // @ts-expect-error módulo de JavaScript sin tipos
 import { creaRitmo, ESCALAS, VISTAS } from '../next/ritmo.js';
@@ -49,7 +49,12 @@ describe('conducción de Next', () => {
     const t = (acc: number, max: number) => { const c = coche(); let s = 0; while (c.fw < 27.8 && s < 30) { conduce(c, { ...base, gas: 1, acc, max }, 1 / 60); s += 1 / 60; } return s; };
     expect(t(9, 42)).toBeGreaterThan(8); expect(t(9, 42)).toBeLessThan(13); expect(t(24, 80)).toBeLessThan(5.5);
   });
-  it.each([[1 / 144], [1 / 60], [1 / 20]])('la curva sale igual con fotogramas de %f s', (dt) => { const c = corre(coche(14), { giro: 1, gas: .3 }, 1.5, dt); expect(c.yaw).toBeGreaterThan(1.4); expect(c.yaw).toBeLessThan(2.4); });
+  it.each([[1 / 144], [1 / 60], [1 / 20]])('la curva sale igual con fotogramas de %f s', (dt) => { const c = corre(coche(14), { giro: 1, gas: .3 }, 1.5, dt); expect(c.yaw).toBeGreaterThan(.95); expect(c.yaw).toBeLessThan(1.5); });
+  it('las ruedas agarran como las de un coche: nunca más de 1,4 g ni un radio de feria', () => {
+    for (const v of [5, 8, 14, 22, 30]) { const c = corre(coche(v), { giro: 1, gas: .3 }, 1.2) as ReturnType<typeof coche> & { gir: number }, s = Math.hypot(c.vx, c.vz); expect(s * c.gir / 9.8, `${v} m/s`).toBeLessThan(1.4); expect(s / c.gir, `${v} m/s`).toBeGreaterThan(4); }
+  });
+  it('la punta se comprime sin dar la vuelta al orden de los coches', () => { expect(punta(13)).toBe(13); for (let m = 14; m < 95; m++) expect(punta(m)).toBeGreaterThan(punta(m - 1)); expect(punta(33) * 3.6).toBeLessThan(110); expect(punta(88) * 3.6).toBeLessThan(260); });
+  it('el daño crece con la energía del golpe: rozar no hace nada y ningún choque mata de una', () => { expect(dano(4)).toBe(0); expect(dano(14)).toBeLessThan(5); expect(dano(28)).toBeGreaterThan(dano(14) * 4); expect(dano(33)).toBeLessThan(40); expect(dano(28, 2.5)).toBeLessThan(dano(28) / 2); });
   it('a más velocidad la curva se abre, sin trompo ni hielo', () => {
     const lento = corre(coche(8), { giro: 1, gas: .3 }, 1), rapido = corre(coche(30), { giro: 1, gas: .3 }, 1); expect(rapido.yaw).toBeLessThan(lento.yaw * .55); expect(lado(rapido)).toBeLessThan(2.5);
     corre(rapido, { gas: .3 }, .6); expect(lado(rapido)).toBeLessThan(.25); expect(Math.abs((rapido as { gir?: number }).gir ?? 0)).toBeLessThan(.05); // al soltar el volante sale recto
