@@ -3,6 +3,7 @@
 const T = window.THREE, R = Math.random, D = window.document, ID = 'curro-';
 import { DONDE } from './retos.js';
 import { creaDescubre, ritmoOfertas } from './descubre.js';
+import { TRATOS, posibles, punto, paga } from './tratos.js';
 export const TIPOS = {
   reto: { c: '#ffb52e', s: '★' },
   historia: { c: '#ff7b00', s: 'H', n: 'Historia' }, mision: { c: '#ffd23f', s: 'M', n: 'Encargo' }, curro: { c: '#37d67a', s: '€', n: 'Trabajillo' }, suceso: { c: '#ff4a3d', s: '!', n: 'Está pasando' },
@@ -13,7 +14,7 @@ export const cobra = (base, metros, nivel = 1) => Math.round((base + metros * .2
 /** Distancia para leerla de un vistazo. */
 export const lejos = (m) => m < 1000 ? Math.round(m / 10) * 10 + ' m' : (m / 1000).toFixed(1).replace('.', ',') + ' km';
 /** ¿Está tan cerca (y tan despacio, si va en coche) como para ofrecérselo? */
-export const alPie = (d, enCoche, v = 0) => enCoche ? d < 6 && v < 7 : d < 3.4;
+export const alPie = (d, enCoche, v = 0) => enCoche ? d < 5 && v < 1.5 : d < 2.6;
 
 export function creaGuia(g, op, { guion: G, cronica, incendio, prog, extra }) {
   const S = g.S, P = g.POI, $ = (id) => D.getElementById(id), tactil = D.body.classList.contains('touch'), dist = (q) => Math.hypot(q.x - g.player.x, q.z - g.player.z);
@@ -33,9 +34,9 @@ export function creaGuia(g, op, { guion: G, cronica, incendio, prog, extra }) {
   // ---------- la tarjeta ----------
   /** o: { tipo, n, txt, si, no, al(), alNo(), seg } */
   function ofrece(o) {
-    of1 = o; o.t = o.seg ?? 0; const q = TIPOS[o.tipo]; of.style.setProperty('--c', q.c); of.innerHTML = `<small></small><b></b><p></p><div><button class="si"></button><button class="no"></button></div>${o.seg ? '<i></i>' : ''}`;
-    of.children[0].textContent = q.n + (o.pay ? ` · ${o.pay.toLocaleString('es-ES')} €` : ''); of.children[1].textContent = o.n; of.children[2].textContent = o.txt ?? ''; const [a, b] = of.querySelectorAll('button'); a.textContent = (o.si ?? 'Aceptar') + (tactil ? '' : ' (Intro)'); b.textContent = (o.no ?? 'Ahora no') + (tactil ? '' : ' (Retroceso)');
-    a.onclick = () => contesta(true); b.onclick = () => contesta(false); of.classList.add('on'); D.body.classList.add('conOferta'); g.beep(740, .07, 'triangle', .14);
+    const E1 = o.est ?? { historia: 'cine', suceso: 'radio', sitio: 'postal', gente: 'postal', mision: 'albaran', curro: 'movil' }[o.tipo] ?? 'postal', q = TIPOS[o.tipo]; of1 = o; o.t = o.seg ?? 0; of.dataset.e = E1; of.style.setProperty('--c', q.c); of.innerHTML = `<span class="im" aria-hidden="true"></span><section><small></small><b></b><p></p></section><div><button class="si"></button><button class="no"></button></div>${o.seg ? '<i></i>' : ''}`;
+    of.querySelector('.im').textContent = { cine: String((S.chap || 0) + 1), radio: '112', albaran: '€', calle: '✕', reto: '⚑', movil: '☎', postal: '⌖' }[E1]; of.querySelector('small').textContent = [o.quien ?? { cine: 'Capítulo', radio: 'Aviso', movil: 'Llamada entrante' }[E1] ?? q.n, o.pay ? o.pay.toLocaleString('es-ES') + ' €' : ''].filter(Boolean).join(' · '); of.querySelector('b').textContent = E1 === 'cine' ? o.n.replace(/^Capítulo \d+: /, '') : o.n; of.querySelector('p').textContent = o.txt ?? ''; const [a, b] = of.querySelectorAll('button'), si = o.si ?? 'Aceptar', no = o.no ?? 'Ahora no';
+    for (const [e, s1, k] of [[a, si, 'Intro'], [b, no, '⌫']]) { e.textContent = s1; if (!tactil) { const t1 = D.createElement('kbd'); t1.textContent = k; e.append(t1); } } a.onclick = () => contesta(true); b.onclick = () => contesta(false); of.classList.add('on'); D.body.classList.add('conOferta'); if (E1 !== 'albaran') g.beep(E1 === 'radio' ? 520 : 740, .05, 'triangle', .08);
   }
   function contesta(si) { const o = of1; if (!o) return; cierraOf(); g.uiSnd('click'); if (si) o.al?.(); else o.alNo?.(); }
   function cierraOf() { of1 = null; of.classList.remove('on'); D.body.classList.remove('conOferta'); }
@@ -85,12 +86,13 @@ export function creaGuia(g, op, { guion: G, cronica, incendio, prog, extra }) {
       return { n: 'Urgencia de verbena', txt: `Faltan hielo, cables y un bombo para la fiesta (${lejos(m)}). Tres paradas a todo trapo.`, pay: cobra(260, m, prog.nivel), steps: [G.haz('Pilla un coche o moto', null, () => !!g.player.car && !g.player.car.aire), G.haz('¡A por el material!', (x) => { x.i = 0; x.q = Math.round(m * 1.4 / 12 + 22); G.guia(L[0]); g.banner('¡QUE EMPIEZA LA VERBENA!', '', 1.4); }, (dt, x) => { x.q -= dt; if (x.q <= 0) return G.fin('fail'); if (dist(L[x.i]) < 10) { x.i++; g.beep(1040, .12, 'triangle', .25); if (x.i >= L.length) return G.fin(true); g.hint(['¡Hielo dentro!', '¡Alargador pillado! Falta uno'][x.i - 1] ?? '¡Listo!', 1.8); G.guia(L[x.i]); } x.txt = `Parada ${x.i + 1} de ${L.length} · ${Math.ceil(x.q)} s`; return false; }, 'Se apagó la orquesta'), fin(90)] };
     },
   };
-  const NC = Object.keys(CURROS); let rueda = Math.floor(R() * NC.length);
+  const vetos = new Map(), tratos = () => { const n = prog.nx(); return n.tratos && typeof n.tratos === 'object' ? n.tratos : (n.tratos = {}); };
+  function empieza(k, m) { vetos.set(k, performance.now() + 240000); g.startMission2({ id: ID + k, hidden: 1, name: m.n, pay: m.pay, steps: [...m.steps, G.haz('Hecho', () => { const T1 = tratos(), a = punto(T1[k]); T1[k] = (T1[k] || 0) + 1; window.__next?.ley?.trato(k); if (punto(T1[k]) > a) setTimeout(() => g.hint(`${TRATOS[k].de}: «${TRATOS[k].hilo[punto(T1[k])]}»`, 4), 3200); }, () => true)] }); }
   function repone() {
     for (let i = curros.length - 1; i >= 0; i--) if (dist(curros[i]) > 650) quitaCurro(curros[i]); const tope = ritmo().curros; while (curros.length > tope) curros.pop(); if (curros.length >= tope || S.mission) return;
-    const cercaN = curros.filter((c) => dist(c) < 160).length;
-    const q = cercaN < ritmo().cerca ? ruido(g.player, 35, 130) : ruido(g.player, 90, 320); if (!q || puntos.some((o) => Math.hypot(o.x - q.x, o.z - q.z) < 40)) return;
-    const k = NC[rueda++ % NC.length], m = CURROS[k](q); if (!m) return; curros.push({ tipo: 'curro', k, x: q.x, z: q.z, n: m.n, txt: m.txt, pay: m.pay, al() { quitaCurro(this); g.startMission2({ id: ID + k, hidden: 1, name: m.n, pay: m.pay, steps: m.steps }); } });
+    // cada trabajillo, donde y cuando tiene sentido, y de quien siempre
+    const L = posibles(P, g.player.x, g.player.z, g.hora, (k) => curros.some((c) => c.k === k) || (vetos.get(k) ?? 0) > performance.now(), 420, 24); if (!L.length) return; const [k, id] = L[Math.min(L.length - 1, R() * 3 | 0)], a = P[id].rp ?? P[id], q = calle(a.x, a.z, 70); if (!q || puntos.some((o) => Math.hypot(o.x - q.x, o.z - q.z) < 14)) return;
+    const m = CURROS[k](q); if (!m) return; const w = TRATOS[k], n = tratos()[k] || 0, pay = paga(m.pay, n); curros.push({ tipo: 'curro', k, est: w.e, quien: w.de, x: q.x, z: q.z, n: m.n, txt: `«${w.hilo[punto(n)]}» ${m.txt}`, pay, al() { quitaCurro(this); empieza(k, { ...m, pay }); } });
   }
   function quitaCurro(c) { const i = curros.indexOf(c); if (i >= 0) curros.splice(i, 1); }
 
@@ -115,7 +117,7 @@ export function creaGuia(g, op, { guion: G, cronica, incendio, prog, extra }) {
   function llamada() {
     const h = cerca('historia'), k = cap(); // mientras quede historia, quien llama es la historia
     if (h && k && !op.encargos) { if (dist(h) < 60) return; suena(); return ofrece({ tipo: 'historia', n: g.pickM(['Llama Fonsi', 'Llama Papi']), txt: `«¿Vienes o qué? Te están esperando.» Capítulo ${(S.chap || 0) + 1}: ${k.title}, a ${lejos(dist(h))}.`, si: 'Llévame', no: 'Luego', seg: 15, al: () => ve(h) }); }
-    const u = window.__next?.cumbres, c = u?.cuenta(), L = []; const q = curros[0] ?? null; if (q) L.push({ n: g.pickM(['Llama Fonsi', 'Llama Papi', 'Llama un número oculto']), txt: `«${(VOCES[q.k] ?? ['Tengo algo para ti'])[0]}.» ${q.n}: ${q.txt}`, pay: q.pay, si: 'Cuenta conmigo', al: q.al.bind(q) });
+    const u = window.__next?.cumbres, c = u?.cuenta(), L = []; const q = curros[0] ?? null; if (q) L.push({ n: q.quien ?? 'Número oculto', txt: `«${(VOCES[q.k] ?? ['Tengo algo para ti'])[0]}.» ${q.n}, a ${lejos(dist(q))}.`, pay: q.pay, si: 'Voy', al: () => ve(q) });
     const pm = window.__next?.promotor; if (pm) { const bar = pm.SOLARES.find((s) => !pm.de(s.id).mio && pm.mercado(s.id, S.dayN) < .92); if (bar) L.push({ n: 'Llama El Chispas', txt: `«${bar.n} está hoy tirado de precio. Si lo pillas, metes la grúa y lo decoras, te forras.»`, si: 'Llévame', al: () => ve({ x: bar.x, z: bar.z, n: bar.n }) }); }
     if (c && c.cimas < c.de) { const n = prog.nx().cimas ?? {}, w = u.CIMAS.filter(([id]) => n[id] !== 2).map(([id, m]) => ({ id, m, x: P[id].x, z: P[id].z })).sort((a, b) => dist(a) - dist(b))[0]; if (w) L.push({ n: 'Llama La Trini', txt: `«Hay un cofre arriba de ${w.m}. Se sube escalando y se baja volando. ¿Te atreves o te da cosita?»`, si: 'Llévame', al: () => ve({ x: w.x, z: w.z, n: w.m }) }); }
     if (c && c.secretos < c.sde) { const w = u.cerca(); if (w && w.d > 60) L.push({ n: 'Llama El Nano', txt: '«He perdido una cosa por el monte y no te voy a decir qué. Si te acercas, pita.»', si: 'Voy a mirar', al: () => ve({ x: w.q.x + 24, z: w.q.z - 18, n: 'Algo perdido' }) }); }
@@ -183,7 +185,7 @@ export function creaGuia(g, op, { guion: G, cronica, incendio, prog, extra }) {
 
   if (g.evt && !g.evt.cur && (S.chap || 0) < g.STORY.length && !op.encargos) g.evt.next = Math.max(g.evt.next, ritmo().suceso[0]);
   return {
-    on: true, ofrece, llamada, figuras, get globo() { return globo; }, abre, cierra, contesta, ve, sitios, desc: (id) => sitios().find((q) => q.id === id)?.txt, /** Turno de reparto o de la banda, desde donde estés. */ trabaja(k) { if (S.mission || S.inside) { g.hint(S.mission ? 'Termina antes la misión' : 'Sal a la calle primero', 2); return false; } const m = CURROS[k](g.player); if (!m) { g.hint('Aquí no hay a quién repartir: acércate al pueblo', 2.6); return false; } g.startMission2({ id: ID + k, hidden: 1, name: m.n, pay: m.pay, steps: m.steps }); return true; }, curros, CURROS, get abierto() { return ab; }, get oferta() { return of1; }, get puntos() { return puntos; }, get gente() { return gente; }, get radar() { return radar; }, junta, repone,
+    on: true, ofrece, llamada, figuras, get globo() { return globo; }, abre, cierra, contesta, ve, sitios, desc: (id) => sitios().find((q) => q.id === id)?.txt, /** Turno de reparto o de la banda, desde donde estés. */ trabaja(k) { if (S.mission || S.inside) { g.hint(S.mission ? 'Termina antes la misión' : 'Sal a la calle primero', 2); return false; } const m = CURROS[k](g.player); if (!m) { g.hint('Aquí no hay a quién repartir: acércate al pueblo', 2.6); return false; } empieza(k, m); return true; }, curros, CURROS, get abierto() { return ab; }, get oferta() { return of1; }, get puntos() { return puntos; }, get gente() { return gente; }, get radar() { return radar; }, junta, repone,
     /** Primera partida: en vez de empezar la historia de golpe, se pregunta. */
     bienvenida() { junta(); const c = cap(); if (!c) return false; ofrece({ tipo: 'historia', n: `Capítulo 1: ${c.title}`, txt: 'Empieza la historia o date una vuelta. Lo que toca ahora sale siempre debajo del radar.', si: 'Empezar', no: 'A mi aire', seg: 20, al: () => g.startChapter(), alNo: () => { pasa.add('historia'); ruta0(); } }); return true; },
     descubre, /** Segundos hasta el próximo suceso. */ pausaSuceso: () => { const [a, b] = ritmo().suceso; return a + R() * b; },
@@ -197,14 +199,14 @@ export function creaGuia(g, op, { guion: G, cronica, incendio, prog, extra }) {
     },
     antes(dt) {
       if (S.inside && of1) cierraOf(); if (!(dt > 0)) return; const p = g.player, ms = performance.now();
-      if (of1?.seg && !g.uiOpen()) { of1.t -= dt; const i = of.querySelector('i'); if (i) i.style.transform = `scaleX(${Math.max(0, of1.t / of1.seg)})`; if (of1.t <= 0) cierraOf(); } if (g.cine && of1) of.style.visibility = 'hidden'; else of.style.visibility = '';
+      const tapa = !!g.uiOpen(); if (of1?.seg && !tapa) { of1.t -= dt; const i = of.querySelector('i'); if (i) i.style.transform = `scaleX(${Math.max(0, of1.t / of1.seg)})`; if (of1.t <= 0) cierraOf(); } if ((g.cine || tapa) && of1) of.style.visibility = 'hidden'; else of.style.visibility = '';
       if ((tC -= dt) <= 0) { tC = 2.5; if (!S.inside && !g.cine && p.y < g.hgt(p.x, p.z) + 20) repone(); }
       if ((t -= dt) <= 0) {
         t = .3; junta(); for (const id in g.markers) g.markers[id].g.children[0].visible = false; // el cilindro de antes sobra: ahora hay aro
         const f = incendio.activo; if (f && f !== fuAnt && !f.mio && !S.mission) ofrece({ tipo: 'suceso', n: 'Incendio en el monte', txt: `Hay fuego a ${lejos(dist(f.c))}. Puedes ir a apagarlo.`, si: 'Voy', no: 'Que vayan otros', seg: 16, al: () => ve({ ...f.c, n: 'Incendio' }) }); fuAnt = f;
         if (S.mission) { if (of1 && !of1.seg) cierraOf(); quiet = 3; } else if ((quiet -= .3) <= 0 && !S.inside && !g.cine && S.over <= 0 && !g.uiOpen()) {
           const c = p.car, v = c ? Math.hypot(c.vx, c.vz) : 0; let q0 = null; for (const q of puntos) { if (q.tipo === 'suceso') continue; const d = dist(q), k = q.id ?? q.tipo + (q.k ?? ''); if (d > 11) pasa.delete(k); else if (alPie(d, !!c, v) && !pasa.has(k) && !(p.y > g.hgt(q.x, q.z) + 3)) q0 = q; if (of1?.q === q.n && d > 12) cierraOf(); }
-          if (q0 && !of1) { const k = q0.id ?? q0.tipo + (q0.k ?? ''); ofrece({ ...q0, q: q0.n, al: () => q0.al(), alNo: () => pasa.add(k) }); }
+          if (q0 && !of1 && !tapa) { const k = q0.id ?? q0.tipo + (q0.k ?? ''); ofrece({ ...q0, q: q0.n, al: () => q0.al(), alNo: () => { pasa.add(k); quiet = 20; if (q0.k) { vetos.set(q0.k, performance.now() + 300000); quitaCurro(q0); } } }); }
         }
       }
       descubre.antes(dt); duenos(dt); if (!S.mission && !S.inside && !g.cine && !of1 && !g.uiOpen() && !g.player.ocupado && S.wanted === 0 && (tLl -= dt) <= 0) { tLl = espera(); llamada(); }

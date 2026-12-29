@@ -199,6 +199,17 @@ Para rehacer los recursos: `scripts/next-gente.mjs`, `npm run modelos -- next/ge
 - **Parque La Garnacha y vallas** (`comercio.js`, `patrocinios.json`): ver `docs/patrocinio.md`.
 - **Fotos** (`subidas.js`): se abren fuera del hilo del juego (`createImageBitmap`). Subir una de 1024 pasó de 19,4 a 1,9 ms en Chromium sin gráfica. La ropa y la cara del protagonista pasan primero: antes salía negro.
 
+## Pueblo vivo: encargos, ley, vecinos, pelea y sabotaje (29-12, app 0.12.0)
+Todo vive en Next; el juego clásico no cambia.
+- **Encargos (`tratos.js`, `guia.js`).** Cada trabajillo tiene dueño, sitios y horario (`TRATOS`), y un hilo de cinco frases que avanza al cumplir 1, 3, 6 y 10 veces. La paga sube un 6 % por vez, hasta el 60 %. Las veces se guardan en `S.nx.tratos`. Para añadir uno: su receta en `CURROS` y su fila en `TRATOS`.
+- **Tarjeta (`#nxOf`).** Es una tira arriba, con un aspecto por tipo (`data-e`: albaran, calle, radio, reto, cine, movil, postal). Se esconde y se para mientras hablas o tienes algo abierto. En coche hay que detenerse para que salga. Al rechazar un encargo desaparece 5 minutos. Las llamadas y los sucesos son más raros (`ritmoOfertas`).
+- **Ley (`ley.js`).** Todo delito pasa por `delito(n, severo)`: `crime` de `game.js` lo llama. Con un agente a la vista es inmediato. Si no, un vecino que lo haya visto u oído tarda 6-11 s en llamar, y el aviso va al sitio, no a ti. En el monte (`zonaDe` = null) solo llama quien esté cerca. Cada zona guarda su calor en `S.nx.ley.z`: sube las patrullas a pie y baja con el tiempo. Las misiones que ponen estrellas con `setWanted` siguen igual.
+- **Fama.** `S.nx.ley.a`, de −100 a 100. La mueven los delitos vistos, los trabajillos (`TRATO`) y los motivos de `prog.da` (`BIEN`, `MAL`). Se ve en el móvil, «Qué dicen», y cambia cómo te saludan.
+- **Vecinos (`vecindad.js`).** 175 puestos con oficio, nombre fijo y horario (`PUESTOS`, bares y tiendas). `gentio` y `trafico` dan la gente y los coches de cada hora. Lo que cada uno recuerda de ti está en `S.nx.gente` (−5 a 5, máximo 80 personas).
+- **Pelea (`golpeo.js`).** Cadenas de golpes con remate, parón al impactar y reacción de quien recibe: huye, se encara o pide que pares; a veces se mete un amigo. Los que te rodean se turnan.
+- **Sabotaje (`sabotaje.js`).** Los edificios de `FIRMES` y todo local con puerta no se derriban. Ocho negocios inventados tienen un cuadro de luz: cortarlo los cierra 7 horas de juego, y se puede reparar. No poner aquí negocios de verdad del pueblo.
+- Pruebas: `tests/next-vivo.test.ts`.
+
 ## Modo limpio, coche y éxitos (29-12, app 0.11.0)
 **Modo limpio (`limpio-previa.js`, `oscuro.js`).** Next arranca sin ninguna referencia a drogas ni tabaco. Una persecución de la policía a unos camellos sí puede salir.
 - `limpio-previa.js` se carga antes que `game.js` y deja `window.__limpio`. En el juego normal (`index.html`) no existe y nada cambia.

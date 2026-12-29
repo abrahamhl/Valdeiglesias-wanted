@@ -55,7 +55,7 @@ export function creaRuinas(g, op, { pueblo, solidos, detalle, pinta }) {
     /** Golpe a la casa que haya en (x, z), a la altura y. Devuelve la casa tocada, o null. */
     golpea(x, y, z, dano, radio = 1) {
       if (S.inside || !(dano > 0)) return null; const b = api.de(x, z, 1.6); if (!b) return null; const w = pared(b.real, x, z), Y = Math.max(y, g.hgt(x, z) + .7); if (w && w.d < 5) { boquete(w, Y, lim(radio, .5, 2.6)); solidos.restos?.(w.x + w.nx * .4, Y, w.z + w.nz * .4, w.nx * 5, w.nz * 5, movil ? 0 : 7, '#a98f78', 3); polvo(w.x + w.nx, Y, w.z + w.nz, 6, .8); }
-      if (!cae(b, g.DOORS)) return b; let e = casas.get(b); if (!e) casas.set(b, e = { v: aguante(b.hw * b.hd * 4, b.fl ?? 2) }); if ((e.v -= dano) <= 0) derrumba(b); return b;
+      if (!cae(b, g.DOORS) || window.__next?.sabotaje?.firme(b)) return b; let e = casas.get(b); if (!e) casas.set(b, e = { v: aguante(b.hw * b.hd * 4, b.fl ?? 2) }); if ((e.v -= dano) <= 0) derrumba(b); return b;
     },
     /** Una explosión cerca: daña las casas de alrededor. */
     onda(x, y, z, r, dano) { if (S.inside || r < 6) return; const b = api.de(x, z, r * .35); if (b) api.golpea(x, y, z, dano * .45, r * .17); },

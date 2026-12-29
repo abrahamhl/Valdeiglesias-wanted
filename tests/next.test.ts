@@ -223,6 +223,6 @@ describe('guía, policía y vida baja', () => {
   it('los trabajillos pagan más cuanto más lejos y más nivel', async () => {
     // @ts-expect-error módulo del navegador, sin tipos
     const { alPie, cobra, lejos } = await import('../next/guia.js'); expect(cobra(100, 800)).toBeGreaterThan(cobra(100, 200)); expect(cobra(100, 200, 8)).toBeGreaterThan(cobra(100, 200, 1)); expect(lejos(154)).toBe('150 m'); expect(lejos(2340)).toBe('2,3 km');
-    expect(alPie(3, false)).toBe(true); expect(alPie(5, false)).toBe(false); expect(alPie(5, true, 2)).toBe(true); expect(alPie(5, true, 20)).toBe(false);
+    expect(alPie(2, false)).toBe(true); expect(alPie(5, false)).toBe(false); expect(alPie(4, true, 1)).toBe(true); expect(alPie(4, true, 6)).toBe(false); /* en coche hay que parar: pasar por encima ya no abre nada */ expect(alPie(5, true, 20)).toBe(false);
   });
 });
