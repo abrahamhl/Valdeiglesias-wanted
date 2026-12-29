@@ -3,5 +3,6 @@
     "iglesia": null, "carpinteros": null, "madrid": null, "toros": null, "felix": null,
     "duena": null, "fraguas": null, "mansion": null, "meridional": null, "garnacha": null
   },
-  "locales": { "pc_garaje": null, "pc_coches": null, "pc_casas": null, "pc_super": null }
+  "locales": { "pc_garaje": null, "pc_coches": null, "pc_casas": null, "pc_super": null },
+  "sueltos": { "caja": null, "antena": null, "mecanico": null }
 }

@@ -7,6 +7,9 @@ El juego es gratis. Los negocios pagan por aparecer **dentro del pueblo**, en si
 | --- | --- | --- |
 | Valla de carretera | 10 (`VALLAS` en `next/comercio.js`) | `vallas` |
 | Garaje, concesionario, inmobiliaria y súper del parque La Garnacha | 4 (`LOCALES`) | `locales` |
+| Premio de la caja perdida del reparto (suceso al azar) | 1 | `sueltos.caja` |
+| Cuña en la radio de las tres antenas, al escucharlas | 1 | `sueltos.antena` |
+| Mecánico del garaje de casa: su nombre y su oferta | 1 | `sueltos.mecanico` |
 
 Un hueco sin vender enseña «Este sitio es tuyo» o la marca inventada del parque. Los bares, clubes y tiendas que ya existen salen en el móvil del juego, app **Sitios**, con ruta. Todavía no tienen ficha de patrocinador.
 

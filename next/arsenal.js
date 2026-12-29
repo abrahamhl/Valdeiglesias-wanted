@@ -46,7 +46,7 @@ export function creaArsenal(g, op) {
   // ---- disparar desde un vehículo ----
   function desdeCoche() {
     const p = g.player, A = W[g.S.eq]; if (!A?.gun || g.S.eq === 'precision') { g.hint('Desde el coche: pistola, revólver, subfusil, escopeta o fusil', 1.8); p.punchCd = .5; return; } const nec = A.ammo || 1; if (g.S.ammo < nec) { g.hint('Sin balas', 1.2); p.punchCd = .4; return; }
-    g.S.ammo -= nec; g.updWeapHUD(); p.punchCd = A.cd || .28; const yaw = g.camS.yaw, R = Math.min(75, A.range || 40), y = p.y + (p.car.agua ? 1.6 : 1.2), o = { x: p.x + Math.sin(yaw) * 1.3, y, z: p.z + Math.cos(yaw) * 1.3 }; let mejor = null, nota = 1e9;
+    if (window.__next?.cargador?.tira(g.S.eq) === false) return; g.S.ammo -= nec; g.updWeapHUD(); p.punchCd = A.cd || .28; const yaw = g.camS.yaw, R = Math.min(75, A.range || 40), y = p.y + (p.car.agua ? 1.6 : 1.2), o = { x: p.x + Math.sin(yaw) * 1.3, y, z: p.z + Math.cos(yaw) * 1.3 }; let mejor = null, nota = 1e9;
     const mira1 = (q, tipo) => { const dx = q.x - p.x, dz = q.z - p.z, d = Math.hypot(dx, dz); if (d > R || d < 1.5) return; const a = Math.abs(gira(Math.atan2(dx, dz) - yaw)), n = a * 40 + d * .4; if (a < (tac ? .34 : .24) + 1.6 / d && n < nota) { nota = n; mejor = [q, tipo, d]; } }; for (const b of [...g.brawlers, ...g.peds]) if (b.st !== 'down' && !b.room) mira1(b, 'p'); for (const c of g.cars) if (c !== p.car && !c.burnt && !c.hidden && c.hp > 0 && (c.driver || c.agua && c.noSteal)) mira1(c, 'c');
     const f = mejor ? { x: mejor[0].x + (Math.random() - .5), y: mejor[1] === 'c' ? mejor[0].mesh.position.y + .7 : g.hgt(mejor[0].x, mejor[0].z) + 1.2, z: mejor[0].z + (Math.random() - .5) } : { x: p.x + Math.sin(yaw) * R, y: y + 1, z: p.z + Math.cos(yaw) * R }; for (let i = 0; i < Math.min(4, A.pellets || 1); i++) traza(o, i ? { x: f.x + (Math.random() - .5) * 4, y: f.y, z: f.z + (Math.random() - .5) * 4 } : f); fogonazo(o.x, o.y, o.z); g.sfxShot(g.S.eq); g.sacude(.12); if (mejor) acierta(f, mejor[1]);
     if (mejor) { const [q, tipo, d] = mejor, k = (A.pellets ? lim(3 - d / 9, .5, 3) : 1); if (tipo === 'p') { g.hitPerson(q, p.x, p.z, (A.dmg || 60) * k); g.blood(q.x, q.z, g.hgt(q.x, q.z), q.st === 'down'); if (!q.gang) g.crime(1); } else { g.damageCar(q, (A.dmg || 60) * .34 * k); if (!q.agua) g.crime(1); } } else if (!p.car.agua && Math.random() < .3) g.crime(1);
@@ -54,7 +54,7 @@ export function creaArsenal(g, op) {
   function forma(k) { if (!geos[k] && HACE[k]) { const m = new Molde(); HACE[k](m); geos[k] = m.hecho(); } return geos[k]; }
   let sig = 0;
   const api = {
-    W, forma, traza, fogonazo, revienta, HACE, fuego, acierta,
+    get bloom() { return bloom; }, W, forma, traza, fogonazo, revienta, HACE, fuego, acierta,
     /** Da un arma (y balas). */
     da(k, balas = 0) { g.S.weap[k] = 1; if (W[k]?.lanza) { const n = g.S.lanza ??= {}; n[k] = (n[k] || 0) + (balas || 3); } else g.S.ammo += balas; g.equip(k); g.save(); },
     /** De copiloto en el coche de un amigo (c): se dispara igual que desde el tuyo. */

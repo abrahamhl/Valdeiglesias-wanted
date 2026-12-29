@@ -28,6 +28,7 @@ npm run -s mapa -- libre            siguiente número de bloque y de interior
 | Frases y misiones de texto | `historia/LEEME.md` |
 | Cuentas, partida en la nube, online | `docs/GUIA.md`, apartados «Partida en la nube» y «Online» |
 | Next: coches, taller, casas, amigos, app de Android | `.agents/skills/next/SKILL.md` y `docs/next.md` |
+| Potencial, licencias y colaborar con otros juegos | `docs/estrategia.md` |
 | Hacia dónde va el juego: pueblo compartido, misiones de equipo, bosque | `docs/plan-1.0.md` |
 | Versión de Unreal para ordenador potente, Blender | `docs/gemini-unreal.md` y `unreal/` |
 | Motor de pruebas Babylon | `src/`, `docs/GUIA.md` («Motor nuevo de pruebas») |

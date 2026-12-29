@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 // @ts-expect-error módulos de Next en JavaScript
-import { VALLAS, LOCALES, ficha, vigente, seVe, clase, CLASES } from '../next/comercio.js';
+import { VALLAS, LOCALES, SUELTOS, ficha, vigente, seVe, clase, CLASES } from '../next/comercio.js';
 // @ts-expect-error módulos de Next en JavaScript
 import { aguante, embestida, cae, pared } from '../next/ruinas.js';
 // @ts-expect-error módulos de Next en JavaScript
@@ -20,7 +20,7 @@ import { mismaCuenta } from '../next/voz.js';
 describe('patrocinio', () => {
   const j = JSON.parse(readFileSync('next/patrocinios.json', 'utf8'));
   it('cada hueco del archivo existe en el juego y al revés', () => {
-    expect(Object.keys(j.vallas).sort()).toEqual(VALLAS.map((v: string[]) => v[0]).sort()); expect(Object.keys(j.locales).sort()).toEqual(Object.keys(LOCALES).sort());
+    expect(Object.keys(j.vallas).sort()).toEqual(VALLAS.map((v: string[]) => v[0]).sort()); expect(Object.keys(j.locales).sort()).toEqual(Object.keys(LOCALES).sort()); expect(Object.keys(j.sueltos).sort()).toEqual(Object.keys(SUELTOS).sort());
   });
   it('una ficha mala no pinta nada raro', () => {
     expect(ficha(null)).toBeNull(); expect(ficha({ nombre: '' })).toBeNull();

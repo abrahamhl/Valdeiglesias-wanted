@@ -6,6 +6,8 @@ const T = globalThis.window?.THREE;
 export const VALLAS = [['iglesia', 'Avenida de Madrid, junto a la iglesia', 169.7, 161.3, -.282], ['carpinteros', 'Calle Carpinteros, frente al taller', -842.9, 320.5, -1.975], ['madrid', 'Avenida de Madrid, zona de compras', 617.4, 434.5, 2.445], ['toros', 'Corredera Alta, plaza de toros', -307.4, 187.7, 2.978], ['felix', 'Félix Rodríguez de la Fuente, castillo', -257.8, -109.5, -2.987], ['duena', 'Calle de la Dueña', -197.1, 82.6, 2.807], ['fraguas', 'Calle de las Fraguas', -51.1, 146.9, 2.955], ['mansion', 'Subida a la mansión', 390.6, 1680, 2.92], ['meridional', 'Calle Meridional', -127, 287.6, -.134], ['garnacha', 'Entrada del parque comercial', 0, 0, 0]];
 export const PARQUE = { x: 481.2, z: -429.5, yaw: .541 };
 export const LOCALES = { pc_garaje: ['Garaje La Garnacha', -16, '#e0a020'], pc_coches: ['Automóviles La Garnacha', -2, '#1f6fd0'], pc_casas: ['Terrenos y Casas', 8.5, '#1b7a43'], pc_super: ['Súper La Garnacha', 17.5, '#b3203a'] };
+/** Anuncios que no son un sitio fijo: el premio de la caja perdida, la radio de las antenas y el mecánico de tu garaje. */
+export const SUELTOS = { caja: 'Caja perdida del reparto', antena: 'Radio de las antenas', mecanico: 'Mecánico de casa' };
 const txt = (v, n) => typeof v === 'string' ? v.replace(/[<>\s]+/g, ' ').trim().slice(0, n) : '';
 /** Deja una ficha de patrocinador en lo que se puede pintar, o null si no vale. */
 export function ficha(q) {
@@ -85,10 +87,10 @@ export function creaComercio(g, op, { obrador: O, taller, promotor, mecanico, pr
   } });
   { const L = []; if (sitio) sitio.alHacer = () => { if (L.length || S.inside) return; for (const [x, col, y] of [[-6, '#8e1b17', .5], [2, '#1469d6', -.5]]) { const c = g.makeCar('civil', col); Object.assign(c, { x: PARQUE.x + x * c0 - 10 * s0, z: PARQUE.z - x * s0 - 10 * c0, yaw: PARQUE.yaw + y, mode: 'parked', keep: true, expo: true }); g.placeCar(c); L.push(c); } }; }
   for (const id in LOCALES) { const x = LOCALES[id][1]; g.POI[id] = { id, get name() { return nombre(id); }, x: PARQUE.x + x * c0, z: PARQUE.z - x * s0, kind: 'nx', rp: { x: PARQUE.x + x * c0 + 24 * s0, z: PARQUE.z - x * s0 + 24 * c0 } }; }
-  fetch(new URL('./patrocinios.json', import.meta.url)).then((r) => r.ok ? r.json() : {}).then((j) => { for (const id in j.vallas ?? {}) F['v_' + id] = ficha(j.vallas[id]); for (const id in j.locales ?? {}) F[id] = ficha(j.locales[id]); if (hecho) pinta(); }, () => { });
+  fetch(new URL('./patrocinios.json', import.meta.url)).then((r) => r.ok ? r.json() : {}).then((j) => { for (const id in j.vallas ?? {}) F['v_' + id] = ficha(j.vallas[id]); for (const id in j.locales ?? {}) F[id] = ficha(j.locales[id]); for (const id in j.sueltos ?? {}) if (SUELTOS[id]) F[id] = ficha(j.sueltos[id]); if (hecho) pinta(); }, () => { });
   const D = new T.Vector3();
   return {
-    vallas, F, de, garaje, coches, casas, tienda, pinta, CLASES, clase, get informe() { return structuredClone(cuenta()); },
+    vallas, F, de, visita, garaje, coches, casas, tienda, pinta, CLASES, clase, get informe() { return structuredClone(cuenta()); },
     /** Sitios del pueblo por clases, los cercanos primero y los que patrocinan arriba. */
     sitios() { const R = CLASES.map(([n]) => ({ n, L: [] })); for (const id in g.POI) { const q = g.POI[id]; if (!q?.name || id.startsWith('q_')) continue; const i = clase(id, q.name); if (i >= 0) R[i].L.push({ id, n: q.name, d: Math.hypot(q.x - p.x, q.z - p.z), f: de(id) }); } for (const r of R) r.L.sort((a, b) => !!b.f - !!a.f || a.d - b.d); return R; },
     antes(dt, cam) {

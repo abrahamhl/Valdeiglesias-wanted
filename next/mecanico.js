@@ -22,9 +22,10 @@ export function creaMecanico(g, op, O) {
   }
   // ---------- y otro en tu garaje, que es de casa: repara gratis y te enseña todas las mejoras ----------
   function enCasa(garaje, abre) {
+    const co = window.__next?.comercio, f = co?.de('mecanico'); if (f) co.visita('mecanico');
     const c = cerca(45), o = []; if (c && !c.burnt && c.hp < 99) o.push(['Déjalo como nuevo · gratis, estás en casa', () => { g.closeDlg(); c.hp = 100; c.dead = false; c.boomT = 0; g.uiSnd('success'); g.banner('COMO NUEVO', 'Cortesía de la casa', 2.4); g.save(); }]);
     if (c && !c.burnt) o.push(['Ver las mejoras de este coche', () => { g.closeDlg(); if (!abre(c)) g.hint('Espera a que cargue el coche', 1.6); }]); o.push(['Enséñame todos los coches', () => { g.closeDlg(); garaje(); }], ['Luego, crack', () => g.closeDlg()]);
-    g.openDialog({ name: 'La Llave, tu mecánico', text: c && !c.burnt ? c.hp < 99 ? 'Madre mía cómo vienes. Dame un minuto y ni se nota.' : 'Motor, turbo, frenos, ruedas, alerón, neones, vinilos… Dime qué le metemos.' : 'Trae un coche o elige uno del garaje y lo montamos a tu gusto.', opts: o });
+    g.openDialog({ name: f ? f.nombre : 'La Llave, tu mecánico', text: (f ? `${f.oferta || f.lema} (Publicidad)\n` : '') + (c && !c.burnt ? c.hp < 99 ? 'Madre mía cómo vienes. Dame un minuto y ni se nota.' : 'Motor, turbo, frenos, ruedas, alerón, neones, vinilos… Dime qué le metemos.' : 'Trae un coche o elige uno del garaje y lo montamos a tu gusto.'), opts: o });
   }
   return { on: true, enCasa, antes() { if (!d && g.POI.d_dealer) monta(); }, habla, repara, compra, cerca, grua() { const c = cerca(60); if (!c) return g.hint('No veo ningún coche tuyo por aquí', 2.4); if (c.hp >= 99) return g.hint('Si está perfecto, no me hagas ir', 2.2); repara(c, true); }, presupuesto };
 }

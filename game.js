@@ -2951,7 +2951,7 @@ addEventListener('keydown', e => {
   if (e.code === 'KeyM') toggleMap();
   if (e.code === 'KeyC') { if (window.__next?.vista) window.__next.vista.siguiente(); else S.cam = (S.cam + 1) % 3; }
   if (e.code === 'KeyI') { if ($('ovInv').classList.contains('on')) $('ovInv').classList.remove('on'); else openInv(); }
-  if (e.code === 'KeyR') cycleWeap();
+  if (e.code === 'KeyR' && !window.__next?.cargador?.recarga()) cycleWeap();
   if (e.code === 'KeyX' && !uiOpen()) cycleCons(1);
   if (e.code === 'KeyZ' && !uiOpen()) useCons();
   if (e.code === 'KeyJ' && !window.__next?.pelea?.on) { if ($('ovMis').classList.contains('on')) $('ovMis').classList.remove('on'); else { if (document.pointerLockElement) document.exitPointerLock(); renderMisList2(); $('ovMis').classList.add('on'); } }
@@ -7031,9 +7031,10 @@ function damageCar(c, n) {
 function shoot() {
   const W = WEAP[S.eq] || WEAP.pistola, need = W.ammo || 1;
   if (S.ammo < need) { hint('Sin balas', 1.2); player.punchCd = .3; window.__next?.sonido?.arma?.('seco', .5); return; }
+  if (window.__next?.cargador?.tira(S.eq) === false) return; // Next: sin balas en el cargador o recargando
   S.ammo -= need; updWeapHUD(); player.punchCd = W.cd || .28; player.punchT = .2;
   const yaw = camS.yaw; player.yaw = yaw; const aim = typeof AIM49 !== 'undefined' && AIM49.on, range = (W.range || 40) * (aim ? 1.25 : 1), cone = (W.cone || .25) * (aim ? .55 : 1), n = W.pellets || 1;
-  const targets = [], nxR = window.__next?.vista?.rayo(W); // Next: si la cámara está apuntando, la bala va a donde está la cruz
+  const targets = [], nxR = window.__next?.vista?.rayo(W, true); // Next: si la cámara está apuntando, la bala va a donde está la cruz
   for (const o of [...brawlers, ...peds, ...charList()]) {
     if (o.st === 'down' || (o.room || null) !== (S.inside || null)) continue; if (nxR && (n < 2 || nxR.c)) break;
     const dx = o.x - player.x, dz = o.z - player.z, d = Math.hypot(dx, dz); if (d > range || d < .3) continue;
@@ -7052,7 +7053,7 @@ function shoot() {
   sfxShot(S.eq); if (window.__next?.arsenal?.fuego) { const h0 = hits[0], q0 = !carFirst && h0; window.__next.arsenal.fuego(S.eq, nxR ? (nxR.o ? { ...nxF, que: 'p' } : nxR.c ? { ...nxF, que: 'c' } : null) : q0 ? { x: h0.o.x, y: (h0.o.y0 ?? groundAt(h0.o.x, h0.o.z, 1e9)) + 1.2, z: h0.o.z, que: 'p' } : carFirst ? { x: player.x + Math.sin(yaw) * car.d, y: y0 - .4, z: player.z + Math.cos(yaw) * car.d, que: 'c' } : null, nxR); } else camShake = Math.max(camShake, n > 1 ? .45 : .25);
   if (carFirst) { damageCar(car.c, (W.dmg || 60) * (n > 1 ? 1.6 : .45)); if (!S.inside) crime(1); return; }
   for (const h of (n > 1 ? hits : hits.slice(0, 1))) {
-    const o = h.o, dmg = (W.dmg || 60) * (n > 1 ? Math.max(1, Math.round(n * (1 - h.d / range))) : 1) * (h.cab ? 2.4 : 1); if (h.cab && !h.o.isChar) window.__next.vista.cabeza();
+    const o = h.o, dmg = (W.dmg || 60) * (n > 1 ? Math.max(1, Math.round(n * (1 - h.d / range))) : 1) * (h.cab ? 2.4 : 1) * (window.__next?.cargador?.lejos(S.eq, h.d) ?? 1); if (h.cab && !h.o.isChar) window.__next.vista.cabeza();
     if (o.isChar) { o.knock = 6; hint(o.name + ': ¡Ay! ¿Pero qué haces?', 2); continue; }
     hitPerson(o, player.x, player.z, dmg); blood(o.x, o.z, o.y0 ?? hgt(o.x, o.z), o.st === 'down');
     if (o.cop) crime(2, 1);
@@ -7064,7 +7065,7 @@ function cycleWeap() { const o = W_ORDER.filter(w => w === 'puno' || S.weap[w]);
 function cycleWeapDir(dir) { const o = W_ORDER.filter(w => w === 'puno' || S.weap[w]); if (o.length < 2) return; equip2(o[(o.indexOf(S.eq) + (dir > 0 ? 1 : o.length - 1)) % o.length]); }
 function updWeapHUD() {
   const W = WEAP[S.eq] || WEAP.puno; $('weap').innerHTML = ico(W.ic) + '<span>' + W.n + '</span>' + (W.gun ? '<small>' + S.ammo + '</small>' : '');
-  $('bPunch').textContent = W.gun ? 'DISPARAR' : S.eq === 'taser' ? 'TÁSER' : 'PEGAR';
+  window.__next?.cargador?.pinta(); $('bPunch').textContent = W.gun ? 'DISPARAR' : S.eq === 'taser' ? 'TÁSER' : 'PEGAR';
 }
 function updHandMesh() {
   if (handMesh) { handMesh.parent && handMesh.parent.remove(handMesh); handMesh = null; }

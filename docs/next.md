@@ -199,7 +199,19 @@ Para rehacer los recursos: `scripts/next-gente.mjs`, `npm run modelos -- next/ge
 - **Parque La Garnacha y vallas** (`comercio.js`, `patrocinios.json`): ver `docs/patrocinio.md`.
 - **Fotos** (`subidas.js`): se abren fuera del hilo del juego (`createImageBitmap`). Subir una de 1024 pasó de 19,4 a 1,9 ms en Chromium sin gráfica. La ropa y la cara del protagonista pasan primero: antes salía negro.
 
+## Guerra de los pueblos, armas y luz mediterránea (29-12, app 0.9.2)
+
+- **Conquista** (`conquista.js`): Pelayos, Cadalso y El Tiemblo pueden tomar los seis barrios, cortar calles, poner torres, altavoces y su figura. Tres antenas enseñan la defensa y avisan de los ataques.
+- **Fincas de amigos** (`vecinos.js`): se visitan, se sabotean y se defienden con cámaras, guardas o sicarios. Barrios y fincas compartidos necesitan las reglas nuevas de `nube/database.rules.json` publicadas.
+- **Sucesos** (`sucesos.js`): rebaño, avería, caja, furtivos y luces. Cada uno va aislado: si falla, se retira ese y el juego sigue.
+- **Cargadores** (`cargador.js`): cada arma tiene los suyos; `S.ammo` sigue siendo el total. **R recarga**; con el cargador lleno cambia de arma, como antes. En el móvil, botón CARGAR. El tiro se abre al correr y a ráfagas, y pierde hasta la mitad de fuerza lejos.
+- **Luz mediterránea** (`MEDI` en `pueblo.js`, `ajuar.js`, `detalle.js`): cal cálida, persianas verdes y azules, toldos, geranios y buganvillas. En equipos justos hay menos piezas y un solo color de toldo.
+- **Policía** (`flota.js`, `lancha.js`, `helicoptero.js`): vinilos inspirados en los reales, con una placa inventada. La lancha sale con dos estrellas si vas en barca y el helicóptero con cuatro. Que haya helicóptero es licencia del juego.
+- **Mecánico en casa** (`mecanico.enCasa`): repara gratis y abre el taller con todas las mejoras.
+- **Poda** (`poda.js`): el helicóptero queda fuera. Antes se podaba como un edificio y no se veía.
+
 ## Límites conocidos
+- En calidad media las texturas ocupan unos 1.000 MB y el tope es 700. Ya pasaba antes de estos cambios (996 MB en `69ab744`).
 - Las alturas y alzados de los monumentos son estimados: hacen falta fotos de las cuatro caras.
 - La ortofoto trae coches y sombras pintados en el suelo; de cerca (0,4 m por píxel) se ve borrosa.
 - Las fachadas tienen relieve y ventanas con fondo, pero salen de cuatro tipos: no son la fachada real de cada casa.
