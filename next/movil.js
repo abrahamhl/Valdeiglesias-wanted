@@ -12,6 +12,9 @@ export const FONDOS = { atardecer: ['Atardecer', 'linear-gradient(165deg,#28335f
 export const FUNDAS = { negra: ['Negra', '#0d0d10'], blanca: ['Blanca', '#e8e6df'], roja: ['Roja', '#b3261e'], azul: ['Azul', '#1c4fa8'], oro: ['Oro', '#b08a3c'], ismajaki: ['Ismajaki Oro', '#d4a12a'], verde: ['Verde', '#2d6a43'], rosa: ['Rosa', '#c9538a'], naranja: ['Naranja', '#d8641f'] };
 const APPS = [['fama', 'Qué dicen', '#7a3b2e', '«»'], ['logros', 'Éxitos', '#8a6d1f', '★'], ['guerrilla', 'Guerrilla', '#4b5138', 'XP'], ['cuida', 'Mi pueblo', '#2f7f5f', '✿'], ['caja', 'La Caja', '#1d4f3b', '€'], ['pueblos', 'Pueblos', '#8c1d3a', 'VS4'], ['pase', 'Pase', '#b31b8e', 'BP'], ['pena', 'Peña', '#d49a1a', 'CL'], ['sala', 'Amigos', '#1f9d57', 'SA'], ['juegos', 'Jugar', '#c0392b', 'VS'], ['carrera', 'Carreras', '#d8451f', 'GO'], ['garaje', 'Garaje', '#3d4756', 'V8'], ['casas', 'Casas', '#b08a3c', 'm²'], ['reparto', 'Repartos', '#c8662a', 'KM'], ['encargos', 'Encargos', '#8a2f2a', 'XX'], ['trucos', 'Trucos', '#1b1b1f', 'TR'], ['musica', 'Música', '#7a2f62', '♪'], ['sitios', 'Sitios', '#0f7f8c', '@'], ['obras', 'Solares', '#1b7a43', '€€'], ['aspecto', 'Aspecto', '#5a6470', 'Aa']];
 
+/** El código de la partida con su enlace, si el juego se está viendo en una página que se pueda enlazar. */
+export const invita = (c) => `Entra en mi partida de Valdeiglesias Wanted. Código: ${c}${/^https:$/.test(location.protocol) && window.top === window && !window.VWApp && location.hostname !== 'localhost' ? `\n${location.origin}${location.pathname}?sala=${c}` : ''}`;
+export const comparte = async (t, b) => { try { if (window.VWApp?.comparte) window.VWApp.comparte(t); else if (navigator.share) await navigator.share({ text: t }); else { await navigator.clipboard.writeText(t); b.textContent = 'Copiado'; } } catch (e) { if (e.name !== 'AbortError') b.textContent = 'No se ha podido compartir'; } };
 export function creaMovil(g, op, { prog, finca, salas, carreras, flota }) {
   const M = { app: '' }, ph = document.getElementById('phone'), casa = document.getElementById('phHome'), rej = casa.querySelector('.apps'), V = document.createElement('div'); let puesto = false, lento = 0, pintado = '';
   V.className = 'phv'; V.id = 'phNx'; document.getElementById('phCole').after(V);
@@ -34,7 +37,6 @@ export function creaMovil(g, op, { prog, finca, salas, carreras, flota }) {
   const titulo = (t) => { const c = el('div', 'cab'); c.append(bot('‹', () => g.phoneApp('home')), el('b', '', t)); c.firstChild.setAttribute('aria-label', 'Volver al inicio'); return c; };
 
   /** Pasar un texto a otra persona: el menú de compartir del móvil o, si no hay, el portapapeles. */
-  const comparte = async (t, b) => { try { if (window.VWApp?.comparte) window.VWApp.comparte(t); else if (navigator.share) await navigator.share({ text: t }); else { await navigator.clipboard.writeText(t); b.textContent = 'Copiado'; } } catch (e) { if (e.name !== 'AbortError') b.textContent = 'No se ha podido compartir'; } };
 
   const VISTAS = {
     fama() {
@@ -104,12 +106,12 @@ export function creaMovil(g, op, { prog, finca, salas, carreras, flota }) {
       return T;
     },
     sala() {
-      const T = [titulo('Amigos')]; if (salas.error) T.push(el('p', 'err', salas.error));
+      const T = [titulo('Jugar con gente')], pa = window.__next?.partida; if (pa) { const c = el('div', 'nxPa'); c.append(...pa.mandos()); T.push(c); if (!salas.codigo) return T; } else if (salas.error) T.push(el('p', 'err', salas.error));
       if (!salas.codigo) {
         const i = el('input'); i.placeholder = 'Código'; i.maxLength = 9; i.autocapitalize = 'characters'; i.autocomplete = 'off'; i.spellcheck = false; i.setAttribute('aria-label', 'Código de la sala'); i.value = salas.pendiente ?? ''; const f = () => { salas.entra(i.value); }; i.onkeydown = (e) => { if (e.key === 'Enter') f(); };
         T.push(el('p', '', 'Crea una sala y pásales el código, o entra con el que te hayan dado. Después podéis quedar en un sitio o correr.'), bot('Crear sala', () => salas.crea(), 'si'), fila(i, bot('Unirme', f, 'f0'))); return T;
       }
-      T.push(el('div', 'cod', salas.codigo)); const cop = bot('Pasar el código', () => comparte(`Entra en mi sala de Valdeiglesias Wanted. Código: ${salas.codigo}${/^https:$/.test(location.protocol) && window.top === window && !window.VWApp && location.hostname !== 'localhost' ? `\n${location.origin}${location.pathname}?sala=${salas.codigo}` : ''}`, cop)); T.push(fila(cop, bot('Salir de la sala', () => salas.sal(), 'no f0')));
+      if (!pa) T.push(el('div', 'cod', salas.codigo)); const cop = bot('Pasar el código', () => comparte(invita(salas.codigo), cop)); if (!pa) T.push(fila(cop, bot('Salir de la sala', () => salas.sal(), 'no f0')));
       if (salas.estado !== 'dentro') { T.push(el('p', '', salas.estado === 'fuera' ? '' : 'Entrando…')); return T; }
       const vz = window.__next?.voz; if (vz) { T.push(fila(vz.on ? bot(vz.mudo ? 'Abrir el micro' : 'Silenciar el micro', () => { vz.calla(); pinta(); }) : bot('Entrar en el chat de voz', () => vz.entra(), 'si'), ...(vz.on ? [bot('Salir de la voz', () => vz.cuelga(), 'no f0')] : []))); if (vz.error) T.push(el('p', 'err', vz.error)); vz.alCambiar(() => { if (M.app === 'sala') pinta(); }); if (!vz.on) T.push(el('p', '', 'La voz va directa entre vuestros móviles. Eso implica que los de la sala pueden ver tu dirección de internet: úsalo con gente de confianza.')); }
       const co = prog.nx().coop, ps = window.__next?.pase;
@@ -172,7 +174,7 @@ export function creaMovil(g, op, { prog, finca, salas, carreras, flota }) {
       const m = prog.nx().movil, rej2 = (L, k, d) => { const r = el('div', 'mu'); for (const [id, [n, f]] of Object.entries(L)) { const b = bot(n, () => { m[k] = id; viste(); g.save(); pinta(); }); b.style.background = f; b.setAttribute('aria-pressed', (m[k] ?? d) === id); r.append(b); } return r; }; return [titulo('Aspecto'), el('h3', '', 'Fondo'), rej2(FONDOS, 'fondo', ''), el('h3', '', 'Funda'), rej2(FUNDAS, 'funda', 'negra')];
     },
   };
-  const firma = () => M.app === 'sala' ? JSON.stringify([salas.codigo, salas.estado, salas.error, salas.codigo && salas.gente.map((p) => [p.id, p.e, p.coche]), salas.tabla?.()?.map((x) => [x.id, x.fin])]) : '';
+  const firma = () => M.app === 'sala' ? JSON.stringify([window.__next?.partida?.huella(), salas.codigo, salas.estado, salas.error, salas.codigo && salas.gente.map((p) => [p.id, p.e, p.coche]), salas.tabla?.()?.map((x) => [x.id, x.fin])]) : '';
   function charla() { const c = document.getElementById('nxCh'); if (!c) return; c.replaceChildren(...(salas.charla.length ? salas.charla.map((m) => { const d = el('div'); if (m.n) d.append(el('b', '', m.n + ' '), m.t); else d.append(el('i', '', m.t)); return d; }) : [el('i', '', 'Nadie ha escrito todavía.')])); c.scrollTop = c.scrollHeight; }
   function pinta() { if (!M.app) return; const y = V.scrollTop, E = [...V.querySelectorAll('input,select')].map((e) => [e.getAttribute('aria-label'), e.value, e === document.activeElement]); V.replaceChildren(...VISTAS[M.app]()); for (const [a, v, f] of E) { const e = [...V.querySelectorAll('input,select')].find((q) => q.getAttribute('aria-label') === a); if (e) { e.value = v; e.onchange?.(); if (f) e.focus(); } } charla(); V.scrollTop = y; pintado = firma(); }
   salas.alCambiar(() => { if (M.app !== 'sala' || !ph.classList.contains('on')) return; if (firma() !== pintado && document.activeElement?.tagName !== 'SELECT') pinta(); else charla(); });
@@ -180,6 +182,7 @@ export function creaMovil(g, op, { prog, finca, salas, carreras, flota }) {
     /** El juego cambia de aplicación: devuelve true si es una de las nuevas. */
     va(a) { if (!puesto) iconos(); viste(); nivel(); const k = a.startsWith?.('nx-') ? a.slice(3) : ''; M.app = VISTAS[k] ? k : ''; V.style.display = M.app ? 'flex' : 'none'; if (!M.app) return false; for (const v of ph.querySelectorAll('.phv')) if (v !== V) v.style.display = 'none'; ph.classList.remove('live'); V.replaceChildren(); V.scrollTop = 0; pinta(); return true; },
     abre(k) { g.openPhone(); g.phoneApp('nx-' + k); }, viste, pinta,
-    antes(dt) { if (!puesto && g.nube) { iconos(); viste(); salas.retoma(); } if ((lento -= dt) > 0) return; lento = 2; if (M.app === 'sala' && ph.classList.contains('on') && salas.codigo && !/^(INPUT|SELECT)$/.test(document.activeElement?.tagName)) pinta(); },
+    sigue(pa) { pa.alCambiar(() => { if (M.app === 'sala' && ph.classList.contains('on') && !/^(INPUT|SELECT)$/.test(document.activeElement?.tagName)) pinta(); }); },
+    antes(dt) { if (!puesto && g.nube) { iconos(); viste(); } if ((lento -= dt) > 0) return; lento = 2; if (M.app === 'sala' && ph.classList.contains('on') && salas.codigo && !/^(INPUT|SELECT)$/.test(document.activeElement?.tagName)) pinta(); },
   });
 }

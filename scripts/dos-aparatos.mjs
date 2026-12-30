@@ -3,7 +3,7 @@
 import { chromium } from '@playwright/test';
 import { servir } from './servidor.mjs';
 
-const { base, server } = await servir(), navegador = await chromium.launch({ executablePath: process.env.CHROMIUM || undefined, args: ['--use-gl=swiftshader', '--enable-unsafe-swiftshader'] });
+const { base, server } = await servir(), navegador = await chromium.launch({ executablePath: process.env.CHROMIUM || undefined, args: ['--use-gl=swiftshader', '--enable-unsafe-swiftshader', '--use-fake-ui-for-media-stream', '--use-fake-device-for-media-stream', '--autoplay-policy=no-user-gesture-required'] });
 const usuario = 'prueba' + (Date.now() % 1e6), viejas = process.argv.includes('--viejas'); let mal = 0;
 const mira = (n, ok, x = '') => { console.log((ok ? 'BIEN  ' : 'MAL   ') + n + (x === '' ? '' : ' · ' + JSON.stringify(x))); if (!ok) mal++; };
 const pagina = 'next.html?calidad=minimo';
@@ -13,7 +13,7 @@ async function abre(movil) {
   await p.goto(base + pagina); await lista(p); return p;
 }
 const lista = (p) => p.waitForFunction(() => window.__game?.ONL && window.__next && window.__acc && !document.getElementById('go').disabled);
-const entra = (p, modo) => p.evaluate(([u, m]) => { document.getElementById('mAcc').click(); document.querySelector(`[data-acc=${m}]`).click(); document.getElementById('accU').value = u; document.getElementById('accP').value = document.getElementById('accP2').value = 'secreta1'; document.getElementById('accForm').requestSubmit(); }, [usuario, modo]);
+const entra = (p, modo, quien = usuario) => p.evaluate(([u, m]) => { document.getElementById('mAcc').click(); document.querySelector(`[data-acc=${m}]`).click(); document.getElementById('accU').value = u; document.getElementById('accP').value = document.getElementById('accP2').value = 'secreta1'; document.getElementById('accForm').requestSubmit(); }, [quien, modo]);
 const sube = (p) => p.evaluate(async () => { document.getElementById('accNow').click(); for (let i = 0; i < 80; i++) { await new Promise((r) => setTimeout(r, 100)); const t = document.getElementById('accM').textContent; if (/✓|No |otro/.test(t)) return t; } return 'sin respuesta'; });
 const dinero = (p) => p.evaluate(() => window.__game.S.money), gana = (p, n) => p.evaluate((n) => { window.__game.S.money += n; }, n);
 
@@ -40,5 +40,15 @@ else {
   const d = await Promise.all([pc.evaluate(() => { const o = Object.values(window.__game.ONL.others)[0]; return [o.tx, o.tz]; }), mo.evaluate(() => [window.__game.player.x, window.__game.player.z])]); mira('y le sigue cuando se mueve', Math.hypot(d[0][0] - d[1][0], d[0][1] - d[1][1]) < 1.5, d.flat().map(Math.round));
   const cod = await pc.evaluate(() => { const s = window.__next.salas; s.crea(); return s.codigo; }); await pc.waitForFunction(() => window.__next.salas.estado === 'dentro', null, { timeout: 15000 }).catch(() => { }); await mo.evaluate((c) => window.__next.salas.entra(c), cod);
   const dos = (p) => p.waitForFunction(() => window.__next.salas.gente.length === 2, null, { timeout: 15000 }).then(() => true).catch(() => false); mira('los dos en la misma sala', (await dos(pc)) && (await dos(mo)), [await pc.evaluate(() => window.__next.salas.error), await mo.evaluate(() => window.__next.salas.error)]);
+  // dos personas distintas: solo, con amigos y pueblo abierto
+  await mo.context().close(); const am = await abre(true); await entra(am, 'up', usuario + 'b'); await am.waitForFunction(() => /✓/.test(document.getElementById('accM').textContent)); await lista(am);
+  const modo = (p, m) => p.evaluate((m) => window.__next.partida.pon(m), m), otros = (p) => p.evaluate(() => Object.keys(window.__game.ONL.others).filter((k) => !k.startsWith(window.__game.nube.uid.slice(0, -2))).length), espera = (p, n) => p.waitForFunction((n) => Object.keys(window.__game.ONL.others).filter((k) => !k.startsWith(window.__game.nube.uid.slice(0, -2))).length === n, n, { timeout: 15000 }).then(() => true).catch(() => false), nadie = async (p) => { await p.waitForTimeout(4500); return await otros(p) === 0; };
+  await pc.evaluate(() => window.__next.salas.sal()); await modo(pc, 'abierto'); await modo(am, 'abierto'); mira('en el pueblo abierto se ven', (await espera(pc, 1)) && (await espera(am, 1)));
+  const c2 = await pc.evaluate(() => { window.__next.partida.crea(); return window.__next.salas.codigo; }); mira('al abrir partida privada, el de fuera deja de verte', (await espera(am, 0)) && (await nadie(am))); mira('y tú a él', await nadie(pc));
+  await am.evaluate((c) => window.__next.partida.une(c.toLowerCase()), c2); mira('con el código entra y os veis los dos', (await espera(pc, 1)) && (await espera(am, 1)), [await am.evaluate(() => window.__next.salas.error)]);
+  mira('el cartel dice en qué partida estás', (await pc.evaluate(() => document.getElementById('onlBadge').textContent)).includes(c2));
+  await Promise.all([pc, am].map((p) => p.evaluate(() => { document.getElementById('go').click(); }))); await pc.waitForTimeout(6000); await Promise.all([pc, am].map((p) => p.evaluate(() => window.__next.voz.entra())));
+  const cable = (p) => p.waitForFunction(() => [...window.__next.voz.pares.values()].some((q) => q.estado === 'dentro' && q.vi), null, { timeout: 45000 }).then(() => true).catch(() => false); mira('la voz conecta entre los dos y la posición va directa', (await cable(pc)) && (await cable(am)), await pc.evaluate(() => [window.__next.voz.error, [...window.__next.voz.pares.values()].map((q) => q.estado)]));
+  await modo(pc, 'solo'); mira('en solitario no ves a nadie ni te ven', (await espera(pc, 0)) && (await espera(am, 0)) && (await nadie(am)) && await pc.evaluate(() => !window.__game.ONL.on && !window.__next.salas.codigo && !window.__next.voz.on));
 }
 console.log(mal ? `${mal} mal` : 'Todo bien'); await navegador.close(); server.close(); process.exit(mal ? 1 : 0);

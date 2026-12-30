@@ -10291,12 +10291,13 @@ function onlVeh() { // qué llevas, en un texto corto que los demás saben dibuj
 function onlState() {
   const c = player.car, x = c ? c.x : player.x, z = c ? c.z : player.z, yaw = c ? c.yaw : (player.g ? player.g.rotation.y : player.yaw);
   const y = c ? c.mesh.position.y : (player.g ? player.g.position.y : player.y || 0); // la altura: dentro de los locales no vale el suelo del pueblo
-  return { p: [onlNum(x), onlNum(z), onlNum(yaw), onlNum(y)].join(','), v: onlVeh(), l: [S.shirt || '#f2f2f2', S.pant || '#1e3a5f', S.hair || '#2b1d14', ...(window.__next?.personaje?.letra ? [window.__next.personaje.letra] : [])].join('|') };
+  return { p: [onlNum(x), onlNum(z), onlNum(yaw), onlNum(y)].join(','), v: onlVeh(), l: [S.shirt || '#f2f2f2', S.pant || '#1e3a5f', S.hair || '#2b1d14', ...(ONL.privada?.() ? [window.__next?.personaje?.letra || '', '~'] : window.__next?.personaje?.letra ? [window.__next.personaje.letra] : [])].join('|') };
 }
 async function onlSend(force) {
   if (!ONL.on || ONL.busy || !ACC.uid || document.hidden) return; // en segundo plano no (al ocultarse se borra la ficha)
   const st = onlState(), key = st.p + st.v + st.l, now = performance.now();
-  if (!force && key === ONL.sent && now - ONL.sentT < 3000) return; // quieto: un latido cada 3 s
+  if (key !== ONL.sent) ONL.fin = 1; // al pararse se repite la última posición una vez: así los demás no te adivinan pasos que no has dado
+  else if (!force && !ONL.fin && now - ONL.sentT < 3000) return; // quieto: un latido cada 3 s
   // moviéndote: 4 veces por segundo en coche o moto, 3 a pie; con mucha gente, la mitad (para no pasar del plan gratis)
   const gap = (player.car ? 250 : 333) * (onlCount() > 12 ? 2 : 1);
   if (!force && now - ONL.lastSend < gap) return;
@@ -10307,7 +10308,7 @@ async function onlSend(force) {
     const body = ONL.full ? { n: ACC.user, l: st.l, p: st.p, v: st.v, t: { '.sv': 'timestamp' } } : { p: st.p, v: st.v, t: { '.sv': 'timestamp' } };
     if (!ONL.full && st.l !== ONL.sentL) body.l = st.l; // la ropa solo cuando cambia
     const r = await fetch(onlURL('online/pueblo/j/' + onlId(), '&print=silent'), { method: ONL.full ? 'PUT' : 'PATCH', body: JSON.stringify(body) });
-    if (r.ok) { ONL.ok = true; ONL.no = 0; ONL.sufOk = !!ONL.suf; ONL.full = false; ONL.sentL = st.l; ONL.sent = key; ONL.sentT = now; }
+    if (r.ok) { ONL.ok = true; ONL.no = 0; ONL.sufOk = !!ONL.suf; ONL.full = false; ONL.sentL = st.l; if (key === ONL.sent) ONL.fin = 0; ONL.sent = key; ONL.sentT = now; }
     else if (r.status === 401 || r.status === 403) { ONL.full = true; ACC.exp = 0; if (++ONL.no > 1) onlSinSuf(); } // pase caducado o escritura rechazada: la próxima, completa y con pase nuevo
   } catch (e) { ONL.ok = false; onlStatus(); }
   ONL.busy = false;
@@ -10337,6 +10338,9 @@ function onlPut(id, d, merge) {
   if (id === onlId()) {
     if (!ONL.suf && d.p && !ONL.mias.includes(d.p) && !ONL.doble) { ONL.doble = true; hint('Esta cuenta está abierta en otro aparato. Tu progreso se junta solo, pero para verte en los dos hacen falta dos cuentas (o las reglas nuevas del online).', 7); }
     if (d.t) ONL.off = d.t - Date.now(); return; } // mi propio eco: sirve para saber la hora del servidor
+  if (d.p && !d.nx && ONL.directo?.(id)) { d = Object.assign({}, d); delete d.p; delete d.v; } // ya llega por el cable directo de la voz, y más fresco
+  if (d.l) (ONL.ropa ??= {})[id] = d.l;
+  if (ONL.filtro && !ONL.filtro(id, ONL.ropa?.[id])) { if (ONL.others[id]) onlDrop(id); return; } // Next: jugando solo, o en una partida privada que no es la tuya
   if (!ONL.others[id]) { // ficha vieja de alguien que se cortó: no se dibuja, y si lleva más de 10 min se borra
     const age = Date.now() + ONL.off - ((d && d.t) || 0);
     if (age > 20000) { if (age > 660000 && !merge) fetch(onlURL('online/pueblo/j/' + id, '&print=silent'), { method: 'DELETE' }).catch(() => { }); return; }
@@ -10345,12 +10349,18 @@ function onlPut(id, d, merge) {
   const o = ONL.others[id] || (ONL.others[id] = { d: {}, x: 0, z: 0, yaw: 0, tx: 0, tz: 0, ty: 0, ph: 0, new: true });
   o.d = merge ? Object.assign(o.d, d) : Object.assign({}, d);
   const p = String(o.d.p || '').split(',').map(Number);
-  if (p.length >= 3 && p.every(isFinite)) { o.tx = p[0]; o.tz = p[1]; o.ty = p[2]; o.th = p.length > 3 ? p[3] : null; if (o.new) { o.x = o.tx; o.z = o.tz; o.yaw = o.ty; o.h = o.th; } }
+  if (p.length >= 3 && p.every(isFinite)) { if (d.p) onlPaso(o, p[0], p[1]); o.tx = p[0]; o.tz = p[1]; o.ty = p[2]; o.th = p.length > 3 ? p[3] : null; if (o.new) { o.x = o.tx; o.z = o.tz; o.yaw = o.ty; o.h = o.th; } }
   if (o.d.l !== o.look) onlBody(o);
   if (o.d.v !== o.vc) onlVehMesh(o);
   if (o.new && o.d.n) { o.new = false; if ((Date.now() + ONL.off) - (o.d.t || 0) < 15000) hint(onlBase(id) === ACC.uid ? 'Tu ' + (id.endsWith('_m') ? 'móvil' : 'ordenador') + ' está en el pueblo' : o.d.n + ' está en el pueblo', 2.5); }
   onlStatus();
 }
+// Entre aviso y aviso se sigue el rumbo que llevaba (medio segundo como mucho): sin esto un coche va a tirones aunque la red vaya bien
+function onlPaso(o, x, z, t = performance.now()) {
+  const dt = (t - (o.tp ?? 0)) / 1000, dx = x - o.tx, dz = z - o.tz, d = Math.hypot(dx, dz);
+  if (dt > .03 && dt < 1.5 && d > .02 && d < 90 * dt) { o.pvx = dx / dt; o.pvz = dz / dt; } else o.pvx = o.pvz = 0; o.tp = t;
+}
+function onlAdelanta(o, t = performance.now()) { const e = (t - (o.tp ?? 0)) / 1000; return e < .5 ? e : Math.max(0, 1 - e); }
 function onlFetch(id) { // pide una ficha entera (nombre y ropa) una sola vez
   if (ONL.fetching[id]) return; ONL.fetching[id] = 1;
   accToken().then(() => fetch(onlURL('online/pueblo/j/' + id))).then(r => r.ok ? r.json() : null).then(d => { if (d && d.n) onlPut(id, d, false); }).catch(() => { }).finally(() => setTimeout(() => delete ONL.fetching[id], 5000));
@@ -10386,9 +10396,9 @@ function updBlock31(dt) {
     const far = Math.hypot(o.tx - player.x, o.tz - player.z) > 350;
     if (far) { o.g.visible = false; if (o.car) o.car.visible = false; o.x = o.tx; o.z = o.tz; o.yaw = o.ty; o.h = o.th; continue; }
     if (o.car) o.car.visible = true;
-    const k = 1 - Math.exp(-dt * 8), ox = o.x, oz = o.z;
+    const k = 1 - Math.exp(-dt * 9), ox = o.x, oz = o.z, ad = onlAdelanta(o), gx = o.tx + (o.pvx || 0) * ad, gz = o.tz + (o.pvz || 0) * ad;
     if (o.th != null) o.h = o.h == null || Math.abs(o.th - o.h) > 5 ? o.th : o.h + (o.th - o.h) * k;
-    o.x += (o.tx - o.x) * k; o.z += (o.tz - o.z) * k;
+    o.x += (gx - o.x) * k; o.z += (gz - o.z) * k;
     let dy = o.ty - o.yaw; dy = Math.atan2(Math.sin(dy), Math.cos(dy)); o.yaw += dy * k;
     if (Math.hypot(o.tx - o.x, o.tz - o.z) > 40) { o.x = o.tx; o.z = o.tz; } // teletransporte (taxi, entrar en un local...)
     const sp = Math.hypot(o.x - ox, o.z - oz) / Math.max(dt, 1e-3), f0 = Math.sin(o.yaw), f1 = Math.cos(o.yaw);
@@ -10407,7 +10417,7 @@ function updBlock31(dt) {
 function onlCount() { return Object.keys(ONL.others).length; }
 function onlStatus(err) {
   const n = onlCount(), b = $('onlBadge'), info = $('onlInfo');
-  if (b) { b.style.display = ONL.on ? '' : 'none'; b.textContent = '🌐 ' + (!ONL.ok ? 'conectando…' : n ? n + (n === 1 ? ' jugador más' : ' jugadores más') : 'online'); }
+  if (b) { b.style.display = ONL.on ? '' : 'none'; b.textContent = '🌐 ' + (!ONL.ok ? 'conectando…' : ONL.rotulo?.(n) ? ONL.rotulo(n) : n ? n + (n === 1 ? ' jugador más' : ' jugadores más') : 'online'); }
   if (info) info.textContent = err ? err : ONL.on ? (n ? 'Hay ' + (n + 1) + ' jugadores en el pueblo.' : 'Estás online. Cuando entre alguien más lo verás por la calle.') : 'Los demás jugadores con cuenta te verán por el pueblo y tú a ellos.';
   const bt = $('onlBtn'); if (bt) bt.textContent = ONL.on ? 'Jugar online: SÍ' : 'Jugar online: NO';
 }
@@ -10438,7 +10448,7 @@ function buildBlock31() {
   document.addEventListener('visibilitychange', () => { if (!ONL.on) return; if (document.hidden) onlBye(); else { ONL.full = true; onlSend(true); } });
   // al cerrar sesión se sale del online
   const oOut = accLogout; accLogout = (...a) => { if (ONL.on) onlSet(false); return oOut(...a); };
-  if (window.__game) Object.assign(window.__game, { drawBigMap: () => drawBigMap(), circs, ONL, onlSet, sleepTo, get emisoras() { return RADIOS37; }, get miMusica() { return myTracks; }, nube: { get uid() { return onlId(); }, sinSuf: onlSinSuf, sufOk() { ONL.sufOk = !!ONL.suf; }, get user() { return ACC.user; }, get rt() { return ACC.rt; }, accToken, onlURL, openAcc, caduca: () => { ACC.exp = 0; } } }); // lo que usa Next para las salas y las casas
+  if (window.__game) Object.assign(window.__game, { drawBigMap: () => drawBigMap(), circs, ONL, onlSet, onlPut, onlDrop, onlState, sleepTo, get emisoras() { return RADIOS37; }, get miMusica() { return myTracks; }, nube: { get uid() { return onlId(); }, sinSuf: onlSinSuf, sufOk() { ONL.sufOk = !!ONL.suf; }, get user() { return ACC.user; }, get rt() { return ACC.rt; }, accToken, onlURL, openAcc, caduca: () => { ACC.exp = 0; } } }); // lo que usa Next para las salas y las casas
   onlStatus();
   if (localStorage.getItem('vw_online') === '1' && ACC.rt) onlSet(true);
 }
