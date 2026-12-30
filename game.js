@@ -1904,7 +1904,8 @@ function updBrawlers(dt) {
     if (b.st === 'check') { if (S.wanted > 0 && d < 25) b.st = 'fight'; else { animWalk(b.g, 0, 0); b.g.position.set(b.x, bY(b) + .08, b.z); b.g.rotation.y = b.yaw; continue; } }
     if (b.st === 'patrol' || b.st === 'idle') {
       if (b.st === 'patrol' && S.wanted > 0 && d < (S.wanted > 1 ? (window.__next?.accion && S.wanted > 2 ? 48 : 22) : 12) && !(S.grace > 0 && d > 5)) { b.st = 'fight'; hint('¡Alto, policía!', 1.5); }
-      else if (b.st === 'idle' && d < 20 && !player.car) { b.st = 'fight'; hint('Pelayero: «' + pickM(PEL_TAUNT) + '»', 2.5); }
+      else if (b.st === 'idle' && d < (b.corro ? 13 : 20) && !player.car) { b.st = 'fight'; if (!b.evt || !window.__next) hint('Pelayero: «' + pickM(PEL_TAUNT) + '»', 2.5); }
+      else if (b.corro) { animWalk(b.g, 0, 0); b.g.position.set(b.x, bY(b) + .04, b.z); b.g.rotation.y = b.yaw; continue; } // cuadrilla.js: están de corro
       else {
         if (!b.wp || Math.hypot(b.wp.x - b.x, b.wp.z - b.z) < .5) b.wp = { x: b.hx + mr(-14, 14), z: b.hz + mr(-14, 14) };
         const a = Math.atan2(b.wp.x - b.x, b.wp.z - b.z); b.yaw = b.yaw + wrapA(a - b.yaw) * (1 - Math.exp(-5 * dt));
@@ -2111,7 +2112,7 @@ function dropPickup(x, z, kind) {
 }
 function updPickups(dt) {
   for (const p of [...pickups]) {
-    p.t += dt; p.g.position.set(p.x, groundAt(p.x, p.z, 1e9) + .6 + Math.sin(p.t * 3) * .1, p.z); p.g.rotation.y += dt * 2;
+    p.t += dt; if (window.__next) { p.y ??= groundAt(p.x, p.z, player.y + 2); const v = Math.min(1, p.t / .38); p.g.position.set(p.x, p.y + .07 + Math.sin(v * Math.PI) * .7, p.z); p.g.rotation.set(0, p.x * 3 + v * 4, p.kind === 'money' ? 0 : Math.PI / 2 * v); p.g.children[1].visible = false; } else { p.g.position.set(p.x, groundAt(p.x, p.z, 1e9) + .6 + Math.sin(p.t * 3) * .1, p.z); p.g.rotation.y += dt * 2; }
     if (!player.car && Math.hypot(player.x - p.x, player.z - p.z) < 1.4) {
       if (p.kind === 'money') { const a = Math.round(mr(10, 45)); S.money += a; updMoney(); save(); hint('+' + a + ' € del pelayero', 2); beep(990, .1, 'triangle', .2); scene.remove(p.g); pickups.splice(pickups.indexOf(p), 1); continue; }
       if (p.kind === 'pistola') { S.weap.pistola = true; S.ammo += 12; } else S.weap[p.kind] = true;

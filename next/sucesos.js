@@ -33,7 +33,7 @@ export function creaSucesos(g, op, { prog, extra, comercio }) {
     },
     /** Furtivos con una furgoneta entre los pinos. */
     furtivos(s, x, z) {
-      const X = x + s.dz * 16, Z = z - s.dx * 16, L = g.spawnFoes(X, Z, 3, 'Furtivo', null, 3); for (const b of L) b.st = 'idle'; let t = 0; g.hint('Se oyen tiros: furtivos junto a la carretera', 3);
+      const X = x + s.dz * 16, Z = z - s.dx * 16, L = g.spawnFoes(X, Z, 3, 'Furtivo', null, 3); window.__next.cuadrilla.corro(L, X, Z); let t = 0; g.hint('Se oyen tiros: furtivos junto a la carretera', 3);
       return { x: X, z: Z, sigue(dt) { t += dt; if (!L.some((b) => b.st !== 'down' && g.brawlers.includes(b))) { paga(420, 'furtivos'); g.banner('FURTIVOS FUERA', 'El guarda forestal invita: +420 €', 2.8); return true; } return t > 150; }, fin() { setTimeout(() => g.clearEvtFoes(L), 2500); } };
     },
     /** De noche, luces raras sobre el monte. Aguantar debajo tiene premio… y la gravedad, un poco menos de seriedad. */
