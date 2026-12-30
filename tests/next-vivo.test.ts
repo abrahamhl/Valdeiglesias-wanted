@@ -6,6 +6,8 @@ import { TRATOS, enHora, paga, posibles, punto } from '../next/tratos.js';
 // @ts-expect-error módulo del navegador, sin tipos
 import { aguanta, alcance, creaLey, fama, ronda, sana, unidades, zonaDe } from '../next/ley.js';
 // @ts-expect-error módulo del navegador, sin tipos
+import { creen, culpa, fueraDe, hablan, multa } from '../next/patrulla.js';
+// @ts-expect-error módulo del navegador, sin tipos
 import { PUESTOS, ROLES, abierto, gentio, trafico } from '../next/vecindad.js';
 // @ts-expect-error módulo del navegador, sin tipos
 import { CADENAS, fuerza, reaccion, sigue } from '../next/golpeo.js';
@@ -54,4 +56,11 @@ describe('pelea y sabotaje', () => {
   it('la cadena acaba en remate, y si paras empieza otra', () => { let e = null; const L = []; for (let i = 0; i < 3; i++) { e = sigue(e, i * .4); L.push(e.k); } expect(L).toEqual(CADENAS[0]); expect(e!.remate).toBe(true); expect(fuerza(e)).toBeGreaterThan(1.7); expect(sigue(e, 9)).toMatchObject({ i: 0, c: 1, seguidos: 1 }); });
   it('no todos corren', () => { expect(new Set([.1, .7, .95].map((r) => reaccion(r))).size).toBe(3); expect(reaccion(.6, -90)).toBe('huye'); });
   it('el cierre caduca, y un reloj raro no lo hace eterno', () => { expect(quedan({ h: 107 }, 100)).toBe(7); expect(quedan({ h: 99 }, 100)).toBe(0); expect(quedan({ h: 9999 }, 100)).toBe(0); expect(quedan(undefined, 0)).toBe(0); expect(NEGOCIOS.length).toBeGreaterThan(5); });
+});
+
+describe('la pareja que se baja a hablar', () => {
+  it('con una o dos estrellas habla; si te resistes o hay tres, no', () => { expect(hablan(1, false)).toBe(true); expect(hablan(2, false)).toBe(true); expect(hablan(2, true)).toBe(false); expect(hablan(3, false)).toBe(false); expect(hablan(0, false)).toBe(false); });
+  it('la multa nunca pasa de lo que llevas y la buena fama ayuda', () => { expect(multa(2, 40)).toBe(40); expect(multa(1, 9999)).toBe(60); expect(creen(1, 80)).toBeGreaterThan(creen(1, -80)); expect(creen(2, -100, 50)).toBeGreaterThanOrEqual(.05); });
+  it('si te embisten ellos, la culpa no es tuya', () => { expect(culpa(2, 14)).toBe(false); expect(culpa(14, 2)).toBe(true); expect(culpa(6, 9)).toBe(false); });
+  it('nadie se queda metido dentro de un coche', () => { const c = { x: 10, z: 5, yaw: .7 }; for (const [x, z] of [[10, 5], [10.6, 5.4], [9, 4.2]]) { const q = fueraDe(c, x, z)!; expect(q).not.toBeNull(); expect(fueraDe(c, q[0] + (q[0] - c.x) * .01, q[1] + (q[1] - c.z) * .01)).toBeNull(); } expect(fueraDe(c, 20, 5)).toBeNull(); });
 });

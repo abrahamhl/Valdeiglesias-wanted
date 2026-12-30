@@ -3,7 +3,7 @@
 const T = globalThis.window?.THREE;
 export const LADO = 600, X0 = -1800, X1 = 9000, Z0 = -6600, Z1 = 3000;
 /** ¿Esa losa es de la comarca? (el pueblo y el sur ya tienen su propio suelo) */
-export const esLosa = (x, z) => x > X0 && x < X1 && z > Z0 && z < Z1 && !(x < 1800 && z > -1800);
+export const esLosa = (x, z) => x > X0 && x < X1 && z > Z0 && z < Z1 && !(x < 1800 && z > -1800 && z < 1800);
 
 export function creaComarca(g, op, u) {
   const C = g.COM; if (!C) return { on: false, antes() {}, hondo: () => false, nivel: 0 };

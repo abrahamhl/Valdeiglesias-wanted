@@ -15,7 +15,7 @@ export const fama = (a) => a <= -60 ? 'Te temen' : a <= -20 ? 'Mala fama' : a < 
 /** Lo que aguantan buscándote sin verte, en segundos por estrella. */
 export const aguanta = (w) => [0, 14, 22, 30, 38, 46][w] ?? 14;
 /** Patrullas en coche detrás de ti. */
-export const unidades = (w, movil) => (movil ? [0, 1, 2, 3, 4, 4] : [0, 2, 3, 4, 5, 6])[w] ?? 0;
+export const unidades = (w, movil) => (movil ? [0, 1, 2, 3, 4, 4] : [0, 1, 2, 4, 5, 6])[w] ?? 0;
 /** Patrullas a pie que tocan en una zona: más si está caliente o es de noche; el centro siempre tiene alguna. */
 export const ronda = (calor, zona, noche) => !zona ? 0 : Math.min(3, (zona === 'centro' || noche && /toros|castillo/.test(zona) ? 1 : 0) + (calor > 15 ? 1 : 0) + (calor > 50 ? 1 : 0));
 const BIEN = { 'rincón a salvo': 2, ampliación: 2, 'barrio defendido': 5, 'zona limpia': 6, 'vecinos a salvo': 6, reparto: 2, reconstruir: 4, quedada: 1, 'coche recuperado': 1 }, MAL = { golpe: -5, saqueo: -4, desguace: -1 };

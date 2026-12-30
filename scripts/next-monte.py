@@ -33,7 +33,7 @@ for k in orden:
 R = np.array(R); x = X0 + (R[:, 0] + rng.random(len(R))) * P; z = Z0 + (R[:, 1] + rng.random(len(R))) * P; h = R[:, 2]; print(len(R), 'copas medidas')
 
 # por celda, los más representativos primero: quien lea solo el principio también ve un monte con de todo
-nx, nz = (X1 - X0) // CE, (Z1 - Z0) // CE; ci = np.minimum(nx - 1, ((x - X0) // CE).astype(int)); cj = np.minimum(nz - 1, ((z - Z0) // CE).astype(int)); fuera = ~((x < 1800) & (z > -1800)); clave = rng.random(len(R)) ** (1 / h ** 1.35)
+nx, nz = (X1 - X0) // CE, (Z1 - Z0) // CE; ci = np.minimum(nx - 1, ((x - X0) // CE).astype(int)); cj = np.minimum(nz - 1, ((z - Z0) // CE).astype(int)); fuera = ~((x < 1800) & (np.abs(z) < 1800)); clave = rng.random(len(R)) ** (1 / h ** 1.35)
 n = np.zeros(nx * nz, '<u2'); cuerpo = []
 sel = np.nonzero(fuera)[0]; sel = sel[np.lexsort((-clave[sel], cj[sel] * nx + ci[sel]))]; cel = (cj * nx + ci)[sel]; ini = np.searchsorted(cel, np.arange(nx * nz + 1))
 for k in range(nx * nz):
@@ -64,7 +64,7 @@ C = []
 for w in Wy.values():
     p = [N[i] for i in w if i in N]; q = []
     for b in p + [None]:
-        if b and X0 < b[0] < X1 and Z0 < b[1] < Z1 and not (b[0] < 1800 and b[1] > -1800): q.append(b)
+        if b and X0 < b[0] < X1 and Z0 < b[1] < Z1 and not (b[0] < 1800 and abs(b[1]) < 1800): q.append(b)
         else:
             if len(q) > 1 and sum(math.dist(s, t) for s, t in zip(q, q[1:])) > 250: C.append([v for t in q for v in t])
             q = []

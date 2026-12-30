@@ -203,7 +203,7 @@ function hgtRaw(x, z, E = ELEV) {
   return cubic(cubic(h[j0 + a], h[j0 + ix], h[j0 + c], h[j0 + d], tx), cubic(h[j1 + a], h[j1 + ix], h[j1 + c], h[j1 + d], tx),
     cubic(h[j2 + a], h[j2 + ix], h[j2 + c], h[j2 + d], tx), cubic(h[j3 + a], h[j3 + ix], h[j3 + c], h[j3 + d], tx), tz) - base;
 }
-const hgt = (x, z) => { if (COM) { if (x > 15000 && COM.lejos) return COM.lejos(x, z); const y = (x > 950 || z < -1700) && z < 2650 ? hgtRaw(x, z, COM.elev) : hgtRaw(x, z); return COM.piso ? COM.piso(x, z, y) : y; } const b = hgtRaw(x, z); if (x < 950) return b; let t = clamp((x - 950) / 750, 0, 1); t = t * t * (3 - 2 * t); return lerp(b, extH(x, z), t); };
+const hgt = (x, z) => { if (COM) { if (x > 15000 && COM.lejos) return COM.lejos(x, z); let y; if ((x > 950 || z < -1700) && z < 2650) { y = hgtRaw(x, z, COM.elev); if (z > 2350) { const t = (z - 2350) / 300; y = lerp(y, hgtRaw(x, z), t * t * (3 - 2 * t)); } } else y = hgtRaw(x, z); /* los dos mapas de alturas se funden: donde se cortaban quedaba un escalón de 4 m */ return COM.piso ? COM.piso(x, z, y) : y; } const b = hgtRaw(x, z); if (x < 950) return b; let t = clamp((x - 950) / 750, 0, 1); t = t * t * (3 - 2 * t); return lerp(b, extH(x, z), t); };
 
 // ---------- lugares reales (OpenStreetMap) ----------
 const POI = {
@@ -1801,7 +1801,7 @@ function updPed(p, dt) {
     if (collideCircle(p, .3, 0)) { p.vx *= .3; p.vz *= .3; }
     p.g.rotation.x = lerp(p.g.rotation.x, -Math.PI / 2, 1 - Math.exp(-6 * dt));
     p.g.position.set(p.x, hgt(p.x, p.z) + p.y + .15, p.z);
-    if (p.tm < 0) { const r = spawnPoint(80, 160, false); if (r) pedOnSeg(p, r); }
+    if (p.tm < 0) { const r = nx ? puntoOculto(60, 160, false) : spawnPoint(80, 160, false); if (r) pedOnSeg(p, r); }
     return;
   }
   if ((p.nxQ || p.pelea) && window.__next?.vecindad?.mueve(p, dt)) return; // Next: en su puesto, o encarado contigo
@@ -1904,7 +1904,8 @@ function playerPunch() {
   };
   if (!window.__next?.golpeo?.viaja(best, pega)) pega(); // en Next el daño espera a que el puño llegue
 }
-function doBust() { window.__next?.ley?.detenido(); S.bust = 0; S.money = Math.max(0, Math.round(S.money * .9)); updMoney(); save(); for (const b of [...brawlers]) if (b.temp) { scene.remove(b.g); brawlers.splice(brawlers.indexOf(b), 1); } respawn('gc', 'DETENIDO', 'Te han dado una paliza y te han detenido. Pierdes el 10 %'); }
+function doBust() { if (window.__next?.patrulla?.arresta(finBust)) return; finBust(); }
+function finBust() { window.__next?.ley?.detenido(); S.bust = 0; S.money = Math.max(0, Math.round(S.money * .9)); updMoney(); save(); for (const b of [...brawlers]) if (b.temp) { scene.remove(b.g); brawlers.splice(brawlers.indexOf(b), 1); } respawn('gc', 'DETENIDO', window.__next?.patrulla ? 'Una noche en el cuartel y el 10 % de lo que llevabas' : 'Te han dado una paliza y te han detenido. Pierdes el 10 %'); }
 function updBrawlers(dt) {
   for (const b of [...brawlers]) if (b.temp && (Math.hypot(player.x - b.x, player.z - b.z) > 120 || (S.wanted === 0 && b.st !== 'fight'))) { scene.remove(b.g); brawlers.splice(brawlers.indexOf(b), 1); }
   for (const b of brawlers) {
@@ -1939,7 +1940,9 @@ function updBrawlers(dt) {
     b.yaw = b.yaw + wrapA((b.nav && d > 4 ? Math.atan2(b.nav.x - b.x, b.nav.z - b.z) : Math.atan2(dx, dz)) - b.yaw) * (1 - Math.exp(-10 * dt)); // b.nav: esquina por la que rodear las casas (bloque 50)
     b.cd -= dt; b.punchT -= dt; if (b.quieto > 0) b.quieto -= dt;
     let sp = 0;
+    const calma = b.cop && window.__next?.patrulla?.paciente(b);
     if (player.car) sp = d > 3 ? 4 : 0;
+    else if (calma) sp = b.quieto > 0 || d < 2.6 ? 0 : d > 7 ? 5 : 2.4; // vienen a hablar, no a pegar
     else if (d > 1.15) sp = b.quieto > 0 ? 0 : (d > 6 ? (b.cop && window.__next?.ley ? 5.6 : 4.2) : 2.6) * (b.cop && S.grace > 0 ? .45 : 1);
     else if (b.cd <= 0 && S.over <= 0 && (window.__next?.golpeo?.turno() ?? true)) { b.cd = mr(.9, 1.5); b.punchT = .3; window.__next?.pelea?.pega(b); S.hp -= b.armed ? mr(10, 14) : mr(5, 9);
       if (b.cop && !b.mission && S.wanted > 0 && S.hp < 30) { doBust(); } player.x += dx / (d || 1) * .35; player.z += dz / (d || 1) * .35; camShake = .3; uiSnd('hurt'); }
@@ -3302,24 +3305,27 @@ function toggleMap() {
 
 // ============ población ============
 // Next llena más la calle con la misma gente: se quedan cerca en vez de repartirse por 200 metros, y nadie aparece delante de la cámara
-function puntoCerca(a, b, coche) { let r = null; for (let i = 0; i < 5; i++) { r = spawnPoint(a, b, coche); if (!r) return r; const x = r.s.ax + r.s.dx * r.t - player.x, z = r.s.az + r.s.dz * r.t - player.z, d = Math.hypot(x, z); if (d > 85 || (x * Math.sin(camS.yaw) + z * Math.cos(camS.yaw)) / d < .35) return r; } return r; }
+/** Next: ¿se vería aparecer ahí algo? Detrás de la cámara o tapado por casas, no; de lejos (coches 300 m, gente 130), tampoco. */
+function seVeria(x, z, coche) { const dx = x - player.x, dz = z - player.z, d = Math.hypot(dx, dz); if (d < 16) return true; if (d > (coche ? 300 : 130)) return false; if ((dx * Math.sin(camS.yaw) + dz * Math.cos(camS.yaw)) / d < .3 && d > (coche ? 45 : 22)) return false; return clearLine30(player.x, player.z, x, z); }
+function puntoOculto(a, b, coche) { for (let i = 0; i < 7; i++) { const r = spawnPoint(a, b, coche); if (!r) return null; if (!seVeria(r.s.ax + r.s.dx * r.t, r.s.az + r.s.dz * r.t, coche)) return r; } return null; }
+function puntoCerca(a, b, coche) { if (window.__next?.patrulla) return puntoOculto(a, b, coche); let r = null; for (let i = 0; i < 5; i++) { r = spawnPoint(a, b, coche); if (!r) return r; const x = r.s.ax + r.s.dx * r.t - player.x, z = r.s.az + r.s.dz * r.t - player.z, d = Math.hypot(x, z); if (d > 85 || (x * Math.sin(camS.yaw) + z * Math.cos(camS.yaw)) / d < .35) return r; } return r; }
 function populate() {
-  if (S.inside) return; const nx = window.__next, lej = nx ? 230 : 330, vv = nx?.vecindad, solos = !!nx?.batalla?.on;
+  if (S.inside) return; const nx = window.__next, lej = nx ? 340 : 330, vv = nx?.vecindad, solos = !!nx?.batalla?.on;
   if (solos) { for (const p of peds) scene.remove(p.g); peds.length = 0; for (const c of cars.filter(c => c.mode !== 'parked' && !c.keep && c !== player.car)) removeCar(c); } // en «Último en pie» el pueblo se queda vacío
   const civ = cars.filter(c => !c.police && !c.keep && c.mode !== 'parked' && c !== player.car);
-  for (const c of civ) if (Math.hypot(c.x - player.x, c.z - player.z) > lej) removeCar(c);
+  for (const c of civ) { const d = Math.hypot(c.x - player.x, c.z - player.z); if (d > lej || nx && d > 210 && !seVeria(c.x, c.z, true)) removeCar(c); }
   if (!solos && civ.length < (vv ? Math.max(1, Math.round((TOUCH ? 12 : 24) * vv.coches)) : TOUCH ? 12 : window.__next ? 26 : 18)) {
-    const r = nx ? spawnPoint(95, 210) : spawnPoint(130, 300); if (r) { const c = makeCar('civil'); startOnEdge(c, r.s, Math.random() < .5, 0); c.t = Math.min(r.t, r.s.len - .1); const [x, z, y] = edgePos(c); c.x = x; c.z = z; c.yaw = y; }
+    const r = nx ? puntoOculto(80, 325, true) : spawnPoint(130, 300); if (r) { const c = makeCar('civil'); const fa = Math.random() < .5; startOnEdge(c, r.s, fa, 0); c.t = clamp(fa ? r.t : r.s.len - r.t, 0, r.s.len - .1); /* en el punto mirado, vaya en el sentido que vaya */ const [x, z, y] = edgePos(c); c.x = x; c.z = z; c.yaw = y; }
   }
   const pol = cars.filter(c => c.police && c !== player.car && c.mode !== 'parked');
   for (const c of pol) if (Math.hypot(c.x - player.x, c.z - player.z) > (S.wanted ? 420 : 330)) removeCar(c);
   const want = S.wanted ? nx?.ley?.unidades(S.wanted) ?? [0, 1, 1, 2, 3, 4][S.wanted] : (nx?.ley?.pasean ?? 0) + ((S.gang || 0) < 45 ? 0 : (S.gang || 0) < 75 ? 1 : 2) + (!S.wanted && (clockT / DAY_LEN * 24 >= 21.5 || clockT / DAY_LEN * 24 < 6) ? 1 : 0);
   if (!solos && pol.length < want) {
-    const r = spawnPoint(S.wanted ? (nx?.ley ? 85 : 120) : 150, S.wanted ? (nx?.ley ? 160 : 200) : 300);
-    if (r) { const c = makeCar(Math.random() < .5 ? 'gc' : 'pl'); startOnEdge(c, r.s, Math.random() < .5, Math.min(r.t, r.s.len - .1)); const [x, z, y] = edgePos(c); c.x = x; c.z = z; c.yaw = y; }
+    const r = nx ? puntoOculto(S.wanted ? 90 : 150, 325, true) : spawnPoint(S.wanted ? 120 : 150, S.wanted ? 200 : 300);
+    if (r) { const c = makeCar(Math.random() < .5 ? 'gc' : 'pl'); const fa = Math.random() < .5; startOnEdge(c, r.s, fa, clamp(fa ? r.t : r.s.len - r.t, 0, r.s.len - .1)); const [x, z, y] = edgePos(c); c.x = x; c.z = z; c.yaw = y; }
   }
   const maxP = vv ? Math.max(3, Math.round((TOUCH ? 24 : 46) * vv.gente)) : TOUCH ? 20 : 32, lp = nx ? (TOUCH ? 90 : 125) : 200;
-  for (const p of peds) if (p.st !== 'down' && Math.hypot(p.x - player.x, p.z - player.z) > lp) { const r = nx ? puntoCerca(28, lp - 8, false) : spawnPoint(70, 170, false); if (r && !campoSolo(r.s)) pedOnSeg(p, r); }
+  for (const p of peds) if (p.st !== 'down' && Math.hypot(p.x - player.x, p.z - player.z) > lp && !(nx && seVeria(p.x, p.z, false))) { const r = nx ? puntoCerca(28, lp - 8, false) : spawnPoint(70, 170, false); if (r && !campoSolo(r.s)) pedOnSeg(p, r); }
   if (!solos && peds.length < maxP) { const q = vv?.nuevo(); if (q) peds.push(q); else { const r = nx ? puntoCerca(20, 85, false) : spawnPoint(15, 150, false); if (r && !campoSolo(r.s)) { const p = newPed(); pedOnSeg(p, r); peds.push(p); } } }
   for (const c of cars) c.mesh.visible = Math.hypot(c.x - player.x, c.z - player.z) < 420;
   const vd = S.hq ? 1100 : 700;
@@ -3331,7 +3337,7 @@ function populate() {
   for (const ch of chunkList) { const d = Math.hypot(ch.x - player.x, ch.z - player.z), v = d < vd; for (const m of ch.ms) m.visible = v; if (ch.kit) ch.kit.visible = d < (TOUCH ? 300 : 420); }
 }
 // Coches aparcados junto a la acera cerca del jugador, siempre en los mismos huecos. Solo con Next: el juego normal no cambia.
-const campoSolo = s => s.com && /primary|tertiary|service/.test(s.type) && Math.hypot(s.ax - PEL.x, s.az - PEL.z) > 520; // por el arcén de la M-501 no pasea nadie
+const campoSolo = s => window.__next?.ley && /trunk|primary|secondary|tertiary|unclassified/.test(s.type) && !window.__next.ley.zonaDe((s.ax + s.bx) / 2 || s.ax, (s.az + s.bz) / 2 || s.az) || s.com && /primary|tertiary|service/.test(s.type) && Math.hypot(s.ax - PEL.x, s.az - PEL.z) > 520; // por el arcén de la M-501 no pasea nadie
 let HUECOS = null; const huecoG = new Grid(40), azarH = (x, z, k) => { const v = Math.sin(x * 12.9898 + z * 78.233 + k * 37.719) * 43758.5453; return v - Math.floor(v); };
 function aparcaCerca() {
   if (!window.__next || S.inside) return;
@@ -3495,6 +3501,7 @@ function update(dt) {
       let thr = dP < 9 ? (Math.hypot(c.vx, c.vz) > 3 ? -1 : 0) : 1, st = clamp(diff * 2.2, -1, 1);
       if (Math.abs(diff) > 2.2 && dP > 9) thr = .6;
       else if (dP > 9 && Math.abs(diff) > .6 && Math.abs(c.fw || 0) > 11) thr = -.6; // frena antes de la curva
+      if (window.__next?.patrulla?.espera(c, dP)) { carPhys(c, Math.hypot(c.vx, c.vz) > 1 ? -1 : 0, 0, true, dt); collideCar(c); if (Math.hypot(c.vx, c.vz) < 1) c.vx = c.vz = 0; placeCar(c); continue; }
       if (c.rev > 0) { c.rev -= dt; thr = -1; st = -st; }
       else if (thr > 0 && Math.abs(c.fw) < 1.2) { c.stuck += dt; if (c.stuck > 1.4) { c.rev = 1.3; c.stuck = 0; } } else c.stuck = 0;
       carPhys(c, thr * (S.wanted > 2 ? 1 : .85), st, false, dt); collideCar(c);
@@ -3517,7 +3524,7 @@ function update(dt) {
       const nx = dx / d, nz = dz / d, pen = 2.05 - d, rv = (b.vx - a.vx) * nx + (b.vz - a.vz) * nz;
       if (rv < -2.5) {
         for (const c of [a, b]) if (c.mode === 'road') { c.mode = 'free'; c.idle = 0; }
-        if (a === pc || b === pc) { const o = a === pc ? b : a; if (!window.__next?.golpe?.(-rv)) sfxHit(); if (window.__next?.dano) { pc.hp -= window.__next.dano(-rv * .7, pc.isTruck ? 2.5 : pc.blin ? 2.2 : 1); if (!o.keep) o.hp -= window.__next.dano(-rv * .8); } else pc.hp -= Math.max(0, -rv - 6) * 1.5; if (o.police && S.wanted < 2) crime(1, 1); gangAdd(Math.min(2, -rv / 12)); if (!o.police && Math.random() < .2) honk(o); camShake = Math.min(1, -rv / 20); }
+        if (a === pc || b === pc) { const o = a === pc ? b : a; if (!window.__next?.golpe?.(-rv)) sfxHit(); if (window.__next?.dano) { pc.hp -= window.__next.dano(-rv * .7, pc.isTruck ? 2.5 : pc.blin ? 2.2 : 1); if (!o.keep) o.hp -= window.__next.dano(-rv * .8); } else pc.hp -= Math.max(0, -rv - 6) * 1.5; if (o.police && S.wanted < 2 && (!window.__next?.patrulla || window.__next.patrulla.culpa((pc.vx * nx + pc.vz * nz) * (a === pc ? 1 : -1), (o.vx * nx + o.vz * nz) * (a === pc ? -1 : 1)))) crime(1, 1); /* si te embisten ellos, la culpa no es tuya */ gangAdd(Math.min(2, -rv / 12)); if (!o.police && Math.random() < .2) honk(o); camShake = Math.min(1, -rv / 20); }
       }
       const ka = a.mode === 'road' ? 0 : b.mode === 'road' ? 1 : .5, kb = 1 - ka;
       a.x -= nx * pen * ka; a.z -= nz * pen * ka; b.x += nx * pen * kb; b.z += nz * pen * kb;
@@ -3551,7 +3558,8 @@ function update(dt) {
     if (near > 100 || !seen) { S.lost += near > 100 ? dt : dt * .5; if (S.lost > (window.__next?.ley?.aguanta(S.wanted) ?? (S.wanted === 1 ? 4.5 : S.wanted === 2 ? 7 : 9))) { setWanted(S.wanted - 1); gangAdd(1.5); hint(S.wanted ? 'Les estás despistando…' : '¡Los has despistado!'); } }
     else S.lost = Math.max(0, S.lost - dt * .5);
     const mySp = pc ? Math.hypot(pc.vx, pc.vz) : Math.hypot(player.vx, player.vz);
-    if (near < 7 && mySp < 1.8 && !pc?.alto) { S.bust += dt; if (pc && S.bust > 1.5) { S.bust = 0; pullOut(); } else if (!pc && S.bust > 3.5) doBust(); }
+    if (window.__next?.patrulla) window.__next.patrulla.mira(dt);
+    else if (near < 7 && mySp < 1.8 && !pc?.alto) { S.bust += dt; if (pc && S.bust > 1.5) { S.bust = 0; pullOut(); } else if (!pc && S.bust > 3.5) doBust(); }
     else S.bust = Math.max(0, S.bust - dt);
   }
   if (S.hp <= 0 && S.over <= 0) { S.money = Math.max(0, S.money - 100); updMoney(); save(); respawn('salud', 'HOSPITALIZADO', 'La factura: 100 €'); }
@@ -3607,7 +3615,7 @@ function updHUDslow() {
 function updCamera(dt) {
   if (cine) return updCine(dt);
   const pc = player.car, now = performance.now();
-  const py = pc && !pc.aire && !pc.tren ? hgt(player.x, player.z) : player.y, ty = py + (pc ? pc.tren ? pc.dentro ? 4.2 : 5.2 : pc.tanque ? 2.7 : window.__next && !pc.aire && !pc.agua && !pc.isTruck ? 1.25 : 1.5 : 1.55);
+  const coche = window.__next && pc && !pc.aire && !pc.agua && !pc.isTruck && !pc.tanque && !pc.tren && !pc.bike, py = coche && pc.piso !== undefined ? pc.piso : pc && !pc.aire && !pc.tren ? hgt(player.x, player.z) : player.y, ty = py + (pc ? pc.tren ? pc.dentro ? 4.2 : 5.2 : pc.tanque ? 2.7 : coche ? 1.02 : window.__next && !pc.aire && !pc.agua && !pc.isTruck ? 1.25 : 1.5 : 1.55);
   // objetivo suavizado; si el jugador salta lejos (puertas, teletransportes), la cámara corta en seco
   if (camS.tx === undefined || Math.hypot(player.x - camS.tx, player.z - camS.tz) > 25 || Math.abs(ty - camS.ty) > 12) { camS.tx = player.x; camS.tz = player.z; camS.ty = ty; camS.cut = true; if (pc) camS.yaw = pc.yaw; camS.dist = 3; }
   const kt = 1 - Math.exp(-(pc ? 16 : 22) * dt);
@@ -3623,11 +3631,11 @@ function updCamera(dt) {
     if (idle > idl0 && (spd > 2.5 || camS.revT > 1.6)) {
       const ramp = clamp((idle - idl0) / 600, 0, 1), rate = (window.__next ? 2 + clamp(spd / 16, 0, 1) * 2.6 : 1.2 + clamp(spd / 18, 0, 1) * 1.8) * ramp;
       camS.yaw += wrapA(baseYaw - camS.yaw) * (1 - Math.exp(-rate * dt));
-      camS.pitch = lerp(camS.pitch, window.__next ? .19 : .24, 1 - Math.exp(-1.4 * ramp * dt));
+      camS.pitch = lerp(camS.pitch, coche ? .135 : window.__next ? .19 : .24, 1 - Math.exp(-1.4 * ramp * dt));
     }
   }
   camS.spdK = lerp(camS.spdK || 0, clamp(spd / 30, 0, 1), 1 - Math.exp(-1.5 * dt));
-  let dist = (pc ? (pc.aire ? 15 : pc.isTruck || pc.agua || pc.tanque ? 11 : pc.bike ? (window.__next ? 4.4 : 5.2) : window.__next ? (fovA < 1 ? 7.4 : 6.1) : 8) + camS.spdK * (window.__next ? 1.5 : 2.5) : window.__next ? 3.9 : 4.2) * (S.cam === 1 ? 1.7 : 1), pitch = camS.pitch;
+  let dist = (pc ? (pc.aire ? 15 : pc.isTruck || pc.agua || pc.tanque ? 11 : pc.bike ? (window.__next ? 4.4 : 5.2) : window.__next ? (fovA < 1 ? 6.5 : 5.15) : 8) + camS.spdK * (coche ? .55 : window.__next ? 1.5 : 2.5) : window.__next ? 3.9 : 4.2) * (S.cam === 1 ? 1.7 : 1), pitch = camS.pitch;
   if (S.cam === 2 && !S.inside) { dist = 38; pitch = 1.15; }
   if (S.inside) { pitch = .58; dist = 5.2; }
   const tun = pc && pc.dentro; if (tun) { pitch = -.03; dist = 13; }
@@ -3648,10 +3656,10 @@ function updCamera(dt) {
   camShake *= Math.exp(-5 * dt);
   camera.position.set(x + mr(-1, 1) * camShake * .2, y + mr(-1, 1) * camShake * .1, z + mr(-1, 1) * camShake * .2);
   if (tun) { const s = Math.sin(pc.yaw), k = Math.cos(pc.yaw); camera.position.set(pc.x + s * 9.6, py + 3.2, pc.z + k * 9.6); camera.lookAt(pc.x + s * 40, py + 2.7, pc.z + k * 40); } // por los túneles, desde la cabina
-  else camera.lookAt(camS.tx, camS.ty + (pc ? .35 : .15), camS.tz);
+  else camera.lookAt(camS.tx, camS.ty + (pc ? coche ? .22 : .35 : .15), camS.tz);
   const T = performance.now() / 1000;
   if (fxS.wob > 0) camera.rotateZ(Math.sin(T * 1.1) * fxS.wob * .12);
-  const f0 = baseFov() + fxS.fovp * Math.sin(T * 5) + camS.spdK * 6;
+  const f0 = baseFov() + fxS.fovp * Math.sin(T * 5) + (coche ? camS.spdK * 2.5 - 2 : camS.spdK * 6); // al volante, lente de cine: más larga y casi fija, que abrirla hace que 90 parezcan 170
   if (Math.abs(camera.fov - f0) > .05) { camera.fov = f0; camera.updateProjectionMatrix(); }
 }
 
@@ -7063,7 +7071,7 @@ function rayCar(yaw, maxD) { // primer coche que cruza la línea de tiro
   return best ? { c: best, d: bd } : null;
 }
 function damageCar(c, n) {
-  if (c.burnt || (c.keep && !c.bike) || player.car === c) return; c.hp -= window.__next ? n * .6 : n; // en Next los coches aguantan más
+  if (c.burnt || (c.keep && !c.bike) || player.car === c) return; c.hp -= window.__next ? n * .3 : n; // en Next los coches aguantan más
   puff(sparkMat, c.x, (c.mesh ? c.mesh.position.y : 0) + 1, c.z, 4, { s0: .1, s1: .25, vy0: 1, vy1: 3, life: .3, spread: 3 });
   if (c.hp <= 0 && !c.fuse) { c.fuse = mr(.8, 2); }
 }
@@ -15487,5 +15495,5 @@ if (TOUCH) canvas.addEventListener('webglcontextrestored', () => { if (running) 
 applyQuality();
 requestAnimationFrame(loop);
 boot();
-window.__game = { paso: (dt) => { updFx(dt); update(dt); }, HOURS, animWalk, CORTES, esMujer, tactil: { ped, joy, set mano(v) { tHand = v; }, get corre() { return tCorre; }, set corre(v) { tCorre = v; } }, cGrid, nombreMision: (id) => (MISSIONS.find((m) => m.id === id) || { name: 'Misión' }).name, get rain() { return rain; }, fastTravel: (...a) => fastTravel(...a), newCop, roadblocks, markers, endEvent, gpsGoal, drawBigMap: () => drawBigMap(), radioAudio, doJump, roofAt, playerPunch: () => playerPunch(), get ruta() { return customRoute; }, set ruta(p) { customRoute = p && { x: p.x, z: p.z, t: 1e9, user: true }; routeTimer = 0; }, ROOM_NAMES, startMission2: m => startMission(m), addBld, addPlat, addChar, startDJ: (...a) => startDJ(...a), nightAdd: v => { clockT = (clockT + v * DAY_LEN) % DAY_LEN; }, fade: () => fade(), clearBrawlers: () => clearBrawlers(), pickM, SHIRTS, SKINS, PANTS, WEAP, W_ORDER, ITEMS, SHOPS, equip: w => equip2(w), updWeapHUD: () => updWeapHUD(), get handMesh() { return handMesh; }, spawnFoes: (...a) => spawnFoes(...a), foeLabel, newPelayero, djStep, bossStep, startSideM: m => startSide(m), endMission: (a, b) => endMission(a, b), nextStep: () => nextStep(), respawn: (...a) => respawn(...a), damageCar: (c, n) => damageCar(c, n), puff, smokeMat, fireMat, sparkMat, blood, groundAt, roadPointNear, enterExit: () => enterExit(), dropPickup, sfxShot: (k, x, z) => sfxShot(k, x, z), sacude: k => { camShake = Math.max(camShake, k); }, clearEvtFoes, startMusic: a => startMusic(a), stopMusic: () => stopMusic(), nodes, bGrid, get storyMk() { return storyMk; }, STORYN: () => STORY.length, MS: () => MS, get COM() { return COM; }, TSP, ARB, get AC() { return AC; }, get master() { return master; }, SND, get radioI() { return radioI; }, get hora() { return clockT / DAY_LEN * 24 % 24; }, beep, removeCar, collideCircle: (o, r, b, y) => collideCircle(o, r, b, y), carAlarm: c => carAlarm(c), findRoute: (a, b, c, d) => findRoute(a, b, c, d), routeTo, setWanted, personMesh, roomNPC, playCine, orbitShot, faceShot, twoShot, banner, hint, uiSnd, save, updMoney, textSprite, setOpts, closeDlg: () => closeDlg(), dlgText: (a, b) => dlgText(a, b), openDialog: o => openDlg(o), echar, knock, hitPerson, crime, inp, camera, nearSeg, uiOpen, addMision: m => MISSIONS.push(m), IY, shopWall, lampPie, addCirc, footMinMax, CARSN: () => HUECOS && HUECOS.length, PERF, renderer, sun, hemi, matCar, get rinfo() { return renderer.info; }, scene, HOUSES, hogaresDlg, get mg() { return mg; }, setWeather, setRadio, explodeCar, spawnRoadblock, get heli() { return heli; }, lanchas: () => lanchas(), frAdd, circs, get mapa() { return { img: mapImg, bounds, MS }; }, startEvent, evt, carMods, saveMods, applyMods, CARSHOP, montar, makeCar, placeCar: c => placeCar(c), addAlly, allies, JOBS, startShift, startJobStory, djHit, get mini() { return mini; }, roadHitEx, chr, STORY, startChapter, PROPS, dealerDlg, propDlg, spawnOwned, gangAdd, get cine() { return cine; }, nextShot, startSide: id => startSide(MISSIONS.find(m => m.id === id)), renderMisList2, gameProgress, MISSIONS, inNPC, setClock: v => clockT = v * DAY_LEN, openPhone, phoneApp, callJaki, CHECKS, toggleMap, enterRoom, exitRoom, openShop, useItem, addItem, DOORS, CHARS, fires, ball, ROOMS, openDlg, findInteract, fxS, info: () => ({ calls: renderer.info.render.calls, tris: renderer.info.render.triangles, geos: renderer.info.memory.geometries }), S, player, cars, peds, segs, blds, POI, brawlers, camS, hgt, startMission: id => startMission(MISSIONS.find(m => m.id === id)) };
+window.__game = { detener: () => doBust(), pullOut: () => pullOut(), clearLine: (a, b, c, d) => clearLine30(a, b, c, d), paso: (dt) => { updFx(dt); update(dt); }, HOURS, animWalk, CORTES, esMujer, tactil: { ped, joy, set mano(v) { tHand = v; }, get corre() { return tCorre; }, set corre(v) { tCorre = v; } }, cGrid, nombreMision: (id) => (MISSIONS.find((m) => m.id === id) || { name: 'Misión' }).name, get rain() { return rain; }, fastTravel: (...a) => fastTravel(...a), newCop, roadblocks, markers, endEvent, gpsGoal, drawBigMap: () => drawBigMap(), radioAudio, doJump, roofAt, playerPunch: () => playerPunch(), get ruta() { return customRoute; }, set ruta(p) { customRoute = p && { x: p.x, z: p.z, t: 1e9, user: true }; routeTimer = 0; }, ROOM_NAMES, startMission2: m => startMission(m), addBld, addPlat, addChar, startDJ: (...a) => startDJ(...a), nightAdd: v => { clockT = (clockT + v * DAY_LEN) % DAY_LEN; }, fade: () => fade(), clearBrawlers: () => clearBrawlers(), pickM, SHIRTS, SKINS, PANTS, WEAP, W_ORDER, ITEMS, SHOPS, equip: w => equip2(w), updWeapHUD: () => updWeapHUD(), get handMesh() { return handMesh; }, spawnFoes: (...a) => spawnFoes(...a), foeLabel, newPelayero, djStep, bossStep, startSideM: m => startSide(m), endMission: (a, b) => endMission(a, b), nextStep: () => nextStep(), respawn: (...a) => respawn(...a), damageCar: (c, n) => damageCar(c, n), puff, smokeMat, fireMat, sparkMat, blood, groundAt, roadPointNear, enterExit: () => enterExit(), dropPickup, sfxShot: (k, x, z) => sfxShot(k, x, z), sacude: k => { camShake = Math.max(camShake, k); }, clearEvtFoes, startMusic: a => startMusic(a), stopMusic: () => stopMusic(), nodes, bGrid, get storyMk() { return storyMk; }, STORYN: () => STORY.length, MS: () => MS, get COM() { return COM; }, TSP, ARB, get AC() { return AC; }, get master() { return master; }, SND, get radioI() { return radioI; }, get hora() { return clockT / DAY_LEN * 24 % 24; }, beep, removeCar, collideCircle: (o, r, b, y) => collideCircle(o, r, b, y), carAlarm: c => carAlarm(c), findRoute: (a, b, c, d) => findRoute(a, b, c, d), routeTo, setWanted, personMesh, roomNPC, playCine, orbitShot, faceShot, twoShot, banner, hint, uiSnd, save, updMoney, textSprite, setOpts, closeDlg: () => closeDlg(), dlgText: (a, b) => dlgText(a, b), openDialog: o => openDlg(o), echar, knock, hitPerson, crime, inp, camera, nearSeg, uiOpen, addMision: m => MISSIONS.push(m), IY, shopWall, lampPie, addCirc, footMinMax, CARSN: () => HUECOS && HUECOS.length, PERF, renderer, sun, hemi, matCar, get rinfo() { return renderer.info; }, scene, HOUSES, hogaresDlg, get mg() { return mg; }, setWeather, setRadio, explodeCar, spawnRoadblock, get heli() { return heli; }, lanchas: () => lanchas(), frAdd, circs, get mapa() { return { img: mapImg, bounds, MS }; }, startEvent, evt, carMods, saveMods, applyMods, CARSHOP, montar, makeCar, placeCar: c => placeCar(c), addAlly, allies, JOBS, startShift, startJobStory, djHit, get mini() { return mini; }, roadHitEx, chr, STORY, startChapter, PROPS, dealerDlg, propDlg, spawnOwned, gangAdd, get cine() { return cine; }, nextShot, startSide: id => startSide(MISSIONS.find(m => m.id === id)), renderMisList2, gameProgress, MISSIONS, inNPC, setClock: v => clockT = v * DAY_LEN, openPhone, phoneApp, callJaki, CHECKS, toggleMap, enterRoom, exitRoom, openShop, useItem, addItem, DOORS, CHARS, fires, ball, ROOMS, openDlg, findInteract, fxS, info: () => ({ calls: renderer.info.render.calls, tris: renderer.info.render.triangles, geos: renderer.info.memory.geometries }), S, player, cars, peds, segs, blds, POI, brawlers, camS, hgt, startMission: id => startMission(MISSIONS.find(m => m.id === id)) };
 }

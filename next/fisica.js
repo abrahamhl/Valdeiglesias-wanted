@@ -27,9 +27,9 @@ export function inercia(antes, ahora, yaw, agarre, dt) {
 
 // ---------- conducción ----------
 /** Aceleración de verdad a partir de la cifra del juego (9 a 30 m/s², que ningún coche de calle alcanza). */
-export const empuje = (acc) => Math.min(acc, 1.75 + 0.19 * acc);
+export const empuje = (acc) => Math.min(acc, 1.75 + 0.175 * acc);
 /** Velocidad punta de verdad (m/s): hasta 72 km/h es la del juego; de ahí para arriba se comprime, que por estas calles 220 km/h no hay quien los lleve. */
-export const punta = (max) => max <= 20 ? max : 20 + (max - 20) * 0.72;
+export const punta = (max) => max <= 20 ? max : 20 + (max - 20) * 0.62;
 /**
  * Lo que duele un golpe, de 0 a 100, según los m/s que se pierden de golpe. Crece con la energía (el cuadrado): aparcar rozando no
  * hace nada, a 50 km/h se nota y a 120 contra un muro deja el coche tocado, pero no muerto. `peso`: 1 turismo, más = aguanta más.
@@ -45,6 +45,7 @@ const EJE = 1.25;
 export function conduce(c, m, dt) {
   const n = Math.max(1, Math.ceil(dt / 0.012)), h = dt / n, ag = m.agarre ?? 1, peso = m.peso ?? 1;
   c.vol ??= 0; c.gir ??= 0; c.ag ??= 1; c.der ??= 0; c.pie ??= 0;
+  if (m.aire) { c.x += c.vx * dt; c.z += c.vz * dt; c.gir *= Math.exp(-1.2 * dt); c.yaw += c.gir * dt; c.vol += (m.giro - c.vol) * Math.min(1, dt * 6); c.fw = c.vx * Math.sin(c.yaw) + c.vz * Math.cos(c.yaw); return; } // en el aire no hay ruedas que valgan
   for (let k = 0; k < n; k++) {
     let f0 = Math.sin(c.yaw), f1 = Math.cos(c.yaw), fw = c.vx * f0 + c.vz * f1, lat = -c.vx * f1 + c.vz * f0;
     c.pie += (m.gas - c.pie) * (1 - Math.exp(-(Math.abs(m.gas) > Math.abs(c.pie) ? 7 : 14) * h)); // el pedal entra con peso, no como un interruptor
