@@ -19,9 +19,9 @@ export function plano(caminos, N) {
   return D;
 }
 export const TODOTERRENO = ['bokaroo', 'eugene', 'conquer', 'lifted', 'suvx', 'titan', 'urban'];
-/** Cómo se comporta un vehículo según el firme: 'asfalto', 'pista' o 'monte'. Devuelve { agarre, punta, brinca }. */
+/** Cómo se comporta un vehículo según el firme: 'asfalto', 'pista' o 'monte'. Devuelve { agarre, punta, brinca }. Se nota, pero no castiga: por la tierra también se corre. */
 export function firmeDe(suelo, tipo) { // tipo: 'coche' | '4x4' | 'cross' | 'moto'
-  const F = { asfalto: { coche: [1, 1, 0], '4x4': [.95, 1, 0], cross: [.92, 1, 0], moto: [1, 1, 0] }, pista: { coche: [.72, .72, .6], '4x4': [.9, .95, .45], cross: [.95, 1, .4], moto: [.68, .6, .6] }, monte: { coche: [.55, .38, 1], '4x4': [.8, .72, .85], cross: [.84, .8, .8], moto: [.5, .34, 1] } }[suelo][tipo];
+  const F = { asfalto: { coche: [1, 1, 0], '4x4': [.95, 1, 0], cross: [.92, 1, 0], moto: [1, 1, 0] }, pista: { coche: [.86, .94, .42], '4x4': [.94, 1, .34], cross: [.97, 1, .32], moto: [.84, .92, .42] }, monte: { coche: [.74, .82, .7], '4x4': [.88, .95, .55], cross: [.92, .96, .5], moto: [.7, .76, .72] } }[suelo][tipo];
   return { agarre: F[0], punta: F[1], brinca: F[2] };
 }
 
@@ -84,7 +84,7 @@ export function creaCampo(g, op, pueblo) {
     antes(dt, noche) {
       this.prepara(); const c = g.player.car, p = c ?? g.player; parche.antes(p.x, p.z, hecho && op.pueblo && pueblo.u.kOrto.value > .5);
       if (g.COM ? !g.S.inside && p.x < 15000 : p.x < 1650 && !g.S.inside) { const x = g.COM ? lim(p.x, -1785, 8850) : Math.max(-1785, p.x), z = g.COM ? lim(p.z, -6450, p.x > 1790 ? 2600 : 1785) : lim(p.z, -1785, 1785); if (x !== p.x || z !== p.z) { p.x = x; p.z = z; if (c) { c.vx *= .3; c.vz *= .3; } g.hint('Hasta aquí llega el monte', 1.5); } }
-      if ((ulti -= dt) <= 0) { ulti = .1; suelo.que = que(p.x, p.z); Object.assign(suelo, c ? firmeDe(suelo.que, tipo(c)) : { agarre: 1, punta: 1, brinca: 0 }); if (c && suelo.que === 'pista') { const q = mal(p.x, p.z), t = tipo(c) === '4x4' || tipo(c) === 'cross' ? .4 : 1; suelo.mal = q; suelo.brinca *= .45 + q * 1.15; suelo.punta *= 1.12 - q * .3 * t; suelo.agarre *= 1.04 - q * .12 * t; } else suelo.mal = 0; }
+      if ((ulti -= dt) <= 0) { ulti = .1; suelo.que = que(p.x, p.z); Object.assign(suelo, c ? firmeDe(suelo.que, tipo(c)) : { agarre: 1, punta: 1, brinca: 0 }); if (c && suelo.que === 'pista') { const q = mal(p.x, p.z), t = tipo(c) === '4x4' || tipo(c) === 'cross' ? .4 : 1; suelo.mal = q; suelo.brinca *= .45 + q * 1.15; suelo.punta *= 1.05 - q * .12 * t; suelo.agarre *= 1.04 - q * .09 * t; } else suelo.mal = 0; }
       if (!polvo || !(dt > 0)) return; const v = c ? Math.hypot(c.vx, c.vz) : 0, q = suelo.que !== 'asfalto' && !g.S.rain && v > 4;
       if (q) { nP += dt * Math.min(26, v * 1.7); while (nP > 1) { nP--; const lado = Math.random() < .5 ? -1 : 1, s = Math.sin(c.yaw), k = Math.cos(c.yaw), w = c.bike ? .1 : .72, l = c.bike ? -.7 : -1.5, x = c.x + s * l + k * lado * w, z = c.z + k * l - s * lado * w, a = () => (Math.random() - .5) * 1.4; polvo.echa(x, g.hgt(x, z) + .15, z, c.vx * .22 + a(), .5 + Math.random() * .8, c.vz * .22 + a()); } }
       polvo.antes(dt, 1 - noche * .85);

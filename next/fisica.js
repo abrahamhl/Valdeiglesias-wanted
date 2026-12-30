@@ -54,20 +54,20 @@ export function conduce(c, m, dt) {
     fw *= Math.exp(-(0.022 + (m.gas === 0 ? 0.24 : 0) + (m.mano ? 0.5 : 0)) * h);
     if (m.gas === 0 && Math.abs(fw) < 0.25 && Math.abs(c.slope || 0) < 0.12) fw = 0; // parado se queda parado
     const v = Math.abs(fw);
-    const velVol = Math.abs(m.giro) < Math.abs(c.vol) || m.giro * c.vol < 0 ? 9 : 5.6 / (1 + v * 0.036); // el volante tarda en llegar al tope, y más cuanto más corres
+    const velVol = Math.abs(m.giro) < Math.abs(c.vol) || m.giro * c.vol < 0 ? 13 : 9.5 / (1 + v * 0.022); // el volante tarda en llegar al tope, y más cuanto más corres
     c.vol += (m.giro - c.vol) * (1 - Math.exp(-velVol * h));
     // derrape: entra con el freno de mano y girando; se sostiene con gas y volante, y se va al soltar cualquiera de los dos
     if (m.mano && v > 7 && Math.abs(m.giro) > 0.25) c.der = 1; else if (c.der > 0) c.der = v < 6 ? 0 : Math.max(0, c.der - h * (m.mano ? 0 : m.gas <= 0.05 ? 2.6 : Math.abs(m.giro) < 0.12 ? 1.9 : 0));
     c.ag += (((m.mano && v > 5) || c.der > 0.35 ? 0 : 1) - c.ag) * (1 - Math.exp(-(m.mano || c.der > 0.35 ? 14 : 3.2) * h)); // al soltar el freno de mano se recupera poco a poco
-    const wMax = Math.min(v * 0.225, 15.8 * peso * Math.min(1.25, ag) / Math.max(v, 1)) * (1 + 0.45 * (1 - c.ag)); // a poca velocidad manda el radio de giro (4,5 m) y a mucha el agarre (1,2 g): antes eran 3 m y 2 g, de coche de feria
+    const wMax = Math.min(v * 0.29, 20 * peso * Math.min(1.25, ag) / Math.max(v, 1)) * (1 + 0.45 * (1 - c.ag)); // a poca velocidad manda el radio de giro (3,5 m) y a mucha el agarre (1,6 g). Con 3 m y 2 g era de coche de feria y con 4,5 m y 1,2 g no doblaba una esquina del pueblo
     const desliza = v > 3 ? limita(lat / v, -0.9, 0.9) : 0;
     const roza = 1.05 + 0.75 * Math.abs(m.gas), pide = c.der > 0.35 ? roza * desliza + 4.2 * (c.vol * 0.68 - Math.asin(desliza)) : c.vol * wMax * Math.sign(fw) - desliza * (1.1 + 1.6 * c.ag) * Math.sign(fw); // el morro busca hacia dónde va el coche
-    c.gir += (pide - c.gir) * (1 - Math.exp(-8.5 * h)); c.yaw += c.gir * h; { const e = EJE * c.ag * c.gir * h * (m.peso > 1.1 ? .5 : 1); c.x += Math.cos(c.yaw) * e; c.z -= Math.sin(c.yaw) * e; } if (c.yaw > Math.PI) c.yaw -= 2 * Math.PI; else if (c.yaw < -Math.PI) c.yaw += 2 * Math.PI;
+    c.gir += (pide - c.gir) * (1 - Math.exp(-11 * h)); c.yaw += c.gir * h; { const e = EJE * c.ag * c.gir * h * (m.peso > 1.1 ? .5 : 1); c.x += Math.cos(c.yaw) * e; c.z -= Math.sin(c.yaw) * e; } if (c.yaw > Math.PI) c.yaw -= 2 * Math.PI; else if (c.yaw < -Math.PI) c.yaw += 2 * Math.PI;
     const g0 = Math.sin(c.yaw), g1 = Math.cos(c.yaw), x = f0 * fw - f1 * lat, z = f1 * fw + f0 * lat; // la velocidad no gira con el coche: la giran las ruedas
     fw = x * g0 + z * g1; lat = -x * g1 + z * g0;
     const antes = Math.abs(lat); lat *= Math.exp(-(c.der > 0.35 ? roza : (1.5 + 12.5 * c.ag) * Math.min(1.2, ag)) * h); fw += Math.sign(fw) * (antes - Math.abs(lat)) * (c.der > 0.35 ? 0.8 * Math.min(1, antes / (v + 1)) : 0.22 * c.ag * Math.min(1, antes / (v + 1))); // lo que las ruedas quitan de lado empuja en parte hacia delante
     c.vx = g0 * fw - g1 * lat; c.vz = g1 * fw + g0 * lat; c.fw = fw; c.x += c.vx * h; c.z += c.vz * h;
-    c.steer = c.vol * (0.1 + 0.32 / (1 + v * 0.11));
+    c.steer = c.vol * (0.14 + 0.4 / (1 + v * 0.1));
   }
 }
 

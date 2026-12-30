@@ -31,18 +31,21 @@ const SUAVE = new Float32Array(1025).map((_, i) => { const x = i / 512 - 1; retu
 /** Hasta qué agudo se oye el motor desde dentro del coche: rueda sordo y se abre al pisar. */
 export const abreDentro = (r, carga, libre) => (460 + r * .18 + carga * (900 + r * .55)) * (libre ? 1.45 : 1);
 /** Un motor sonando. da(tipo) devuelve su grabación ya leída, o null si aún no está. */
-export function creaMotor(A, da, destino) {
+export function creaMotor(A, da, destino, rico = false) {
   const lp = A.createBiquadFilter(), sal = A.createGain(), pan = A.createStereoPanner ? A.createStereoPanner() : null; lp.type = 'lowpass'; lp.Q.value = .5; sal.gain.value = 0;
   // Cuerpo: dos realces que persiguen la explosión del motor y su doble (lo que se nota en el pecho), y una saturación suave que
   // redondea los picos. Sin esto la grabación, hecha con el capó abierto, sonaba a lata.
   const pe = A.createBiquadFilter(), pe2 = A.createBiquadFilter(), hoj = A.createBiquadFilter(), sat = A.createWaveShaper(); pe.type = pe2.type = 'peaking'; pe.Q.value = 1.1; pe2.Q.value = 1.3; pe.gain.value = 7; pe2.gain.value = 5; hoj.type = 'peaking'; hoj.frequency.value = 2900; hoj.Q.value = .8; hoj.gain.value = -4; sat.curve = SUAVE;
-  lp.connect(hoj); hoj.connect(pe); pe.connect(pe2); pe2.connect(sat); sat.connect(sal); if (pan) { sal.connect(pan); pan.connect(destino); } else sal.connect(destino);
+  // La voz del coche (timbre.js): grave de motor grande y, en el tuyo, el rebote dentro del tubo de escape, que es lo que retumba.
+  const gv = A.createBiquadFilter(); gv.type = 'lowshelf'; gv.frequency.value = 150; let eco = null, voz = null; if (rico) { eco = { d: A.createDelay(.1), k: A.createGain(), f: A.createBiquadFilter() }; eco.f.type = 'lowpass'; eco.f.frequency.value = 900; eco.k.gain.value = 0; }
+  lp.connect(hoj); hoj.connect(pe); pe.connect(pe2); pe2.connect(gv); gv.connect(sat); sat.connect(sal); if (eco) { sat.connect(eco.d); eco.d.connect(eco.f); eco.f.connect(eco.k); eco.k.connect(eco.d); eco.k.connect(sal); } if (pan) { sal.connect(pan); pan.connect(destino); } else sal.connect(destino);
   let tipo = null, N = []; const mata = (q, en = .12) => { q.v.gain.setTargetAtTime(0, A.currentTime, en / 3); q.s.stop(A.currentTime + en + .05); q.s.onended = () => q.v.disconnect(); };
   return {
     get suena() { return N.filter(Boolean).length; }, get tipo() { return tipo; },
-    /** t: motor; f: explosiones por segundo; vol; abre: hasta qué agudo se oye (gas); lado: -1 a 1. */
-    pon(t, f, vol, abre, lado = 0) {
+    /** t: motor; f: explosiones por segundo; vol; abre: hasta qué agudo se oye (gas); lado: -1 a 1; V: la voz del coche (vozDe). */
+    pon(t, f, vol, abre, lado = 0, V = null) {
       const T = A.currentTime, b = da(t); if (!b || vol < .003) { sal.gain.setTargetAtTime(0, T, .06); if (vol < .003 && N.length) { for (const q of N) if (q) mata(q, .3); N = []; } return; }
+      if (V) f *= V.t; if (V !== voz) { voz = V; gv.gain.setTargetAtTime(V?.g ?? 0, T, .05); hoj.gain.setTargetAtTime(-4 + (V?.r ?? 0), T, .05); if (eco) { eco.d.delayTime.setValueAtTime(V?.eco[0] ?? .01, T); eco.k.gain.setTargetAtTime(V?.eco[1] ?? 0, T, .05); } }
       if (tipo !== t) { for (const q of N) if (q) mata(q); N = []; tipo = t; } const M = MOTORES[t], w = mezcla(t, f);
       for (let i = 0; i < M.b.length; i++) {
         const [ini, largo, F] = M.b[i]; let q = N[i]; if (w[i] < .01) { if (q) { mata(q); N[i] = null; } continue; }

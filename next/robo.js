@@ -127,7 +127,19 @@ export function creaRobo(g, op, flota) {
     }
     if (ficha) { const m = ficha.mesh.position; V.set(m.x, m.y + mide(ficha).al + .42, m.z).project(cam); if (V.z > 1) fi.classList.remove('on'); else fi.style.transform = `translate(${lim((V.x + 1) / 2 * innerWidth, 90, innerWidth - 90).toFixed(1)}px,${lim((1 - V.y) / 2 * innerHeight, 70, innerHeight - 120).toFixed(1)}px) translate(-50%,-100%)`; }
   }
+  // ---- las manos: a la manilla, al volante y a la puerta ----
+  const enMundo = (c, x, y, z) => { const [a, b] = alMundo(c, x, z); return [a, c.mesh.position.y + y, b]; };
+  /** Dónde está la manilla (o el canto) de la puerta con lo abierta que esté. */
+  function manilla(c, m, L, ab, dentro) { const e = c.nxF?.e, z1 = e?.puerta ? e.puerta[1] : m.sit + .6, l = (e?.puerta ? z1 - e.puerta[0] : 1.05) - .14, x = m.an / 2 - .03 + Math.sin(ab) * l * (dentro ? .6 : 1), z = z1 - Math.cos(ab) * l * (dentro ? .6 : 1); return enMundo(c, x * L, m.al * (dentro ? .5 : .56), z); }
+  function manos(P) {
+    const G = g.player.g, a = sub, b = baja; if (!a && !b) return; const c = (a ?? b).c; if (c.bike || !G.visible) return; const sk = P.lista(G); if (!sk) return; const L = a ? a.lado : b.L, m = a ? a.m : mide(c), s = Math.sin(c.yaw), k = Math.cos(c.yaw), F = c.nxF, ab = F ? (L > 0 ? F.pue : F.pueD) || 0 : 0, abajo = (h, q, w, dentro) => { const [x, y, z] = q; P.lleva(sk, h, x, y, z, k * L * (dentro ? 1 : .3), -1, -s * L * (dentro ? 1 : .3), w); };
+    if (a?.fase === 'abre') { const w = lim(a.t / .16, 0, 1) * (a.espera ? lim((.62 - a.t) / .12, 0, 1) : 1); abajo(L > 0 ? 'md' : 'mi', manilla(c, m, L, ab), w); if (a.robado && a.espera) { const w2 = lim((a.t - .5) / .1, 0, 1) * lim((1 - a.t) / .2, 0, 1); abajo(L > 0 ? 'mi' : 'md', enMundo(c, (m.an / 2 + .15) * L, m.al * .78, m.sit), w2); } }
+    else if (a?.fase === 'entra') { const e = lim(a.t / .2, 0, 1); abajo(L > 0 ? 'mi' : 'md', a.t < .34 ? manilla(c, m, L, ab, true) : manilla(c, m, L, ab, true), e); if (a.t > .22) abajo(L > 0 ? 'md' : 'mi', enMundo(c, m.an * .21 * L, m.al * .6, m.sit + .42), lim((a.t - .22) / .2, 0, 1)); }
+    else if (a?.fase === 'cierra') { abajo(L > 0 ? 'mi' : 'md', manilla(c, m, L, ab, true), 1, true); abajo(L > 0 ? 'md' : 'mi', enMundo(c, m.an * .21 * L, m.al * .6, m.sit + .42), 1); }
+    else if (b && b.t < .97) { const w = b.t < .7 ? lim(b.t / .12, 0, 1) * lim((.6 - b.t) / .15, 0, 1) : lim((b.t - .72) / .06, 0, 1) * lim((.97 - b.t) / .08, 0, 1); if (w > 0) abajo(L > 0 ? (b.t < .7 ? 'mi' : 'md') : b.t < .7 ? 'md' : 'mi', manilla(c, m, L, ab), w); }
+  }
   return {
+    set postura(P) { P?.mete(() => manos(P)); },
     sube, sale, toca, deja, get fase() { return sub?.fase ?? (baja ? 'baja' : ''); }, get sub() { return sub; }, cierre,
     antes(dt, cam) { if (dt > 0) { if (sub) paso(dt); if (baja) pasoBajar(dt); if (cristales.length) vuela(dt); } mirar(cam, dt || .016); },
     /** La cámara se arrima mientras dura la faena. */

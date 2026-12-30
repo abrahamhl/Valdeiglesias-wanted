@@ -49,9 +49,9 @@ describe('conducción de Next', () => {
     const t = (acc: number, max: number) => { const c = coche(); let s = 0; while (c.fw < 27.8 && s < 30) { conduce(c, { ...base, gas: 1, acc, max }, 1 / 60); s += 1 / 60; } return s; };
     expect(t(9, 42)).toBeGreaterThan(8); expect(t(9, 42)).toBeLessThan(13); expect(t(24, 80)).toBeLessThan(5.5);
   });
-  it.each([[1 / 144], [1 / 60], [1 / 20]])('la curva sale igual con fotogramas de %f s', (dt) => { const c = corre(coche(14), { giro: 1, gas: .3 }, 1.5, dt); expect(c.yaw).toBeGreaterThan(.95); expect(c.yaw).toBeLessThan(1.5); });
-  it('las ruedas agarran como las de un coche: nunca más de 1,4 g ni un radio de feria', () => {
-    for (const v of [5, 8, 14, 22, 30]) { const c = corre(coche(v), { giro: 1, gas: .3 }, 1.2) as ReturnType<typeof coche> & { gir: number }, s = Math.hypot(c.vx, c.vz); expect(s * c.gir / 9.8, `${v} m/s`).toBeLessThan(1.4); expect(s / c.gir, `${v} m/s`).toBeGreaterThan(4); }
+  it.each([[1 / 144], [1 / 60], [1 / 20]])('la curva sale igual con fotogramas de %f s', (dt) => { const c = corre(coche(14), { giro: 1, gas: .3 }, 1.5, dt); expect(c.yaw).toBeGreaterThan(1.35); expect(c.yaw).toBeLessThan(1.8); });
+  it('las ruedas agarran como las de un coche: entre el giro de feria (2,3 g) y el que no doblaba una esquina (1,3 g)', () => {
+    for (const v of [5, 8, 14, 22, 30]) { const c = corre(coche(v), { giro: 1, gas: .3 }, 1.2) as ReturnType<typeof coche> & { gir: number }, s = Math.hypot(c.vx, c.vz); expect(s * c.gir / 9.8, `${v} m/s`).toBeLessThan(1.8); if (v >= 14) expect(s * c.gir / 9.8, `${v} m/s`).toBeGreaterThan(1.45); expect(s / c.gir, `${v} m/s`).toBeGreaterThan(3.4); }
   });
   it('la punta se comprime sin dar la vuelta al orden de los coches', () => { expect(punta(13)).toBe(13); for (let m = 14; m < 95; m++) expect(punta(m)).toBeGreaterThan(punta(m - 1)); expect(punta(33) * 3.6).toBeLessThan(110); expect(punta(88) * 3.6).toBeLessThan(260); });
   it('el daño crece con la energía del golpe: rozar no hace nada y ningún choque mata de una', () => { expect(dano(4)).toBe(0); expect(dano(14)).toBeLessThan(5); expect(dano(28)).toBeGreaterThan(dano(14) * 4); expect(dano(33)).toBeLessThan(40); expect(dano(28, 2.5)).toBeLessThan(dano(28) / 2); });
@@ -225,4 +225,27 @@ describe('guía, policía y vida baja', () => {
     const { alPie, cobra, lejos } = await import('../next/guia.js'); expect(cobra(100, 800)).toBeGreaterThan(cobra(100, 200)); expect(cobra(100, 200, 8)).toBeGreaterThan(cobra(100, 200, 1)); expect(lejos(154)).toBe('150 m'); expect(lejos(2340)).toBe('2,3 km');
     expect(alPie(2, false)).toBe(true); expect(alPie(5, false)).toBe(false); expect(alPie(4, true, 1)).toBe(true); expect(alPie(4, true, 6)).toBe(false); /* en coche hay que parar: pasar por encima ya no abre nada */ expect(alPie(5, true, 20)).toBe(false);
   });
+});
+
+describe('escalar, fijar blancos y voz de cada motor', async () => {
+  // @ts-expect-error módulo de JavaScript sin tipos
+  const { busca } = await import('../next/postura.js');
+  // @ts-expect-error módulo de JavaScript sin tipos
+  const { ritmo, trepable } = await import('../next/escalada.js');
+  // @ts-expect-error módulo de JavaScript sin tipos
+  const { nota, persigue, ARMAS } = await import('../next/fijador.js');
+  // @ts-expect-error módulo de JavaScript sin tipos
+  const { vozDe } = await import('../next/timbre.js');
+  // @ts-expect-error módulo de JavaScript sin tipos
+  const { LLEGA, tarda } = await import('../next/golpeo.js');
+  it('la mano se queda agarrada hasta que el cuerpo se aleja y luego busca otra presa', () => {
+    const m: { p?: number[] } = {}; busca(m, [0, 0, 0], [0, 1, 0], .3, .03, true); expect(m.p).toEqual([0, 0, 0]);
+    busca(m, [0, .2, 0], [0, 1, 0], .3, .03, true); expect(m.p![1]).toBe(0);
+    expect(busca(m, [0, .35, 0], [0, 1, 0], .3, .03, true)).toBe(true); for (let i = 0; i < 20; i++) busca(m, [0, .35, 0], [0, 0, 0], .3, .03, true); expect(m.p![1]).toBeGreaterThan(.35);
+  });
+  it('subir cansa, correr cansa más y parar descansa; un bordillo no se escala', () => { expect(ritmo(true, true, false).ag).toBeLessThan(ritmo(true, false, false).ag); expect(ritmo(false, false, false).ag).toBeGreaterThan(0); expect(trepable(1)).toBe(false); expect(trepable(12)).toBe(true); });
+  it('el rombo prefiere a quien te persigue y no mira fuera del cono', () => { const A = ARMAS.caza; expect(nota(1, 200, A, true)).toBeNull(); expect(nota(.1, 2000, A, true)).toBeNull(); expect(nota(.2, 300, A, true)!).toBeLessThan(nota(.1, 300, A, false)!); });
+  it('el misil gira hacia su blanco sin cambiar de velocidad ni pasarse', () => { let v = [0, 0, 100]; v = persigue(v, [100, 0, 0], 1, .1); expect(Math.hypot(...v)).toBeCloseTo(100); expect(Math.atan2(v[0], v[2])).toBeCloseTo(.1); v = persigue(v, [100, 0, 0], 50, 1); expect(v[0]).toBeCloseTo(100); });
+  it('el golpe llega cuando llega el puño, y de más lejos tarda un poco más', () => { expect(tarda('jab', .9, 1.8)).toBeCloseTo(LLEGA.jab.t / 1.8); expect(tarda('jab', 2.3, 1.8)).toBeGreaterThan(tarda('jab', .9, 1.8)); expect(tarda('directo', 2.3, 1.7)).toBeLessThan(.25); });
+  it('cada coche suena a lo suyo: el todoterreno gordo, más grave que el japonés', () => { const a = vozDe('v8', 'titan', 1, 1), b = vozDe('seis', 'kiri86', 1, 1); expect(a.t).toBeLessThan(b.t); expect(a.g).toBeGreaterThan(b.g); });
 });

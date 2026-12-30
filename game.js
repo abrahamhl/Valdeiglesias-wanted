@@ -1817,7 +1817,7 @@ function updPed(p, dt) {
 function knock(p, c, sp) {
   const ux = c.vx / (sp || 1), uz = c.vz / (sp || 1), hv = Math.min(sp * .45, 7);
   p.st = 'down'; p.tm = 7; p.vx = ux * hv + mr(-1, 1); p.vz = uz * hv + mr(-1, 1); p.vy = Math.min(3.2, 1 + sp * .12); p.y = .1;
-  p.g.rotation.y = Math.atan2(c.vx, c.vz) + Math.PI; sfxHit();
+  p.g.rotation.y = Math.atan2(c.vx, c.vz) + Math.PI; sfxHit(); window.__next?.golpeo?.atropella(p, c, sp);
 }
 
 // ============ jugador ============
@@ -1873,9 +1873,12 @@ function playerPunch() {
   if (!best) { beep(70, .06, 'sine', .15); return; }
   player.yaw = Math.atan2(best.x - player.x, best.z - player.z);
   if (best.isChar) { best.knock = 4; hint(best.name + ': ' + pickM(['¡Eh, tranquilo, que soy yo!', '¿Pero tú estás tonto o qué?', '¡Que se lo digo a tu madre!']), 2.2); camShake = .2; return; }
-  hitPerson(best, player.x, player.z, (best.cop ? mr(22, 30) : best.gang ? mr(20, 28) : 40) * fxS.str * nxG * ((WEAP[S.eq] || {}).mult || 1));
-  camShake = .25;
-  if (best.gang) pelayeroNews(); else if (!best.cop && Math.random() < .35) crime(1);
+  const pega = () => {
+    hitPerson(best, player.x, player.z, (best.cop ? mr(22, 30) : best.gang ? mr(20, 28) : 40) * fxS.str * nxG * ((WEAP[S.eq] || {}).mult || 1));
+    camShake = .25;
+    if (best.gang) pelayeroNews(); else if (!best.cop && Math.random() < .35) crime(1);
+  };
+  if (!window.__next?.golpeo?.viaja(best, pega)) pega(); // en Next el daño espera a que el puño llegue
 }
 function doBust() { window.__next?.ley?.detenido(); S.bust = 0; S.money = Math.max(0, Math.round(S.money * .9)); updMoney(); save(); for (const b of [...brawlers]) if (b.temp) { scene.remove(b.g); brawlers.splice(brawlers.indexOf(b), 1); } respawn('gc', 'DETENIDO', 'Te han dado una paliza y te han detenido. Pierdes el 10 %'); }
 function updBrawlers(dt) {
@@ -12332,6 +12335,7 @@ function startWall38(L) {
 }
 function doJump() {
   if (player.car || S.over > 0 || uiOpen() || isPaused()) return;
+  if (window.__next?.escalada?.salta?.()) return; // en Next, con una pared delante, saltar es agarrarse
   if (player.cl) { if (player.cl.m === 'wall') { const L = player.cl.L; player.cl = null; player.x -= L.fx * .4; player.z -= L.fz * .4; player.vy = 2; } return; }
   const g = gnd38(), onGround = player.y - g < .3 && (player.vy || 0) < .5;
   const L = ledge38();
