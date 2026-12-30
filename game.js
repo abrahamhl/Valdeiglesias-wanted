@@ -10160,9 +10160,13 @@ function buildBlock28() {
 //  Cada pocos segundos se hace una foto del cielo del momento (día, atardecer, noche, lluvia) y se usa como
 //  entorno: los coches reflejan el cielo real y los modelos con material PBR se iluminan con él.
 // ============================================================================
-const ENV29 = { pm: null, rt: null, sc: null, sun: null, t: 0, key: '' };
+const ENV29 = { cola: [], sale: null, libre: null, pm: null, rt: null, sc: null, sun: null, t: 0, key: '' };
 function buildBlock29() {
-  ENV29.pm = new THREE.PMREMGenerator(renderer);
+  // El reflejo a su tamaño (Three lo sube siempre a 256), en dos texturas que se turnan, y repartido: un nivel por fotograma.
+  // Hacerlo entero de golpe paraba el juego casi un segundo cada pocos segundos.
+  const pm = ENV29.pm = new THREE.PMREMGenerator(renderer), nivel = pm._cubeMapGenerator.render.bind(pm._cubeMapGenerator), nuevo = pm._allocateTarget.bind(pm);
+  pm._setSize = () => { pm._cubeSize = TOUCH ? 64 : 128; }; pm._allocateTarget = () => { const r = ENV29.libre || nuevo(); ENV29.libre = null; return r; };
+  pm._cubeMapGenerator.render = (t, lod, m) => { const u = m.uniforms, r = u.roughness.value, b = u.lodBias?.value; ENV29.cola.push(() => { u.roughness.value = r; if (u.lodBias) u.lodBias.value = b; nivel(t, lod, m); }); };
   const sc = ENV29.sc = new THREE.Scene(), sk = scene.userData.sky;
   sc.add(new THREE.Mesh(new THREE.SphereGeometry(100, 32, 16), sk.material)); // el mismo cielo (comparte colores con el día y la noche)
   ENV29.sun = new THREE.Mesh(new THREE.SphereGeometry(6, 12, 8), new THREE.MeshBasicMaterial({ color: 0xffffff, toneMapped: false, fog: false })); sc.add(ENV29.sun);
@@ -10172,15 +10176,19 @@ function buildBlock29() {
 function envUpdate29(force) {
   const U = scene.userData.sky.material.uniforms, day = 1 - nightK;
   const key = [U.top.value, U.mid.value, U.bot.value].map(c => c.getHexString()).join('') + (weather || '') + Math.round(SUNDIR.x * 20) + Math.round(SUNDIR.y * 20);
-  if (!force && key === ENV29.key) return; ENV29.key = key;
+  if (!force && (key === ENV29.key || ENV29.cola.length)) return; ENV29.key = key; if (force) envPasos29(99);
   ENV29.sun.position.copy(SUNDIR).multiplyScalar(80); ENV29.sun.visible = day > .2 && weather === 'sol';
   ENV29.sun.material.color.setRGB(1, .95, .85).multiplyScalar(4 * day);
   ENV29.ground.material.color.setRGB(.17, .15, .12).multiplyScalar(.25 + .75 * day);
-  const old = ENV29.rt; ENV29.rt = ENV29.pm.fromScene(ENV29.sc, 0, .1, 200, { size: TOUCH ? 64 : 128 });
+  ENV29.dia = day; ENV29.sale = ENV29.pm.fromScene(ENV29.sc, 0, .1, 200); if (force) envPasos29(99);
+}
+/** Hace hasta n niveles del reflejo que esté a medias; al acabar, lo pone. */
+function envPasos29(n) {
+  while (n-- > 0 && ENV29.cola.length) ENV29.cola.shift()();
+  if (ENV29.cola.length || !ENV29.sale) return; const old = ENV29.rt, day = ENV29.dia; ENV29.rt = ENV29.sale; ENV29.sale = null; ENV29.libre = old;
   scene.environment = ENV29.rt.texture; scene.environmentIntensity = .9;
-  matCar.envMap = ENV29.rt.texture; matCar.envMapIntensity = .35 + .35 * day; matCar.needsUpdate = true;
-  for (const m of STREET.mats) { const nw = m.envMap !== matCar.envMap; m.envMap = matCar.envMap; m.envMapIntensity = matCar.envMapIntensity; if (nw) m.needsUpdate = true; }
-  if (old) old.dispose();
+  matCar.envMap = ENV29.rt.texture; matCar.envMapIntensity = .35 + .35 * day; if (!old) matCar.needsUpdate = true;
+  for (const m of STREET.mats) { const nw = m.envMap !== matCar.envMap; m.envMap = matCar.envMap; m.envMapIntensity = matCar.envMapIntensity; if (nw && !old) m.needsUpdate = true; }
 }
 // ============================================================
 //  BLOQUE 30 · persecuciones: la policía va por las calles
@@ -10220,7 +10228,7 @@ function updBlock30(dt) {
   B30.seen = cars.some(c => c.police && c.mode === 'chase' && Math.hypot(c.x - player.x, c.z - player.z) < 60 && clearLine30(c.x, c.z, player.x, player.z))
     || brawlers.some(b => b.cop && b.st === 'fight' && Math.hypot(b.x - player.x, b.z - player.z) < 40);
 }
-function updBlock29(dt) { ENV29.t -= dt; if (ENV29.t <= 0 && ENV29.pm && !S.inside) { ENV29.t = 5; envUpdate29(false); } }
+function updBlock29(dt) { if (ENV29.cola.length) return envPasos29(1); ENV29.t -= dt; if (ENV29.t <= 0 && ENV29.pm && !S.inside) { ENV29.t = 5; envUpdate29(false); } }
 
 // =====================================================================
 //  BLOQUE 31 · online gratis: ver a los demás jugadores por el pueblo
