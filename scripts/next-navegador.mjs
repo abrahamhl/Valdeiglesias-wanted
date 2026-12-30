@@ -16,11 +16,12 @@ html = html.replace(/<title>[^<]*<\/title>/, '<title>Valdeiglesias Next</title>'
   .replace(/^<meta (property="og:|name="twitter:).*\n/gm, '')
   .replace(/<link rel="preload" href="assets\/title[^>]*>/, '<link rel="preload" href="next/portada.webp" as="image" fetchpriority="high">').replace('</head>', '<link rel="stylesheet" href="next/interfaz.css">\n</head>'); // la tarjeta al compartir es de la web oficial
 html = html.replace('<script src="game.js"', '<script src="next/limpio-previa.js"></script>\n<script src="next/comarca-previa.js"></script>\n<script src="game.js"');
+html = html.replace('<div id="start">', '<script src="next/carga.js"></script>\n<div id="start">');
 const fin = html.lastIndexOf('</body>'); if (fin < 0) throw new Error('index.html no tiene </body>');
 writeFileSync(resolve(sal, 'index.html'), html.slice(0, fin) + '<script type="module" src="next/main.js"></script>\n' + html.slice(fin));
 if (process.argv.includes('--paquete')) {
   const uno = resolve(sal, 'uno.js'); execFileSync(resolve(raiz, 'node_modules/.bin/rolldown'), [resolve(sal, 'next/main.js'), '--format', 'esm', '--file', uno], { stdio: 'ignore' });
-  for (const f of readdirSync(resolve(sal, 'next'))) if (f.endsWith('.js') && !['limpio-previa.js', 'comarca-previa.js', 'via.js'].includes(f)) rmSync(resolve(sal, 'next', f)); renameSync(uno, resolve(sal, 'next/main.js'));
+  for (const f of readdirSync(resolve(sal, 'next'))) if (f.endsWith('.js') && !['carga.js', 'limpio-previa.js', 'comarca-previa.js', 'via.js'].includes(f)) rmSync(resolve(sal, 'next', f)); renameSync(uno, resolve(sal, 'next/main.js'));
   for (const f of ['LEEME.md', 'LISTA.md']) rmSync(resolve(sal, 'historia', f), { force: true });
 }
 // instalable: su propio manifiesto y su propio service worker, con la huella de lo que se guarda para siempre

@@ -180,11 +180,11 @@ else {
     sube.antes(false);
   }
   // Quien pulsa JUGAR nada más verlo espera aquí a que todo esté subido, con su porcentaje, en vez de sufrirlo a tirones por la calle. Nunca más de 12 s
-  const botonJugar = document.getElementById('go'); let turno = 0; const lista = () => caliente === 4 && sube.falta === 0;
+  const botonJugar = document.getElementById('go'); let turno = 0, abriendo = false, vistos = 0; const lista = () => caliente === 4 && sube.falta === 0;
   botonJugar?.addEventListener('click', (e) => {
-    if (!e.isTrusted || roto || lista()) return; e.stopImmediatePropagation(); e.preventDefault(); if (turno) return;
+    if (!e.isTrusted) return; window.__carga?.abre(.1, 'Aparcando los coches'); abriendo = true; if (roto || lista()) return; e.stopImmediatePropagation(); e.preventDefault(); if (turno) return;
     if (tactil) try { document.documentElement.requestFullscreen?.({ navigationUI: 'hide' })?.catch?.(() => {}); } catch { /* sin pantalla completa */ } // solo se puede pedir en el mismo toque
-    const t0 = performance.now(), txt = botonJugar.textContent; turno = setInterval(() => { const k = caliente < 4 ? caliente * .1 : .4 + .6 * (1 - sube.falta); botonJugar.textContent = `PREPARANDO ${Math.round(k * 100)} %`; if (!lista() && !roto && performance.now() - t0 < 12000) return; clearInterval(turno); turno = 0; botonJugar.textContent = txt; botonJugar.click(); }, 120);
+    const t0 = performance.now(), txt = botonJugar.textContent; turno = setInterval(() => { const k = caliente < 4 ? caliente * .1 : .4 + .6 * (1 - sube.falta); botonJugar.textContent = `PREPARANDO ${Math.round(k * 100)} %`; window.__carga?.pon(k * .9, k < .4 ? 'Plantando el monte' : 'Pintando fachadas'); if (!lista() && !roto && performance.now() - t0 < 12000) return; clearInterval(turno); turno = 0; botonJugar.textContent = txt; botonJugar.click(); }, 120);
   }, true);
 
   /** ¿Tiene su propia cámara lo que se está haciendo? */
@@ -197,6 +197,7 @@ else {
     if (otraPR && portada.style.display === 'none') { otraPR = false; ponPR(escala()); }
     const t = performance.now(), ms = t - ult, dt = parado() ? 0 : Math.min(.05, ms / 1000); ult = t;
     const jugando = portada.style.display === 'none';
+    if (jugando && abriendo) { window.__carga?.pon(.92 + vistos * .006, 'Encendiendo las farolas'); if (++vistos > 14 && ms < 90 || vistos > 45) { abriendo = false; vistos = 0; window.__carga?.cierra(); } } // los primeros fotogramas, los más pesados, los tapa la lámina
     if (!jugando) { if (luces.busca()) { pueblo.antes(); calienta(cam); } return; } // la portada tapa el juego: no se pinta detrás
     sombras(); const fov = cam.fov;
     try {
