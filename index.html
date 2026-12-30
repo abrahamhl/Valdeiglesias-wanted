@@ -288,6 +288,7 @@ body:not(.touch) #radar{width:180px;height:180px}
 </style>
 <style>
 #mTog{display:none}
+#ovMap i{font-style:normal}.touch .raton,body:not(.touch) .dedo{display:none}
 body:not(.touch) #mFull{display:none}
 .touch #menu{top:max(8px,env(safe-area-inset-top));left:max(10px,env(safe-area-inset-left));right:auto;flex-direction:column;align-items:stretch;gap:6px;z-index:3}
 .touch #menu button{display:none}
@@ -554,11 +555,11 @@ body.menuopen:not(.touch) #menu::after{content:'Juego en pausa'}
 <div id="dlg"><div id="dlgN"></div><div id="dlgT"></div><div id="dlgO"></div></div>
 <div class="ov" id="ovShop"><div class="panel"><h2 id="shopT"></h2><p id="shopS"></p><ul class="ml" id="shopL"></ul><p id="shopM"></p><button class="close" id="shopClose">Cerrar</button></div></div>
 <div class="ov" id="ovInv"><div class="panel"><h2>Inventario</h2><p id="invStats"></p><ul class="ml" id="invL"></ul><button class="close" id="invClose">Cerrar</button></div></div>
-<div class="ov" id="ovMap"><header class="mapHead"><h1>MAPA <small>SAN MARTÍN · MADRID</small></h1><button id="mapClose" aria-label="Cerrar mapa">ESC&nbsp; VOLVER</button></header><canvas id="bigmap" width="1200" height="800"></canvas>
+<div class="ov" id="ovMap"><header class="mapHead"><h1>MAPA <small>SAN MARTÍN · MADRID</small></h1><button id="mapClose" aria-label="Cerrar mapa"><i class="raton">ESC&nbsp; </i>VOLVER</button></header><canvas id="bigmap" width="1200" height="800"></canvas>
 <div class="mside" id="mside"><div class="mh">BUSCAR CALLES Y LUGARES</div><input id="mapQ" placeholder="Nombre o dirección" autocomplete="off"><div id="mapRes"></div></div>
 <div id="mapTools"><button id="mzSearch" aria-label="Mostrar búsqueda" hidden></button><button id="mzIn" aria-label="Acercar">+</button><button id="mzOut" aria-label="Alejar">−</button><button id="mzMe" aria-label="Centrar en mí">⌖</button></div>
 <div id="mapSel"><div id="mapDest"><b>Sin seleccionar</b><small>Toca el mapa para elegir un sitio.</small></div><div class="mrow"><button id="mapMark" class="mbtn" disabled>IR AQUÍ (GPS)</button><button id="mapFast" class="mbtn" disabled>VIAJE RÁPIDO</button><button class="mbtn" id="mapClear">QUITAR</button></div><span id="mapInfo"></span></div>
-<footer class="mapFoot">ARRASTRA PARA MOVERTE · RUEDA PARA ACERCAR O ALEJAR · PULSA EN EL MAPA PARA ELEGIR DESTINO <span>© OpenStreetMap · IGN/CNIG</span></footer>
+<footer class="mapFoot"><i class="raton">ARRASTRA PARA MOVERTE · RUEDA PARA ACERCAR O ALEJAR · PULSA EN EL MAPA PARA ELEGIR DESTINO</i><i class="dedo">ARRASTRA PARA MOVERTE · PELLIZCA PARA ACERCAR · TOCA UN SITIO PARA IR</i> <span>© OpenStreetMap · IGN/CNIG</span></footer>
 </div></div>
 <div class="ov" id="ovMis"><div class="panel"><h2>Misiones</h2><ul class="ml" id="mList"></ul><button class="close" id="mClose">Cerrar</button></div></div>
 <div class="ov" id="ovAcc"><div class="panel accpanel">

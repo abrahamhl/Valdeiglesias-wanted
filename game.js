@@ -592,7 +592,11 @@ function textSprite(txt, size = 1, fg = '#fff', bg = 'rgba(0,0,0,.55)') {
   g.fillStyle = fg; g.fillText(txt, 15, c.height / 2 + 2);
   const t = new THREE.CanvasTexture(c);
   const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: t, depthWrite: false, fog: false }));
-  s.scale.set(w / c.height * 2.2 * size, 2.2 * size, 1); s.userData.rotulo = true; return s;
+  s.scale.set(w / c.height * 2.2 * size, 2.2 * size, 1); s.userData.rotulo = true; s.onBeforeRender = rotuloCerca; return s;
+}
+/** Con la cámara pegada, un rótulo flotante tapaba la pantalla entera: se desvanece según su tamaño. */
+function rotuloCerca(_r, _s, cam) {
+  const e = this.matrixWorld.elements, c = cam.matrixWorld.elements, d = Math.hypot(e[12] - c[12], e[13] - c[13], e[14] - c[14]), r = Math.max(1.2, this.scale.x * .62), m = this.material, k = Math.min(1, Math.max(0, (d - r * .8) / r)); if (m.userData.op === undefined) m.userData.op = m.opacity; else if (m.userData.puesta !== m.opacity) m.userData.op = m.opacity; m.opacity = m.userData.puesta = m.userData.op * k;
 }
 
 // ============ mundo ============
