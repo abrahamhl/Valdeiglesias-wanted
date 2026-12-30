@@ -59,8 +59,10 @@ export function creaTactil(g, op, clase) {
   addEventListener('blur', suelta); document.addEventListener('visibilitychange', suelta);
   // correr estirando el joystick
   const J = $('joy'), K = $('knob'), corre = (v) => { if (M.corre !== v) { M.corre = v; K.classList.toggle('corre', v); } };
-  J.addEventListener('pointermove', (e) => { if (e.pointerId === M.joy.id) corre(op.estira !== false && !g.player.car && estira(Math.hypot(e.clientX - M.joy.x0, e.clientY - M.joy.y0), 50, M.corre)); });
-  for (const t of ['pointerup', 'pointercancel']) J.addEventListener(t, () => corre(false));
+  J.addEventListener('pointermove', (e) => { if (e.pointerId === M.joy.id) corre(M.fijo || op.estira === true && !g.player.car && estira(Math.hypot(e.clientX - M.joy.x0, e.clientY - M.joy.y0), 50, M.corre)); });
+  for (const t of ['pointerup', 'pointercancel']) J.addEventListener(t, () => { M.fijo = false; corre(false); });
+  // un toque corto a CORRER lo deja puesto hasta que sueltes el joystick; manteniéndolo, solo mientras lo pisas
+  let desde = 0; $('bRun').addEventListener('pointerdown', () => { desde = performance.now(); }); $('bRun').addEventListener('pointerup', () => { if (performance.now() - desde < 280 && M.joy.id !== null) { M.fijo = !M.corre; corre(M.fijo); } });
   return {
     /** Mandos de vuelo a partir del joystick y los pedales. gas: lo que ya pide el juego, con el teclado incluido. */
     vuela(c, gas) { const pedal = M.ped.gas - M.ped.brk, tecla = lim(gas - pedal, -1, 1), v = vuelo(clase(c), M.joy.y, pedal, op.arribaSube === true); v.gas = lim(v.gas + tecla, -1, 1); return v; },

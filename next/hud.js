@@ -13,6 +13,9 @@ const PEDAL = { bGas: 'gas', bBrk: 'freno' };
 /** Dibujo que corresponde a lo que dice un botón. */
 export const dibujo = (texto) => DE[texto.trim().replace(/\s+/g, ' ').toUpperCase()] ?? 'usa';
 
+/** El dibujo de lo que dice un botón, como SVG suelto. */
+export const icono = (texto) => { const k = dibujo(texto); return D[k] ? `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${D[k]}</svg>` : window.ico(k); };
+
 export function creaHud(g) {
   const $ = (id) => document.getElementById(id), B = document.body, urls = {}, visto = {}, hasta = {}; let t = 0, cocheEn = 0, raton = 0;
   const url = (k) => urls[k] ??= 'url("data:image/svg+xml,' + encodeURIComponent((D[k] ? '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="#000" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">' + D[k] + '</svg>' : window.ico(k).match(/<svg class="lucide[\s\S]*?<\/svg>/)[0].replaceAll('currentColor', '#000'))).replace(/'/g, '%27') + '")';
