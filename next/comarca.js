@@ -2,9 +2,9 @@
 // San Juan, la presa, los embarcaderos y las pistas. Los datos salen de scripts/next-comarca.py.
 import { arregla } from './pinar.js';
 const T = globalThis.window?.THREE;
-export const LADO = 600, X0 = -1800, X1 = 9000, Z0 = -6600, Z1 = 3000;
+export const LADO = 600, X0 = -5400, X1 = 9000, Z0 = -6600, Z1 = 3000;
 /** ¿Esa losa es de la comarca? (el pueblo y el sur ya tienen su propio suelo) */
-export const esLosa = (x, z) => x > X0 && x < X1 && z > Z0 && z < Z1 && !(x < 1800 && z > -1800 && z < 1800);
+export const esLosa = (x, z) => x > X0 && x < X1 && z > Z0 && z < Z1 && !(Math.abs(x) < 1800 && Math.abs(z) < 1800);
 
 export function creaComarca(g, op, u) {
   const C = g.COM; if (!C) return { on: false, antes() {}, hondo: () => false, nivel: 0 };
@@ -105,7 +105,7 @@ export function creaComarca(g, op, u) {
     function planta(i, j, L) {
       const pi = [], en = [], tr = [], ts = [], real = !L && C.arb?.celda(i, j), dens = L ? L.length : real ? Math.min(real.length / 3, op.directo ? 170 : 330) : op.directo ? 130 : 250;
       for (let k = 0; k < dens; k++) { const de = L?.[k][2], x = L ? L[k][0] : real ? i * CE + real[k * 3] * .8 : (i + az(i, j, k)) * CE, z = L ? L[k][1] : real ? j * CE + real[k * 3 + 1] * .8 : (j + az(j, i, k + .37)) * CE, h = de?.h ?? (real ? real[k * 3 + 2] : 0), d = L ? 1 : copa(x, z);
-        if (!L && (Math.max(Math.abs(x), Math.abs(z)) < 1800 || (real ? !d : az(i, k, j) > d * 1.5 - .12 || d < .12))) continue; const y = de?.y ?? C.llano(x, z); if (!de && ((y < AG + 1.2 && (enLago(x, z) || enLago(x + 14, z) || enLago(x - 14, z) || enLago(x, z + 14) || enLago(x, z - 14))) || g.roadHitEx(x, z, 3) || C.pista(x, z) < 1.4 || api.tapa?.(x, z))) continue;
+        if (!L && (Math.max(Math.abs(x), Math.abs(z)) < 1800 || (real ? !d : az(i, k, j) > d * 1.5 - .12 || d < .12))) continue; const y = de?.y ?? C.llano(x, z); if (!de && ((y < AG + 1.2 && (enLago(x, z) || enLago(x + 14, z) || enLago(x - 14, z) || enLago(x, z + 14) || enLago(x, z - 14))) || g.roadHitEx(x, z, 3) || C.encasa(x, z) || C.pista(x, z) < 1.4 || api.tapa?.(x, z))) continue;
         // con la altura medida: los altos son pinos (en la vega, chopos y fresnos) y los bajos, encina, enebro y chaparro
         const vega = real && z > -1100 && y < -60 && h > 9, pino = de ? !!de.pino : real ? az(k, i, j + 3) < (vega ? .15 : h > 8 ? .93 : h > 5 ? .6 : .28) : az(k, i, j + 3) < (z < -1500 || d > .55 ? .82 : .3), ju = real ? .86 + az(k, j, 4) * .3 : 1, ancho = pino ? (h > 13 ? .72 : h > 7 ? .9 : 1.02) + az(k, j, 9) * .36 : 1, s = h ? h * (pino ? .378 : vega ? .3 : .4) * (real && !pino ? 1.12 * ju : 1) : pino ? 2.2 + az(k, j, 1) * 1.9 : 1.6 + az(k, j, 2) * 1.7, th = pino && h ? h * .612 : h ? real ? Math.max(.4, h - s * (pino ? .9 : 1.7)) : h * (pino ? .7 : .3) : pino ? 4 + az(j, k, 3) * 4.2 : 1.5, gr = h ? Math.min(2.6, .5 + h * .09) : 1.15, r = az(k, 5, i) * 3, l = .8 + az(k, i, 7) * .34;
         tr.push([M.compose(V.set(x, y + th / 2, z), Qt.identity(), S3.set(gr, th, gr)).clone(), null]); (pino ? pi : en).push([M.compose(V.set(x, pino ? y + th + .5 : y + th + s * .7, z), Qt.setFromAxisAngle(Y, r), S3.set(s * ancho, pino ? s : s * .82, s * ancho)).clone(), c.set(pino ? '#4e6b35' : '#5b6b3c').multiplyScalar(l).clone()]);
@@ -117,7 +117,7 @@ export function creaComarca(g, op, u) {
     return { celdas, copa, usa(b) { bos = b; }, bosquete(x, z, L) { suelto.set(`${x / CE - .5},${z / CE - .5}`, L); }, /** Quita un bosquete (un solar que arde o en el que se construye). */ arranca(x, z) { const k = `${x / CE - .5},${z / CE - .5}`, q = celdas.get(k); suelto.delete(k); if (q) { for (const a of q.ts) a.near = false; borra(k, q); } }, quita(x, z, r) { for (const [k, q] of celdas) if (q.ts.some((a) => Math.hypot(a.x - x, a.z - z) < r)) borra(k, q); },
       antes(dt) { if (!bos?.especies || g.S.inside || (t -= dt) > 0) return; t = .12; hoja(); const p = g.cine ? g.camera.position : g.player, R = Math.min(1360, ({ minimo: 240, bajo: 420, medio: 900, alto: 1100, ultra: 1100, rtx: 1300 })[op.nivel] + 60); let mejor = null, md = 1e9;
         for (const [k, q] of celdas) { const [i, j] = k.split(',').map(Number), d = Math.hypot((i + .5) * CE - p.x, (j + .5) * CE - p.z); if (d > R + 420) borra(k, q); else if (d < 230 && !choca.has(k)) { choca.add(k); for (const a of q.ts) g.addCirc(a.x, a.z, .42, a.y + 6); } }
-        for (let i = Math.floor((p.x - R) / CE); i <= (p.x + R) / CE; i++) for (let j = Math.floor((p.z - R) / CE); j <= (p.z + R) / CE; j++) { const x = (i + .5) * CE, z = (j + .5) * CE; if (celdas.has(i + ',' + j) || !(x > X0 && x < X1 && z > Z0 && z < Z1) || (x < 1800 && z > -1800)) continue; const d = Math.hypot(x - p.x, z - p.z); if (d < R + 100 && d < md) { md = d; mejor = [i, j]; } }
+        for (let i = Math.floor((p.x - R) / CE); i <= (p.x + R) / CE; i++) for (let j = Math.floor((p.z - R) / CE); j <= (p.z + R) / CE; j++) { const x = (i + .5) * CE, z = (j + .5) * CE; if (celdas.has(i + ',' + j) || !(x > X0 && x < X1 && z > Z0 && z < Z1) || (Math.abs(x) < 1800 && Math.abs(z) < 1800)) continue; const d = Math.hypot(x - p.x, z - p.z); if (d < R + 100 && d < md) { md = d; mejor = [i, j]; } }
         for (const [k, L] of suelto) if (!celdas.has(k)) { const [i, j] = k.split(',').map(Number), d = Math.hypot((i + .5) * CE - p.x, (j + .5) * CE - p.z); if (d < R && d < md) { celdas.set(k, planta(i, j, L)); mejor = null; break; } }
         if (mejor) celdas.set(mejor[0] + ',' + mejor[1], planta(...mejor)); } };
     function borra(k, q) { if (q.ts.some((a) => a.near)) return; const S = new Set(q.ts); for (const [e, m] of q.m) { e.L.splice(e.L.indexOf(m), 1); m.dispose(); } if (S.size) { let w = 0; for (const a of g.TSP) if (!S.has(a)) g.TSP[w++] = a; g.TSP.length = w; } celdas.delete(k); }

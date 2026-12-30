@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """El monte de verdad: cada árbol donde está y con su altura, y los cortafuegos.
-  python3 -I scripts/next-monte.py carpeta_mdsn carpeta_osm
+  python3 -I scripts/next-monte.py carpeta_mdsn carpeta_osm [--monte]
 carpeta_mdsn: mdsn_v025_{x}_{y}.tif, trozos de 2500 m del modelo de superficies normalizado de vegetación del IGN (WCS https://wcs-mds.idee.es/mds,
 cobertura mdsn_v025, EPSG:25830; el nombre lleva la esquina inferior izquierda). carpeta_osm: osm_*.json de api.openstreetmap.org/api/0.6/map.json.
 Deja en next/comarca/: arboles.bin (por celdas de 200 m: Uint16 con cuántos hay en cada una y detrás tríos x, z, altura en Uint8: decímetros*8, decímetros*8, metros)
@@ -9,7 +9,7 @@ import glob, json, math, os, sys
 import numpy as np
 from PIL import Image
 AQUI = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..'); SAL = os.path.join(AQUI, 'next', 'comarca'); mds, osm = sys.argv[1:3]
-X0, Z0, X1, Z1, P, CE, TOPE = -1800, -6600, 9000, 3000, 2.5, 200, 330; rng = np.random.default_rng(7)
+X0, Z0, X1, Z1, P, CE, TOPE = -5400, -6600, 9000, 3000, 2.5, 200, 330; rng = np.random.default_rng(7)
 
 def utm(x, z):
     """del plano del juego a EPSG:25830"""
@@ -33,12 +33,14 @@ for k in orden:
 R = np.array(R); x = X0 + (R[:, 0] + rng.random(len(R))) * P; z = Z0 + (R[:, 1] + rng.random(len(R))) * P; h = R[:, 2]; print(len(R), 'copas medidas')
 
 # por celda, los más representativos primero: quien lea solo el principio también ve un monte con de todo
-nx, nz = (X1 - X0) // CE, (Z1 - Z0) // CE; ci = np.minimum(nx - 1, ((x - X0) // CE).astype(int)); cj = np.minimum(nz - 1, ((z - Z0) // CE).astype(int)); fuera = ~((x < 1800) & (np.abs(z) < 1800)); clave = rng.random(len(R)) ** (1 / h ** 1.35)
+nx, nz = (X1 - X0) // CE, (Z1 - Z0) // CE; ci = np.minimum(nx - 1, ((x - X0) // CE).astype(int)); cj = np.minimum(nz - 1, ((z - Z0) // CE).astype(int)); fuera = ~((np.abs(x) < 1800) & (np.abs(z) < 1800)); clave = rng.random(len(R)) ** (1 / h ** 1.35)
 n = np.zeros(nx * nz, '<u2'); cuerpo = []
 sel = np.nonzero(fuera)[0]; sel = sel[np.lexsort((-clave[sel], cj[sel] * nx + ci[sel]))]; cel = (cj * nx + ci)[sel]; ini = np.searchsorted(cel, np.arange(nx * nz + 1))
 for k in range(nx * nz):
     s = sel[ini[k]:min(ini[k + 1], ini[k] + TOPE)]; n[k] = len(s); ox, oz = X0 + k % nx * CE, Z0 + k // nx * CE; cuerpo.append(np.c_[np.minimum(255, (x[s] - ox) / .8), np.minimum(255, (z[s] - oz) / .8), h[s]].astype(np.uint8).tobytes())
 open(SAL + '/arboles.bin', 'wb').write(n.tobytes() + b''.join(cuerpo)); print('en el juego', int(n.sum()), 'de', len(sel))
+
+if '--monte' in sys.argv: sys.exit()  # sin tocar los árboles del pueblo ni los cortafuegos
 
 # pueblo: altura de los que ya hay y los grandes que faltaban
 D = os.path.join(AQUI, 'data.json'); d = json.load(open(D)); viejos = d.get('treesN', len(d['trees']) // 3); T = np.array(d['trees'][:viejos * 3], float).reshape(-1, 3); A = []

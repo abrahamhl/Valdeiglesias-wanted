@@ -2,7 +2,9 @@
 // Una base es una rejilla propia de 3 m, girada como la calle donde se empieza. Cada pieza: { t, m, x, z, n, d, v }
 // t: tipo · m: material (0 madera, 1 piedra, 2 hierro) · x, z: casilla · n: planta · d: lado o giro (0 a 3) · v: vida que le queda (0 a 1).
 export const LADO = 3, MATS = ['madera', 'piedra', 'hierro', 'cuero', 'gasolina'], NMAT = { madera: 'Madera', piedra: 'Piedra', hierro: 'Hierro', cuero: 'Cuero', gasolina: 'Gasolina' };
-export const VIDA = [150, 320, 560], MOCHILA = 150, ALMACEN = 900, TOPE_PIEZAS = 300, TOPE_BASES = 4, PISOS = 4;
+/** De qué se paga cada material de construir: madera, piedra, hierro y encalado (piedra con cal por fuera). */
+export const PAGA = ['madera', 'piedra', 'hierro', 'piedra'], NOMAT = ['Madera', 'Piedra', 'Hierro', 'Encalado'];
+export const VIDA = [150, 320, 560, 240], MOCHILA = 150, ALMACEN = 900, TOPE_PIEZAS = 300, TOPE_BASES = 4, PISOS = 4;
 /** tipo → [nombre, coste, cómo ocupa: e lado, f suelo, c casilla · vida propia]. Con «mat», se paga en el material elegido. */
 export const PIEZAS = {
   m: ['Muro', { mat: 10 }, 'e'], p: ['Puerta', { mat: 14 }, 'e'], s: ['Suelo', { mat: 10 }, 'f'], r: ['Rampa', { mat: 10 }, 'c'],
@@ -13,7 +15,7 @@ export const PIEZAS = {
 /** Las que se hacen del material que elijas. */
 export const DEMAT = 'mpsrwt';
 export const vidaDe = (q) => PIEZAS[q.t][3] ?? VIDA[q.m];
-export const coste = (t, m) => { const o = {}; for (const [k, n] of Object.entries(PIEZAS[t][1])) o[k === 'mat' ? MATS[m] : k] = n; return o; };
+export const coste = (t, m) => { const o = {}; for (const [k, n] of Object.entries(PIEZAS[t][1])) o[k === 'mat' ? PAGA[m] : k] = n; return o; };
 /** Un muro del lado 2 o 3 es el mismo que el 0 o 1 de la casilla de al lado: así no se ponen dos en el mismo sitio. */
 export const ajusta = (q) => PIEZAS[q.t][2] !== 'e' ? q : q.d === 2 ? { ...q, z: q.z - 1, d: 0 } : q.d === 3 ? { ...q, x: q.x - 1, d: 1 } : q;
 export const hueco = (q) => PIEZAS[q.t][2] + [q.x, q.z, q.n].join() + (PIEZAS[q.t][2] === 'e' ? 'd' + q.d : '');
@@ -42,7 +44,7 @@ export function desempaqueta(t) {
   if (typeof t !== 'string' || !t || t.length > 7000) return []; const B = []; let tot = 0;
   for (const p of t.split('/').slice(0, TOPE_BASES)) {
     const [c, l] = p.split('|'), C = c.split(','); if (C.length !== 4 || !C.every((v) => ENT.test(v))) continue; const [x, z, w, y] = C.map(Number); if (Math.abs(x) > 1e5 || Math.abs(z) > 1e5 || Math.abs(y) > 2e4) continue; const b = { x: x / 10, z: z / 10, yaw: w / 1000, y: y / 10, L: [] }, H = new Set();
-    for (const s of (l || '').split(';')) { const k = s[0], V = s.slice(1).split(','); if (!Object.hasOwn(PIEZAS, k ?? '') || V.length !== 6 || !V.every((v) => ENT.test(v)) || tot >= TOPE_PIEZAS) continue; const [m, a, e, n, d, v] = V.map(Number), q = { t: k, m, x: a, z: e, n, d, v: v / 9 }; if (m < 0 || m > 2 || Math.abs(a) > 21 || Math.abs(e) > 21 || n < 0 || n >= PISOS || d < 0 || d > 3 || v < 1 || v > 9 || H.has(hueco(q))) continue; H.add(hueco(q)); b.L.push(q); tot++; }
+    for (const s of (l || '').split(';')) { const k = s[0], V = s.slice(1).split(','); if (!Object.hasOwn(PIEZAS, k ?? '') || V.length !== 6 || !V.every((v) => ENT.test(v)) || tot >= TOPE_PIEZAS) continue; const [m, a, e, n, d, v] = V.map(Number), q = { t: k, m, x: a, z: e, n, d, v: v / 9 }; if (m < 0 || m > 3 || Math.abs(a) > 21 || Math.abs(e) > 21 || n < 0 || n >= PISOS || d < 0 || d > 3 || v < 1 || v > 9 || H.has(hueco(q))) continue; H.add(hueco(q)); b.L.push(q); tot++; }
     if (b.L.length) B.push(b);
   } return B;
 }
@@ -58,7 +60,7 @@ export function mete(a, o, tope) { let cabe = Math.max(0, tope - suma(a)); const
 export const llega = (a, c) => Object.entries(c).every(([k, n]) => (a[k] || 0) >= n);
 /** Probabilidad de que una noche encuentren tu base: cuanto más guardas, más se habla. El camuflaje y las defensas la bajan. */
 export function riesgo(b, guardado) { const n = (t) => b.L.filter((q) => q.t === t).length; if (guardado < 60) return 0; return Math.min(.7, .18 + guardado / 1800) * (n('c') ? Math.max(.25, .55 - n('c') * .1) : 1); }
-export const defensa = (b) => b.L.reduce((a, q) => a + ({ m: 1 + q.m, w: .5 + q.m, p: 1 + q.m, v: 3, o: 6, i: 4, z: 2, b: 2 }[q.t] ?? 0), 0);
+export const defensa = (b) => b.L.reduce((a, q) => a + ({ m: 1 + q.m, w: .5 + q.m % 3, p: 1 + q.m % 3, v: 3, o: 6, i: 4, z: 2, b: 2 }[q.t] ?? 0), 0);
 /** Lo que se fabrica en el banco: id → [nombre, coste, nivel de banco]. */
 export const RECETAS = {
   hacha: ['Hacha · más madera por golpe', { madera: 30, hierro: 8 }, 1], pico: ['Pico · más piedra y hierro', { madera: 20, hierro: 14 }, 1], pala: ['Pala · para abrir zanjas', { madera: 20, hierro: 10 }, 1],

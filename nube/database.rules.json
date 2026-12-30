@@ -258,6 +258,24 @@
           },
           "$otro": {
             ".validate": false
+          },
+          "m": {
+            "$c": {
+              ".write": "auth != null && newData.exists() && (root.child('online/salas/' + $cod + '/j').child(auth.uid).exists() || root.child('online/salas/' + $cod + '/j').child(auth.uid + '_m').exists() || root.child('online/salas/' + $cod + '/j').child(auth.uid + '_o').exists())",
+              ".validate": "$c.matches(/^c[0-9]{1,3}$/) && newData.hasChildren(['v', 'de', 't'])",
+              "v": {
+                ".validate": "newData.isString() && newData.val().length <= 1410"
+              },
+              "de": {
+                ".validate": "newData.val() === auth.uid"
+              },
+              "t": {
+                ".validate": "newData.val() === now && (!data.exists() || now >= data.val() + 400)"
+              },
+              "$otro": {
+                ".validate": false
+              }
+            }
           }
         }
       }

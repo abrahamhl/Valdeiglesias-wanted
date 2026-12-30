@@ -203,7 +203,7 @@ function hgtRaw(x, z, E = ELEV) {
   return cubic(cubic(h[j0 + a], h[j0 + ix], h[j0 + c], h[j0 + d], tx), cubic(h[j1 + a], h[j1 + ix], h[j1 + c], h[j1 + d], tx),
     cubic(h[j2 + a], h[j2 + ix], h[j2 + c], h[j2 + d], tx), cubic(h[j3 + a], h[j3 + ix], h[j3 + c], h[j3 + d], tx), tz) - base;
 }
-const hgt = (x, z) => { if (COM) { if (x > 15000 && COM.lejos) return COM.lejos(x, z); let y; if ((x > 950 || z < -1700) && z < 2650) { y = hgtRaw(x, z, COM.elev); if (z > 2350) { const t = (z - 2350) / 300; y = lerp(y, hgtRaw(x, z), t * t * (3 - 2 * t)); } } else y = hgtRaw(x, z); /* los dos mapas de alturas se funden: donde se cortaban quedaba un escalón de 4 m */ return COM.piso ? COM.piso(x, z, y) : y; } const b = hgtRaw(x, z); if (x < 950) return b; let t = clamp((x - 950) / 750, 0, 1); t = t * t * (3 - 2 * t); return lerp(b, extH(x, z), t); };
+const hgt = (x, z) => { if (COM) { if (x > 15000 && COM.lejos) return COM.lejos(x, z); let y; if ((x > 950 || z < -1700 || x < -2800) && z < 2650) { y = hgtRaw(x, z, COM.elev); if (z > 2350) { const t = (z - 2350) / 300; y = lerp(y, hgtRaw(x, z), t * t * (3 - 2 * t)); } } else y = hgtRaw(x, z); /* los dos mapas de alturas se funden: donde se cortaban quedaba un escalón de 4 m */ return COM.piso ? COM.piso(x, z, y) : y; } const b = hgtRaw(x, z); if (x < 950) return b; let t = clamp((x - 950) / 750, 0, 1); t = t * t * (3 - 2 * t); return lerp(b, extH(x, z), t); };
 
 // ---------- lugares reales (OpenStreetMap) ----------
 const POI = {
@@ -882,6 +882,7 @@ function buildWorld(data) {
         const cx = s.ax + s.dx * (t + fw / 2) + nx * (set + dep / 2), cz = s.az + s.dz * (t + fw / 2) + nz * (set + dep / 2);
         const b = { x: cx, z: cz, hw: fw / 2, hd: dep / 2, c: s.dx, s: s.dz, front: -side };
         if (catCells.has(cellK(cx, cz))) { t += fw; continue; } // ahí ya están las casas de verdad
+        if (COM && COM.caserio && COM.caserio.some(q => Math.abs(q.x - b.x) < 30 && Math.hypot(q.x - b.x, q.z - b.z) < Math.hypot(q.w, q.f) * 1.5 + Math.hypot(b.hw, b.hd))) { t += fw; continue; } // ahí va una casa hecha con piezas
         if (tryPlace(b)) {
           b.fl = core ? (R() < .5 ? 2 : R() < .75 ? 3 : 1) : mid ? (R() < .55 ? 2 : 1) : (R() < .75 ? 1 : 2);
           b.type = pickFac(dc); b.chalet = !mid;
@@ -1394,10 +1395,10 @@ function buildLandmarks() {
 // ============ radar ============
 let MS = 0.5;
 function drawMapImage() {
-  if (COM) MS = TOUCH ? .3 : .36; // el lienzo no puede pasar de 4096
-  const pad = 200, w = Math.ceil((bounds.x1 - bounds.x0 + pad * 2) * MS), h = Math.ceil((bounds.z1 - bounds.z0 + pad * 2) * MS);
+  const pad = 200, TOPE = TOUCH ? 4096 : 5400; if (COM) MS = Math.min(TOUCH ? .3 : .36, TOPE / (Math.max(bounds.x1 - bounds.x0, bounds.z1 - bounds.z0) + pad * 2)); // en el móvil el lienzo no puede pasar de 4096
+  const w = Math.ceil((bounds.x1 - bounds.x0 + pad * 2) * MS), h = Math.ceil((bounds.z1 - bounds.z0 + pad * 2) * MS);
   bounds.ox = bounds.x0 - pad; bounds.oz = bounds.z0 - pad;
-  const c = document.createElement('canvas'); c.width = Math.min(w, 4096); c.height = Math.min(h, 4096);
+  const c = document.createElement('canvas'); c.width = Math.min(w, TOPE); c.height = Math.min(h, TOPE);
   const g = c.getContext('2d');
   g.clearRect(0, 0, c.width, c.height);
   const X = x => (x - bounds.ox) * MS, Z = z => (z - bounds.oz) * MS;

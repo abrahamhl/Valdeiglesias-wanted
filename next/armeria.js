@@ -11,7 +11,7 @@ export function creaArmeria(g, op, { arsenal, prog, obrador, guion: G, guia, sue
   const est = () => { const n = prog.nx(); if (n.arm !== ref || !ref) ref = E = n.arm = sana(n.arm); return E; }, dia = () => S.dayN || 0, hoy = () => U[puesto(dia(), U.length || 1)], nom = (k) => (W[k]?.n ?? k), cuantas = () => Object.values(est().al).reduce((a, b) => a + b, 0);
   const lista = (c) => ORDEN.filter((k) => c[k]).map((k) => `${c[k]} ${PIEZAS[k].toLowerCase()}${c[k] > 1 ? k === 'canon' ? 'es' : 's' : ''}`).join(', ').replace(/cañónes/g, 'cañones'), llevo = () => lista(est().pz) || 'ninguna pieza';
   /** El daño del arma según su nivel. */
-  function calibra() { for (const k in VALOR) { const w = W[k]; if (!w || !(w.dmg > 0)) continue; BASE[k] ??= w.dmg; w.dmg = Math.round(BASE[k] * fuerza(est().niv[k])); } }
+  function calibra() { for (const k in VALOR) { const w = W[k]; if (!w || !(w.dmg > 0)) continue; BASE[k] ??= w.dmg; w.dmg = Math.round(BASE[k] * fuerza(est().niv[k]) * (api.extra?.(k) ?? 1)); } }
   function pieza(k, n = 1) { est().pz[k] = Math.min(99, E.pz[k] + n); g.hint(`+${n} ${PIEZAS[k].toLowerCase()} · llevas ${llevo()}`, 2.2); if (!E.leido && ORDEN.every((q) => E.pz[q] > 0)) { E.leido = 1; setTimeout(() => g.hint('Ya tienes para montar un revólver: busca un banco de armero', 4), 2600); } g.save(); }
   for (const k of ORDEN) suelto.propio[k] = (n) => pieza(k, n);
 
@@ -58,6 +58,7 @@ export function creaArmeria(g, op, { arsenal, prog, obrador, guion: G, guia, sue
     const j = i - PARA.length, id = CAJAS[j], a = g.POI[id]; if (j >= CAJAS.length) return false; const h = a && hueco(a, 22, 90, 1.6); if (!h) return true; const c = { id, ...h }; K.push(c); obrador.pon({ id: 'caja-' + id, n: '', x: h.x, z: h.z, yaw: h.yaw, r: 1, lejos: 90, haz(k) { cajon(k); k.puerta(0, .9, 1.9, 'Abrir la caja', 'CAJA', () => caja(c)); } }); return true;
   }
   const api = {
+    /** Calidad del arma y pólvora (botin.js). */ extra: null,
     banco, monta, sube, hablar, sabe, pregunta, pieza, caja, porte, calibra, cajon, est, get puestos() { return U; }, get cajas() { return K; }, get hoy() { return hoy(); }, get sabido() { return est().sabe === dia(); }, get hechas() { return est().hechas; },
     /** Lo del teléfono. */
     ficha() { est(); const s = api.sabido; return { piezas: llevo(), bolsa: Object.entries(E.al).map(([k, n]) => `${n} de ${nom(k).toLowerCase()}`).join(', '), conf: E.conf, donde: s ? hoy()?.d : null, abierto: abierto(g.hora), armas: Object.keys(VALOR).map((k) => ({ k, n: nom(k), niv: S.weap[k] ? E.niv[k] || 1 : 0, vende: vende(k, dia(), E.conf), busca: seBusca(k, dia()), pide: MONTAR[k] ? lista(cuesta(k)) : '', puede: !!MONTAR[k] && tiene(E.pz, cuesta(k)) })), cajas: K.filter((c) => E.caj[c.id] !== dia()).length }; },
