@@ -26,5 +26,13 @@ export function creaRuedas(g) {
       M.position.set(c.x, q.piso + .3, c.z); const rx = -Math.atan2(hf - hb, 2.8), rz = Math.atan2(hl - hr, 1.7), k = q.aire ? Math.min(1, dt * 1.2) : Math.min(1, dt * 14); c.rxR = vol > 0 ? (c.rxR ?? rx) + (lim(-q.vy * .035, -.3, .45) - (c.rxR ?? rx)) * k : (c.rxR ?? rx) + (rx - (c.rxR ?? rx)) * k; c.rzR = (c.rzR ?? rz) + ((q.aire ? 0 : rz) - (c.rzR ?? rz)) * k; M.rotation.set(c.rxR, c.yaw, c.rzR); c.slope = q.aire ? 0 : (hf - hb) / 2.8; return true;
     },
   };
+  /** La moto que llevas: dos ruedas, sube a las rampas, vuela y cae. */
+  api.moto = (c, dt = .016) => {
+    if (g.S.inside) return false; const f0 = Math.sin(c.yaw), f1 = Math.cos(c.yaw); if (c !== ult || c.piso === undefined || Math.hypot(c.x - c.xR, c.z - c.zR) > 8) { ult = c; c.piso = Math.max(g.hgt(c.x, c.z), g.groundAt(c.x, c.z, c.mesh.position.y + .4)); c.vyR = 0; c.cuerpo = c.piso; c.rxR = undefined; } c.xR = c.x; c.zR = c.z;
+    const hf = en(c, c.x + f0 * .8, c.z + f1 * .8), hb = en(c, c.x - f0 * .8, c.z - f1 * .8), fw = c.vx * f0 + c.vz * f1, q = cae(c.cuerpo, c.vyR, (hf + hb) / 2, dt, lim(fw * (hf - hb) / 1.6, -12, 8)), M = c.mesh; c.piso = q.piso; c.cuerpo = q.y; c.vyR = q.vy; c.vuela = q.aire; vol = q.aire ? vol + dt : 0;
+    if (q.golpe > 6) { g.sacude?.(Math.min(.7, q.golpe * .05)); window.__next?.golpe?.(q.golpe * .5); if (q.golpe > 13) c.hp -= (q.golpe - 13) * 2.4; } // la suspensión de campo traga más que la de un coche
+    const rx = q.aire ? lim(-q.vy * .04, -.35, .4) : -Math.atan2(hf - hb, 1.6), k = Math.min(1, dt * (q.aire ? 2.2 : 14)); c.rxR = (c.rxR ?? rx) + (rx - (c.rxR ?? rx)) * k;
+    const la = q.aire ? 0 : -c.steer * lim(Math.abs(fw) / 14, 0, 1) * 1.1; c.rzR = (c.rzR ?? la) + (la - (c.rzR ?? la)) * Math.min(1, dt * 12); M.position.set(c.x, q.piso, c.z); M.rotation.set(c.rxR, c.yaw, c.rzR); c.slope = q.aire ? 0 : (hf - hb) / 1.6; return true;
+  };
   return api;
 }

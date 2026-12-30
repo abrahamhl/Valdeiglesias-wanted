@@ -492,7 +492,7 @@ function arbUpd() {
     }
     if (!near) continue;
     const k = t.h / K.h;
-    arbM.compose(arbV.set(t.x, t.y - K.y0 * k - .15, t.z), arbQ.setFromEuler(arbE.set(0, t.r, 0)), arbS.set(k, k, k));
+    arbM.compose(arbV.set(t.x, t.y - K.y0 * k - .15, t.z), arbQ.setFromEuler(arbE.set(0, t.r, 0)), arbS.set(k * (t.w ?? 1), k, k * (t.w ?? 1)));
     for (const im of K.parts) im.setMatrixAt(K.n, arbM);
     K.n++;
   }
@@ -966,7 +966,7 @@ function buildWorld(data) {
       const s = H ? clamp(Math.max(rc, H * .24), 1.5, Math.max(1.5, H * .36)) : rc ? clamp(rc, 2, 6) : rr(2.6, 4.2), th = H ? Math.max(1.1, H * .95 - s * .9) : rc ? clamp(rc * 1.5, 3, 8) : rr(4, 7), gr = clamp(.45 + th * .11, .7, 2.4);
       m.compose(V(x, y + th / 2, z), Q, V(gr, th, gr)); trunks.push([m.clone(), null]);
       const ry = az(0, 3); m.compose(V(x, y + th + .5, z), Q.setFromEuler(E.set(0, ry, 0)), V(s, s, s)); pines.push([m.clone(), col('#4e6b35').multiplyScalar(az(.8, 1.1))]);
-      TSP.push({ x, y, z, k, h: (th + s * .9) * 1.05, r: ry, ci: -1, pi: pines.length - 1 }); return;
+      TSP.push({ x, y, z, k, w: clamp(s / (.4 * (th + s * .9)), .6, 1.4), h: (th + s * .9) * 1.05, r: ry, ci: -1, pi: pines.length - 1 }); return;
     }
     const s = H ? clamp(rc, 1.1, Math.max(1.3, H * .42)) : rc ? clamp(rc, 1.6, 6.5) : k === 4 ? rr(1.6, 2.2) : k === 3 ? rr(1.7, 2.5) : k === 1 ? rr(2.2, 3.2) : rr(1.8, 2.8);
     const th = H ? clamp(H * .95 - s * 1.7, .7, 14) : k === 1 ? 3 : k === 3 || k === 4 ? 2.5 : 1.4;
@@ -6611,6 +6611,8 @@ function offBike() { // al bajarte: de pie otra vez
 function hookBikes() {
   const oPlace = placeCar; placeCar = (c, dt) => {
     if (!c.bike) return oPlace(c, dt);
+    if (c === player.car && window.__next?.ruedas?.moto?.(c, dt)) return rideBike(c); // en Next la moto que llevas también vuela en los saltos
+    c.vuela = false; c.piso = undefined;
     const f0 = Math.sin(c.yaw), f1 = Math.cos(c.yaw), hf = hgt(c.x + f0 * .8, c.z + f1 * .8), hb = hgt(c.x - f0 * .8, c.z - f1 * .8);
     c.mesh.position.set(c.x, (hf + hb) / 2, c.z); const lean = c === player.car ? -c.steer * clamp(Math.abs(c.fw) / 14, 0, 1) * 1.1 : (c.mode === 'parked' ? .12 : 0);
     c.mesh.rotation.set(-Math.atan2(hf - hb, 1.6), c.yaw, lean); c.slope = (hf - hb) / 1.6;
