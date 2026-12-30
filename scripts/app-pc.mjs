@@ -9,13 +9,14 @@ import { FuseV1Options, FuseVersion, flipFuses } from '@electron/fuses';
 import { Data, NtExecutable, NtExecutableResource, Resource } from 'resedit';
 import sharp from 'sharp';
 
-const ELECTRON = '45.8.2', VERSION = '0.16.0', NOMBRE = 'Valdeiglesias Wanted';
+const ELECTRON = '45.8.2', VERSION = '0.16.1', NOMBRE = 'Valdeiglesias Wanted';
 const raiz = resolve(import.meta.dirname, '..'), esc = resolve(raiz, 'escritorio'), sal = resolve(esc, 'salida'), dir = resolve(sal, NOMBRE), web = 'https://github.com/electron/electron/releases/download/v' + ELECTRON + '/', nom = `electron-v${ELECTRON}-win32-x64.zip`;
 mkdirSync(sal, { recursive: true }); const zip = process.env.VW_ELECTRON || resolve(sal, nom), baja = (u, f) => execFileSync('curl', ['-fsSL', '--retry', '4', '-o', f, u], { stdio: 'inherit' });
 if (!existsSync(zip)) baja(web + nom, zip);
 baja(web + 'SHASUMS256.txt', resolve(sal, 'sumas.txt')); const suma = createHash('sha256').update(readFileSync(zip)).digest('hex'), buena = readFileSync(resolve(sal, 'sumas.txt'), 'utf8').split('\n').find((l) => l.endsWith('*' + nom))?.slice(0, 64);
 if (suma !== buena) throw new Error('El Electron bajado no coincide con su suma oficial');
 execFileSync(process.execPath, [resolve(raiz, 'scripts/next-navegador.mjs'), '--paquete'], { stdio: 'inherit' });
+execFileSync(process.execPath, [resolve(raiz, 'scripts/paquete-arranca.mjs'), resolve(raiz, 'web-next')], { stdio: 'inherit' }); // si no arranca, no hay paquete
 rmSync(dir, { recursive: true, force: true }); mkdirSync(dir); execFileSync('unzip', ['-q', zip, '-d', dir]);
 const app = resolve(dir, 'resources/app'), exe = resolve(dir, NOMBRE + '.exe'); mkdirSync(app); rmSync(resolve(dir, 'resources/default_app.asar'), { force: true }); renameSync(resolve(dir, 'electron.exe'), exe);
 for (const f of ['principal.cjs', 'puente.cjs']) cpSync(resolve(esc, f), resolve(app, f)); cpSync(resolve(esc, 'LEEME.txt'), resolve(dir, 'LEEME.txt')); cpSync(resolve(raiz, 'icons/icon-512.png'), resolve(app, 'icono.png')); cpSync(resolve(raiz, 'web-next'), resolve(app, 'juego'), { recursive: true });

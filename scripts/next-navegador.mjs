@@ -21,7 +21,9 @@ const fin = html.lastIndexOf('</body>'); if (fin < 0) throw new Error('index.htm
 writeFileSync(resolve(sal, 'index.html'), html.slice(0, fin) + '<script type="module" src="next/main.js"></script>\n' + html.slice(fin));
 if (process.argv.includes('--paquete')) {
   const uno = resolve(sal, 'uno.js'); execFileSync(resolve(raiz, 'node_modules/.bin/rolldown'), [resolve(sal, 'next/main.js'), '--format', 'esm', '--file', uno], { stdio: 'ignore' });
-  for (const f of readdirSync(resolve(sal, 'next'))) if (f.endsWith('.js') && !['carga.js', 'limpio-previa.js', 'comarca-previa.js', 'via.js'].includes(f)) rmSync(resolve(sal, 'next', f)); renameSync(uno, resolve(sal, 'next/main.js'));
+// se quedan sueltos los que carga index.html y todo lo que ellos importan
+  const quedan = new Set(['carga.js', 'limpio-previa.js', 'comarca-previa.js']); for (const f of quedan) for (const m of readFileSync(resolve(sal, 'next', f), 'utf8').matchAll(/(?:\bfrom\s*|\bimport\s*\(?\s*)['"]\.\/([\w-]+\.js)['"]/g)) quedan.add(m[1]);
+  for (const f of readdirSync(resolve(sal, 'next'))) if (f.endsWith('.js') && !quedan.has(f)) rmSync(resolve(sal, 'next', f)); renameSync(uno, resolve(sal, 'next/main.js'));
   for (const f of ['LEEME.md', 'LISTA.md']) rmSync(resolve(sal, 'historia', f), { force: true });
 }
 // instalable: su propio manifiesto y su propio service worker, con la huella de lo que se guarda para siempre
