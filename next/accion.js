@@ -65,7 +65,7 @@ export function creaAccion(g, op, { arsenal, sonido, prog }) {
       for (const o of g.peds) if (o.g.userData.accion?.mira && !(o.mira > 0)) o.g.userData.accion = null;
       // la vista
       const c = S.over > 0 && S.hp <= 0 ? 1 : cierre(S.hp), v = c && c > .45 ? .06 * Math.sin(performance.now() / 1000 * (4 + c * 5)) : 0; velo.style.opacity = c ? Math.min(.7, .2 + c * .8) : 0; velo.style.setProperty('--c', (c + v).toFixed(3));
-      muerte = S.over > 0 && S.hp <= 0 ? Math.min(1, muerte + dt * .42) : Math.max(0, muerte - dt * 1.4); negro.style.opacity = muerte; if (S.over > 0 && S.hp <= 0 && !p.car) pon(p.g, 'Muere', { v: 1.1, queda: true }); else if (u.accion?.n === 'Muere') u.accion = null;
+      muerte = S.over > 0 && S.hp <= 0 ? Math.min(1, muerte + dt * .42) : Math.max(0, muerte - dt * 1.4); negro.style.opacity = muerte; if (S.over > 0 && S.hp <= 0 && !p.car) { pon(p.g, 'Muere', { v: 1.1, queda: true }); u.accion.fin = true; } else if (u.accion?.fin) u.accion = null; // solo la de morir: caerse también usa «Muere» y se quedaba de pie
       if (S.hp < 35 && S.hp > 0 && (late -= dt) <= 0) { late = .55 + S.hp / 60; sonido.latido?.(1 - S.hp / 45); }
     },
   };

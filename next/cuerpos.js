@@ -24,7 +24,7 @@ export function creaCuerpos(g, op) {
     let coche = null, dc = 5; for (const k of g.cars) { const d = Math.hypot(k.x - o.x, k.z - o.z); if (d < dc && Math.hypot(k.vx, k.vz) > 4) { dc = d; coche = k; } }
     const base = pts[P.pelvis][1] - .9, gira = (Math.random() - .5) * 3;
     // un coche pega abajo (las piernas salen antes que la cabeza); un puñetazo, arriba
-    const cuerpo = creaCuerpo(pts, (i) => { const alto = Math.max(0, Math.min(1, (pts[i][1] - base) / 1.7)), k = coche ? 1.7 - 1.35 * alto : .35 + .9 * alto; return [o.vx * k - (pts[i][2] - pts[0][2]) * gira, Math.max(0, o.vy) * (coche ? .9 : .4), o.vz * k + (pts[i][0] - pts[0][0]) * gira]; });
+    const cuerpo = creaCuerpo(pts, (i) => { const alto = Math.max(0, Math.min(1, (pts[i][1] - base) / 1.7)), k = o.lanza ? .75 + .5 * alto : coche ? 1.7 - 1.35 * alto : .35 + .9 * alto; return [o.vx * k - (pts[i][2] - pts[0][2]) * gira, Math.max(0, o.vy) * (o.lanza ? 1.1 : coche ? .9 : .4), o.vz * k + (pts[i][0] - pts[0][0]) * gira]; });
     cuerpo.q0 = tronco(cuerpo.p, new T.Quaternion()).invert().multiply(sk.bones.pelvis.getWorldQuaternion(new T.Quaternion()));
     return cuerpo;
   }
@@ -40,11 +40,11 @@ export function creaCuerpos(g, op) {
       B.parent.getWorldQuaternion(qp); B.quaternion.premultiply(qp.clone().invert().multiply(q).multiply(qp)); B.updateMatrixWorld(true);
     }
   }
-  return {
-    vivos,
+  const api = {
+    vivos, /** Tú, cuando sales despedido (choques.js): { g, x, z, y, vx, vy, vz, st: 'down', lanza: true }. */ yo: null,
     antes(dt, cam) {
-      if (!op.cuerpos) { vivos.clear(); return; }
-      for (const lista of [g.peds, g.brawlers]) for (const o of lista) {
+      if (!op.cuerpos && !api.yo) { vivos.clear(); return; }
+      for (const lista of [op.cuerpos ? g.peds : [], op.cuerpos ? g.brawlers : [], api.yo ? [api.yo] : []]) for (const o of lista) {
         const caido = o.st === 'down' || o.st === 'stun', sk = o.g?.userData.sk;
         if (!caido || !sk?.on || !sk.bones || !o.g.visible) { if (vivos.has(o)) vivos.delete(o); continue; }
         let cu = vivos.get(o);
@@ -58,7 +58,8 @@ export function creaCuerpos(g, op) {
         if (!cu.p.every((p) => p.every(Number.isFinite))) { vivos.set(o, null); continue; }
         coloca(sk, cu);
       }
-      for (const o of vivos.keys()) if (!g.peds.includes(o) && !g.brawlers.includes(o)) vivos.delete(o);
+      for (const o of vivos.keys()) if (o !== api.yo && !g.peds.includes(o) && !g.brawlers.includes(o)) vivos.delete(o);
     },
   };
+  return api;
 }

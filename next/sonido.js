@@ -4,22 +4,25 @@
 import { limita, punta } from './fisica.js';
 import { creaDisparos } from './disparos.js';
 import { creaTurbo, vozDe } from './timbre.js';
-import { MOTORES, creaMotor, explosiones, motorDe, abreDentro } from './motor.js';
+import { MOTORES, creaCorte, creaMotor, explosiones, motorDe, abreDentro } from './motor.js';
 const DIR = 'next/sonido/';
 const CORTOS = ['pasos', 'arranca', 'latido', 'rodar', 'campana', 'perro1', 'perro2', 'perro3', 'aleteo', 'moto', 'gallo'], AMBIENTE = ['golondrinas', 'gente', 'campo', 'viento', 'grillos', 'chicharras', 'terraza', 'fuente', 'ninos'];
 /** Golpes del coche en una sola pista: [segundo, duración, 1 si se repite]. */
 export const GOLPES = {choque1: [0.0, 2.0], choque2: [2.09, 1.9], choque3: [4.08, 0.95], golpe1: [5.12, 0.55], golpe2: [5.76, 0.5], golpe3: [6.35, 0.45], petardo1: [6.89, 0.16], petardo2: [7.14, 0.16], petardo3: [7.39, 0.16], petardo4: [7.64, 0.16], soplido: [7.89, 0.75], chirrido: [8.83, 3.2, 1]};
 export const MARCHAS = [.17, .31, .47, .65, .84, 1.08];
 
-/** Marcha y revoluciones: `e` guarda { m: marcha, r: rpm, corte }. Cambia arriba a 5.900 y abajo a 2.300, sin dudar entre dos. */
-export function caja(e, v, max, gas, dt) {
+/** Marcha y revoluciones: `e` guarda { m: marcha, r: rpm, corte }. Cambia arriba a 5.900 y abajo a 2.300, sin dudar entre dos.
+ * afinado (0 a 1, coche preparado): aguanta hasta 6.350 y cambia en la mitad de tiempo. Con el freno de mano y gas, parado o derrapando, sube hasta el corte y ahí
+ * rebota: e.lim dice que la centralita está quitando chispa. */
+export function caja(e, v, max, gas, dt, afinado = 0, mano = false) {
   const de = (m) => 900 + v / (MARCHAS[m] * max) * 5300; e.m ??= 0; e.corte = Math.max(0, (e.corte ?? 0) - dt);
-  if (e.corte === 0) { if (de(e.m) > (gas > .1 ? 5900 : 4300) && e.m < MARCHAS.length - 1) { e.m++; e.corte = .2; e.sube = true; } else if (e.m > 0 && de(e.m) < 2300) { e.m--; e.corte = .12; } }
+  if (e.corte === 0) { if (de(e.m) > (gas > .1 ? 5900 + 450 * afinado : 4300) && e.m < MARCHAS.length - 1) { e.m++; e.corte = .2 - .1 * afinado; e.sube = true; } else if (e.m > 0 && de(e.m) < 2300) { e.m--; e.corte = .12; } }
+  const patina = afinado > 0 && mano && gas > .6; e.lim = patina && (e.r ?? 0) > (v < 3 ? 4700 : 6300); if (patina) { const tope = v < 3 ? 5000 : 6600; e.r = Math.min(tope, (e.r ?? 900) + (e.lim ? 900 : 6500) * dt); if (e.lim && e.r >= tope) e.r = tope - 260; return e.r; }
   const meta = limita(v < 1.5 && gas > .1 ? 1500 + gas * 1300 : de(e.m), 850, 6600); e.r = (e.r ?? 900) + (meta - (e.r ?? 900)) * (1 - Math.exp(-(e.corte > 0 ? 16 : 11) * dt)); return e.r;
 }
 
 export function creaSonido(g, op) {
-  const B = {}, L = {}, PIDE = {}, musica = new Audio(); musica.preload = 'none'; let carga = 0, DI = null, A = null, bus = null, busM = null, cuerpo = null, fase = 0, cam = null, ultPaso = 0, hora = -1, tocan = 0, tTan = 0, tPerro = 18, tMoto = 30, tMus = 8, cual = 0, gas0 = 0, tem = 0, MT = null, TR = [], tCho = 0, der = null, ctxCoche = {}, coche = null, apagada = false, vm = 0, hum = null, petardos = 0, TU = null, trafico = [], tT = 0;
+  const B = {}, L = {}, PIDE = {}, musica = new Audio(); musica.preload = 'none'; let carga = 0, DI = null, A = null, bus = null, busM = null, cuerpo = null, corte = null, fase = 0, cam = null, ultPaso = 0, hora = -1, tocan = 0, tTan = 0, tPerro = 18, tMoto = 30, tMus = 8, cual = 0, gas0 = 0, tem = 0, MT = null, TR = [], tCho = 0, der = null, ctxCoche = {}, coche = null, apagada = false, vm = 0, hum = null, petardos = 0, TU = null, trafico = [], tT = 0;
   const lee = (n) => fetch(DIR + n + '.mp3').then((r) => { if (!r.ok) throw new Error(r.status); return r.arrayBuffer(); }).then((b) => new Promise((ok, ko) => A.decodeAudioData(b, ok, ko))).then((b) => { B[n] = b; }).catch((e) => console.warn('Next, sonido no disponible', n, e.message));
   const pan = () => (A.createStereoPanner ? A.createStereoPanner() : null);
   /** Bucle sin el silencio que añade el mp3 al principio y al final. */
@@ -42,7 +45,7 @@ export function creaSonido(g, op) {
   /** El motor va por su propio canal. En un móvil el altavoz no da graves: se quitan los que no caben, que solo comen volumen, y se levantan los medios. */
   function motorBus() {
     busM = A.createGain(); busM.gain.value = op.recorta ? 3.2 : 2.6; const gr = A.createBiquadFilter(), me = A.createBiquadFilter(), co = A.createDynamicsCompressor(), sal = A.createGain(); if (op.recorta) { gr.type = 'highpass'; gr.frequency.value = 70; gr.Q.value = .7; } else { gr.type = 'lowshelf'; gr.frequency.value = 110; gr.gain.value = 3.5; } me.type = 'peaking'; me.frequency.value = op.recorta ? 520 : 380; me.Q.value = .7; me.gain.value = op.recorta ? 2.5 : 0;
-    co.threshold.value = -15; co.ratio.value = 3; co.attack.value = .015; co.release.value = .16; sal.gain.value = 1; busM.connect(gr); gr.connect(me); me.connect(co); co.connect(sal); sal.connect(g.master); cuerpo = { gr, sal, busM };
+    co.threshold.value = -15; co.ratio.value = 3; co.attack.value = .015; co.release.value = .16; sal.gain.value = 1; corte = creaCorte(A, busM, gr); gr.connect(me); me.connect(co); co.connect(sal); sal.connect(g.master); cuerpo = { gr, sal, busM };
   }
   /** Grabación de un motor: se baja la primera vez que hace falta (unos 80 KB) y se queda. */
   const motorListo = (t) => { const n = 'm-' + t; if (!B[n] && !PIDE[n]) { PIDE[n] = 1; lee(n); } return B[n] ?? null; };
@@ -75,8 +78,8 @@ arranque() { if (A && op.sonido !== false) toca('arranca', .9); },
     /** Ruido suelto de la pista de armas: sacar, seco, impacto, rebote… */
     arma(n, vol = .5, tasa = 1, x, z) { if (!DI?.listo || op.sonido === false) return; const d = x === undefined ? 0 : Math.hypot(x - g.player.x, z - g.player.z); if (d < 70) DI.pica(n, vol * Math.max(0, 1 - d / 70) ** 1.4, tasa, { lado: x === undefined ? 0 : dir(x, z), en: d / 340 }); },
     /** Choque: v son los m/s que se pierden de golpe. Devuelve si lo ha hecho sonar (si no, ya lo hace el juego). */
-    choque(v, x, z) { if (!A || !B['g-coche'] || op.sonido === false) return false; const t = A.currentTime; if (t - tCho < (v > 9 ? .16 : .3)) return true; tCho = t; const k = limita((v - 3) / 16, .12, 1), R = Math.random; golpea('golpe' + (1 + R() * 3 | 0), .35 + .5 * k, .8 + R() * .3, x, z); if (v > 7.5) golpea('choque' + (v > 14 ? 1 + (R() * 2 | 0) : 2 + (R() * 2 | 0)), .2 + .65 * k, .9 + R() * .2, x, z); return true; },
-    golpe() { if (A && op.sonido !== false) toca('pasos', .5, .8, undefined, undefined, .02, .28); },
+    choque(v, x, z) { if (!A || !B['g-coche'] || op.sonido === false) return false; const t = A.currentTime; if (t - tCho < (v > 9 ? .16 : .3)) return true; tCho = t; const k = limita((v - 3) / 16, .12, 1), R = Math.random; golpea('golpe' + (1 + R() * 3 | 0), .13 + .24 * k, .8 + R() * .3, x, z); if (v > 7.5) golpea('choque' + (v > 14 ? 1 + (R() * 2 | 0) : 2 + (R() * 2 | 0)), .08 + .3 * k, .9 + R() * .2, x, z); return true; },
+    golpe() { if (A && op.sonido !== false) toca('pasos', .2, .8, undefined, undefined, .02, .28); },
     antes(dt, camara, noche, vida, taller) {
       cam = camara; const p = g.player, S = g.S, pc = p.car, dentro = !!S.inside, cine = !!g.cine; if (!fase) { if (!g.AC || !g.SND.ok) return; fase = 1; empieza(); } if (fase < 2) return;
       if (dt <= 0) { TU?.carga(null); for (const k in L) pon(k, k, 0); MT?.pon('coche', 30, 0, 800); for (const m of TR) m?.pon('coche', 30, 0, 800); patina(null); musica.volume = 0; return; }
@@ -96,18 +99,19 @@ arranque() { if (A && op.sonido !== false) toca('arranca', .9); },
       const H = Math.floor(h); if (H !== hora) { if (hora >= 0) { tocan = H % 12 || 12; tTan = .5; if (H === 7) en('gallo', p.x + 40, p.z + 20, .4 * fuera, 90); } hora = H; } // la iglesia da las horas
       if (tocan > 0 && (tTan -= dt) < 0) { tTan = 1.9; tocan--; const d = Math.hypot(P.iglesia.x - p.x, P.iglesia.z - p.z); toca('campana', .8 * son * fuera * Math.max(0, 1 - d / 1100) ** 2, 1, P.iglesia.x, P.iglesia.z); }
       // --- pasos ---
-      const w = p.g.userData.walk; if (!pc && w && w.amp > .05 && son && !(p.dz > .2)) { const k = Math.floor(w.ph / Math.PI); if (k !== ultPaso) { ultPaso = k; const v = Math.hypot(p.vx || 0, p.vz || 0), corre = g.inp.run, s = dentro ? 0 : suelo(p.x, p.z); toca('pasos', (corre ? .34 : .2) * (s ? .8 : 1) * (v > 5 ? 1.1 : 1), .92 + Math.random() * .16, undefined, undefined, (s * 5 + Math.floor(Math.random() * 5)) * .3 + .02, .28); } }
+      const w = p.g.userData.walk; if (!pc && w && w.amp > .05 && son && !(p.dz > .2)) { const k = Math.floor(w.ph / Math.PI); if (k !== ultPaso) { ultPaso = k; const v = Math.hypot(p.vx || 0, p.vz || 0), corre = g.inp.run, s = dentro ? 0 : suelo(p.x, p.z); toca('pasos', (corre ? .13 : .075) * (s ? .8 : 1) * (v > 5 ? 1.1 : 1), .92 + Math.random() * .16, undefined, undefined, (s * 5 + Math.floor(Math.random() * 5)) * .3 + .02, .28); } }
       // --- tu coche ---
       if (pc && !dentro) {
         if (coche !== pc) { coche = pc; ctxCoche = { voz: null }; }
-        MT ??= creaMotor(A, motorListo, busM, true); TU ??= creaTurbo(A, busM); const mt0 = motorDe(pc), mt = mt0 && !motorListo(mt0) ? 'coche' : mt0, mm = taller?.nx?.(pc), v = Math.abs(pc.fw || 0), gas = g.inp.y > 0 ? g.inp.y : 0, r = caja(ctxCoche, v, Math.max(16, punta(pc.max || 30)), gas, dt), vz = mt ? vozDe(mt, pc.nxF?.n, mm?.turbo ?? 0, mm?.esc ?? 0) : null, vivo = pc.hp > 0 && mt ? son : 0, q = limita((r - 1000) / 3500, 0, 1), corta = ctxCoche.corte > 0;
+        MT ??= creaMotor(A, motorListo, busM, true); TU ??= creaTurbo(A, busM); const mt0 = motorDe(pc), mt = mt0 && !motorListo(mt0) ? 'coche' : mt0, mm = taller?.nx?.(pc), v = Math.abs(pc.fw || 0), gas = g.inp.y > 0 ? g.inp.y : 0, afin = limita(((mm?.turbo ?? 0) + (mm?.esc ?? 0) + (mm?.libre ? 2 : 0)) / 4 + (mt && MOTORES[mt].petardea ? .4 : 0), 0, 1), r = caja(ctxCoche, v, Math.max(16, punta(pc.max || 30)), gas, dt, pc.isTruck || pc.camion || pc.bike ? 0 : afin, !!g.inp.hand), vz = mt ? vozDe(mt, pc.nxF?.n, mm?.turbo ?? 0, mm?.esc ?? 0) : null, vivo = pc.hp > 0 && mt ? son : 0, q = limita((r - 1000) / 3500, 0, 1), corta = ctxCoche.corte > 0;
+        if (corte.corta(ctxCoche.lim && vivo > 0) && Math.random() < .3 + .4 * afin) golpea('petardo' + (1 + Math.random() * 4 | 0), (.28 + Math.random() * .3) * vivo, .75 + Math.random() * .4);
         const fuerte = 1 + (mm?.esc ? .14 + .05 * mm.esc : 0) + .2 * (mm?.libre ?? 0); cuerpo.sal.gain.setTargetAtTime(Math.min(1.6, fuerte), A.currentTime, .2);
         // la grabación sigue al régimen; pisar abre el sonido y soltar lo cierra, como cuando el motor empuja o retiene
         tem += (Math.random() - .5) * dt * (.35 + .5 * (1 - q)); // al ralentí, más irregular
          tem *= Math.exp(-dt * 3); carga += ((corta ? .1 : gas) - carga) * (1 - Math.exp(-dt * (corta ? 30 : gas > carga ? 14 : 8)));
         if (mt) { MT.pon(mt, explosiones(mt, r) * (1 + tem) * (pc.isTruck ? .8 : 1), (.3 + .22 * q) * (.5 + .5 * carga) * vivo, abreDentro(r, carga, mm?.libre), 0, vz); TU.carga(vz?.tu, gas, q, dt, vivo); } else MT.pon('coche', 30, 0, 800);
         if (mt && (MOTORES[mt].petardea || mm?.libre || mm?.esc > 1) && gas0 > .6 && gas < .1 && r > 3800) petardos = 2 + Math.random() * 3 + 3 * (mm?.libre ?? 0) | 0; if (petardos > 0 && Math.random() < dt * 12) { petardos--; golpea('petardo' + (1 + Math.random() * 4 | 0), (.5 + Math.random() * .4) * vivo, .8 + Math.random() * .35); }
-        const tie = window.__next?.campo?.suelo.brinca ?? 0; pon('rodar', 'rodar', (tie ? .3 + .5 * tie : .55) * limita(v / (tie ? 14 : 32), 0, 1) ** 1.4 * son, (tie ? .5 : .75) + v / 55); if (tie && v > 5 && Math.random() < dt * v * .35 * tie) soplo(.04, .2 * son * Math.random(), 900 + Math.random() * 1600, 500, 1.2); // piedras contra los bajos
+        const tie = window.__next?.campo?.suelo.brinca ?? 0; pon('rodar', 'rodar', (tie ? .1 + .2 * tie : .28) * limita(v / (tie ? 14 : 32), 0, 1) ** 1.4 * son, (tie ? .5 : .75) + v / 55); if (tie && v > 5 && Math.random() < dt * v * .35 * tie) soplo(.04, .05 * son * Math.random(), 900 + Math.random() * 1600, 500, 1.2); // piedras contra los bajos
          if (ctxCoche.sube) { ctxCoche.sube = false; if (gas > .3) TU.suelta(vz?.tu, .6, vivo); if (mt && MOTORES[mt].petardea && gas > .8 && r > 4200 && Math.random() < .6) golpea('petardo2', .4 * vivo, .85); }
         if (gas0 > .5 && gas < .1) TU.suelta(vz?.tu, 1, vivo); gas0 = gas; patina(pc, dt, son, tie); const ni = taller?.chorro ?? 0; if (ni > .2 && Math.random() < dt * 14) soplo(.16, .2 * ni * son, 2600, 3400, .5);
       } else { coche = null; MT?.pon('coche', 30, 0, 800); TU?.carga(null); patina(null, dt, 0, 0); if (L.rodar?.g) pon('rodar', 'rodar', 0); }

@@ -1,5 +1,6 @@
 // Cofres por rarezas repartidos por todo el mapa: se ven con su color, los buenos echan un haz de luz, y dentro de las casas de piezas
 // también los hay. Lo que sale se nota jugando (armas con más pegada y objetos que se llevan puestos). Las cuentas, en rareza.js.
+import { recogido } from './icono.js';
 import { PEGA, RANURAS, RAREZAS, azar, contenido, efecto, equipa, nombre, parte, puesto, rareza, sana, valor } from './rareza.js';
 import { Molde } from './molde.js';
 const T = globalThis.window?.THREE, LADO = 110, MAX = 48, EUR = (n) => Math.round(n).toLocaleString('es-ES') + ' €';
@@ -39,15 +40,15 @@ export function creaBotin(g, op, { arsenal, armeria, guerrilla: G, suelto, prog,
 
   // ---------- abrirlos ----------
   function da(c) {
-    const e = est(), q = calidad(c), o = contenido(q), T_ = [`+${EUR(o.euros)}`]; if (c.solo) e.u[c.id] = 1; else e.ab.push(c.id); e.n++; if (q > 3) e.l++; S.money += o.euros; g.updMoney(); const dx = Math.sin(c.a), dz = Math.cos(c.a);
+    const e = est(), q = calidad(c), o = contenido(q); recogido('euros', o.euros); const T_ = [`+${EUR(o.euros)}`]; if (c.solo) e.u[c.id] = 1; else e.ab.push(c.id); e.n++; if (q > 3) e.l++; S.money += o.euros; g.updMoney(); const dx = Math.sin(c.a), dz = Math.cos(c.a);
     for (const [k, n] of Object.entries(o.mat)) suelto.tira(k, n, c.x + dx * .7, c.y + .8, c.z + dz * .7, dx, dz, 1.4); if (o.pieza) suelto.tira(o.pieza[0], o.pieza[1], c.x + dx * .7, c.y + .8, c.z + dz * .7, dx, dz, 1.4, 1);
     const ob = c.objeto ? [c.objeto, Math.max(q, 3)] : o.objeto; if (o.arma && !c.objeto) T_.push(arma(...o.arma)); else S.ammo += 6 + q * 6; if (ob) T_.push(recibe(ob.join(''))); g.updWeapHUD(); g.uiSnd(q > 2 ? 'success' : 'pickup'); for (let i = 0; i <= q; i++) setTimeout(() => g.beep(440 * 1.26 ** i, .12, 'triangle', .14), i * 90);
     g.puff(g.sparkMat, c.x, c.y + .7, c.z, 5 + q * 5, { s0: .06, s1: .02, vy0: 1.5, vy1: 4, life: .8, spread: 2 }); prog.da([4, 8, 15, 30, 80][q], 'cofre'); if (q > 2) g.banner(`COFRE ${RAREZAS[q][0].toUpperCase()}`, T_.slice(1).join(' · ') || T_[0], 4.2); else g.hint(T_.join(' · '), 3.6); g.save(); c.alAbrir?.(q); return { q, o };
   }
   const fem = (q) => RAREZAS[q][0].replace(/o$/, 'a');
-  function arma(k, q) { const n = W[k]?.n ?? k; if (S.weap[k] && (E.ar[k] || 0) >= q) { S.ammo += 18; return `${n} ${fem(q)}: la tuya es igual o mejor, te quedas las balas`; } arsenal.da(k, 24); E.ar[k] = q; aplica(); return `${n} ${fem(q)}: pega un ${Math.round((PEGA[q] - 1) * 100)} % más`; }
+  function arma(k, q) { const n = W[k]?.n ?? k; recogido(k, 1, `${n} ${fem(q)}`, RAREZAS[q][1]); if (S.weap[k] && (E.ar[k] || 0) >= q) { S.ammo += 18; return `${n} ${fem(q)}: la tuya es igual o mejor, te quedas las balas`; } arsenal.da(k, 24); E.ar[k] = q; aplica(); return `${n} ${fem(q)}: pega un ${Math.round((PEGA[q] - 1) * 100)} % más`; }
   /** Un objeto nuevo: si mejora lo que llevas o hay hueco, se pone solo. */
-  function recibe(c) { const [k, q] = parte(c), y = E.on.find((o) => parte(o)[0] === k); if (E.al.length >= 40) { const v = E.al.reduce((a, b) => valor(b) < valor(a) ? b : a); E.al.splice(E.al.indexOf(v), 1); S.money += valor(v); } E.al.push(c); if (y ? parte(y)[1] < q : E.on.length < RANURAS) { equipa(E, c); aplica(); return `${nombre(c)}, puesto. ${efecto(c)}`; } return `${nombre(c)}, a la bolsa (Teléfono, Botín)`; }
+  function recibe(c) { const [k, q] = parte(c), y = E.on.find((o) => parte(o)[0] === k); recogido(k, 1, nombre(c), RAREZAS[q][1]); if (E.al.length >= 40) { const v = E.al.reduce((a, b) => valor(b) < valor(a) ? b : a); E.al.splice(E.al.indexOf(v), 1); S.money += valor(v); } E.al.push(c); if (y ? parte(y)[1] < q : E.on.length < RANURAS) { equipa(E, c); aplica(); return `${nombre(c)}, puesto. ${efecto(c)}`; } return `${nombre(c)}, a la bolsa (Teléfono, Botín)`; }
   g.DOORS.push({ get x() { return cerca ? cerca.x : 1e6; }, get z() { return cerca ? cerca.z : 1e6; }, get y() { return cerca ? cerca.y : 0; }, r: 2, get label() { return cerca ? `Abrir el cofre ${RAREZAS[calidad(cerca)][0]}` : ''; }, short: 'COFRE', act() { const c = cerca; if (!c || ab) return; cerca = null; ab = { c, t: 0 }; g.uiSnd('pickup'); p.yaw = Math.atan2(c.x - p.x, c.z - p.z); } });
 
   // ---------- la bolsa ----------
@@ -57,7 +58,7 @@ export function creaBotin(g, op, { arsenal, armeria, guerrilla: G, suelto, prog,
   }
   return {
     fijos, da, arma, recibe, arcon, est, calidad, celda, get puesto() { return con; }, get cerca() { return cerca; }, lista: () => lista().L,
-    /** Lo del teléfono. */ ficha() { est(); return { on: E.on.map((c) => ({ n: nombre(c), e: efecto(c), c: RAREZAS[parte(c)[1]][1] })), al: E.al.length, n: E.n, l: E.l, armas: Object.entries(E.ar).filter(([k]) => S.weap[k]).map(([k, q]) => ({ n: W[k]?.n ?? k, q: fem(q), c: RAREZAS[q][1], d: Math.round((PEGA[q] - 1) * 100) })) }; },
+    /** Lo del teléfono. */ ficha() { est(); return { on: E.on.map((c) => ({ k: c, n: nombre(c), e: efecto(c), c: RAREZAS[parte(c)[1]][1] })), al: E.al.length, n: E.n, l: E.l, armas: Object.entries(E.ar).filter(([k]) => S.weap[k]).map(([k, q]) => ({ k, n: W[k]?.n ?? k, q: fem(q), c: RAREZAS[q][1], d: Math.round((PEGA[q] - 1) * 100) })) }; },
     antes(dt) {
       if (!(dt > 0) || g.running === false) return; est();
       { const v = S.hp; if (con.peto && v < hp && v > 0 && hp - v < 90) S.hp = Math.min(hp, v + (hp - v) * con.peto / 100); if (con.medalla && S.hp > 0 && S.hp < 100) S.hp = Math.min(100, S.hp + con.medalla * dt); hp = S.hp; const c = p.car; if (c && c === cv && con.chapa && c.hp < chp && c.hp > 0) c.hp = Math.min(chp, c.hp + (chp - c.hp) * con.chapa / 100); cv = c; chp = c?.hp ?? 0; }

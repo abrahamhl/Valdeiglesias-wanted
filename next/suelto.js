@@ -1,6 +1,7 @@
 // El material que sueltan los árboles, las rocas, los muros y las voladuras: sale despedido, rebota, rueda y se queda en el suelo.
 // Se recoge pasando por encima (a pie o en coche) y va al camión que tengas cerca o a la mochila. Sin huecos, se queda donde está.
 import { Molde } from './molde.js';
+import { recogido } from './icono.js';
 const T = globalThis.window?.THREE, R = Math.random, MAX = 72;
 /** En cuántos trozos se parte una cantidad: ni un montón de astillas ni una sola pieza enorme. */
 export function trozos(n, tope = 5) { n = Math.round(n); if (n <= 0) return []; const k = Math.max(1, Math.min(tope, Math.ceil(n / 4))), a = Math.floor(n / k); return Array.from({ length: k }, (_, i) => a + (i < n % k ? 1 : 0)); }
@@ -27,7 +28,7 @@ export function creaSuelto(g, op, { coge, cabe }) {
     if (!FORMA[k]) return; malla(k); for (const c of trozos(n, cuantos)) { if (P.length >= MAX) { const v = P.find((o) => o.quieto && o.k === k) ?? null; if (v) { v.n += c; continue; } P.splice(0, 1); }
       const a = R() * 6.283, q = .4 + R() * .8; P.push({ k, n: c, x: x + Math.sin(a) * .25, y, z: z + Math.cos(a) * .25, vx: dx * f * q + Math.sin(a) * f * .55 * q, vz: dz * f * q + Math.cos(a) * f * .55 * q, vy: 2.2 + R() * f, a: R() * 6, w: (R() - .5) * 9, e: .85 + Math.min(.7, c / 14), t: 0, quieto: false, va: 0 }); }
   }
-  function mio(o) { if (o.k === 'cuarzo') { const e = 90 * o.n; g.S.money += e; g.updMoney(); g.hint(`Cuarzo rosa: +${e} €`, 2); } else if (propio[o.k]) propio[o.k](o.n); else bolsa[o.k] = (bolsa[o.k] || 0) + o.n; tB = .12; tono = Math.min(9, tono + 1); g.beep(420 + tono * 55, .05, 'triangle', .1); }
+  function mio(o) { recogido(o.k, o.n); if (o.k === 'cuarzo') { const e = 90 * o.n; g.S.money += e; g.updMoney(); g.hint(`Cuarzo rosa: +${e} €`, 2); } else if (propio[o.k]) propio[o.k](o.n); else bolsa[o.k] = (bolsa[o.k] || 0) + o.n; tB = .12; tono = Math.min(9, tono + 1); g.beep(420 + tono * 55, .05, 'triangle', .1); }
   const api = {
     /** Lo que no va a la mochila de material: clave → qué hacer al cogerlo. */ propio,
     tira, get lista() { return P; }, get quietos() { return P.filter((o) => o.quieto).length; },

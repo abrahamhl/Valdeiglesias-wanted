@@ -26,7 +26,8 @@ export function vozDe(m, n, turbo = 0, esc = 0) {
   v.tu = u; v.g += esc * 1.1; v.eco = [v.eco[0] * (1 + .06 * esc), Math.min(.52, v.eco[1] + .05 * esc)]; v.r += esc * .5; hechas.set(id, v); return v;
 }
 /** Lo que sopla la válvula en el instante t (0 a 1): de un tirón o a golpes, cada vez más lentos. */
-export function envuelve(k, t, d) { if (t < 0 || t >= d) return 0; const u = t / d, cae = (1 - u) ** (k === 'aire' ? 1.3 : 1.8), ent = Math.min(1, t / (k === 'aire' ? .03 : .008)); if (k !== 'aleteo') return cae * ent; const f = 2 * Math.PI * (27 * t - 9 * t * t); return cae * ent * (.16 + .84 * Math.max(0, Math.cos(f)) ** .7); }
+// 17 golpes por segundo que se van frenando: a 27 se oía un zumbido. Medido en turbos con mucho volumen detrás, 5 a 10; con el tubo corto de un coche van más deprisa
+export function envuelve(k, t, d) { if (t < 0 || t >= d) return 0; const u = t / d, cae = (1 - u) ** (k === 'aire' ? 1.3 : 1.8), ent = Math.min(1, t / (k === 'aire' ? .03 : .008)); if (k !== 'aleteo') return cae * ent; const f = 2 * Math.PI * (17 * t - 5 * t * t); return cae * ent * (.05 + .95 * Math.max(0, Math.cos(f)) ** 1.6); }
 
 /** El turbo sonando: carga, silbido y válvula. Todo ruido filtrado: nada por encima de lo que diga `hz`, que es lo que molestaba. */
 export function creaTurbo(A, destino) {

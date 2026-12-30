@@ -3649,11 +3649,17 @@ function updHUDslow() {
   let best = null, bd = 70; for (const k in POI) { const p = POI[k]; if (p.kind === 'q') continue; const d = Math.hypot(p.x - player.x, p.z - player.z); if (d < bd) { bd = d; best = p; } }
   $('place').textContent = best ? best.name : 'San Martín de Valdeiglesias';
 }
+/** Lo que mide el vehículo decide la cámara: { d: distancia, h: alto, p: cabeceo }. Un turismo queda en el tercio de abajo y una excavadora no tapa el tajo. */
+function tallaCam(c) {
+  if (c.talla && c.tallaG === c.mesh.geometry) return c.talla; const M = new THREE.Matrix4(), I = new THREE.Matrix4(), v = new THREE.Vector3(); let z0 = 0, z1 = 0, h = 0; c.mesh.updateWorldMatrix(true, true); I.copy(c.mesh.matrixWorld).invert();
+  const mira = o => { if (o !== c.mesh && !o.visible) return; const q = o.geometry; if (o.isMesh && q && !o.material?.transparent) { if (!q.boundingBox) q.computeBoundingBox(); const b = q.boundingBox; M.multiplyMatrices(I, o.matrixWorld); if (b) for (let i = 0; i < 8; i++) { v.set(i & 1 ? b.max.x : b.min.x, i & 2 ? b.max.y : b.min.y, i & 4 ? b.max.z : b.min.z).applyMatrix4(M); z0 = Math.min(z0, v.z); z1 = Math.max(z1, v.z); h = Math.max(h, v.y); } } o.children.forEach(mira); }; mira(c.mesh);
+  h = clamp(h || 1.45, 1.2, 3.4); const atras = clamp(-z0 || 2.1, 1.9, 5), gran = clamp((h - 1.6) / 1.4, 0, 1); c.tallaG = c.mesh.geometry; return c.talla = { d: atras + 3.75 + gran * 2.2, h, p: .2 + gran * .1, l: z1 - z0 };
+}
 // cámara en tercera persona con choque contra edificios
 function updCamera(dt) {
   if (cine) return updCine(dt);
   const pc = player.car, now = performance.now();
-  const coche = window.__next && pc && !pc.aire && !pc.agua && !pc.isTruck && !pc.tanque && !pc.tren && !pc.bike, py = coche && pc.piso !== undefined ? pc.piso : pc && !pc.aire && !pc.tren ? hgt(player.x, player.z) : player.y, ty = py + (pc ? pc.tren ? pc.dentro ? 4.2 : 5.2 : pc.tanque ? 2.7 : coche ? 1.02 : window.__next && !pc.aire && !pc.agua && !pc.isTruck ? 1.25 : 1.5 : 1.55);
+  const coche = window.__next && pc && !pc.aire && !pc.agua && !pc.isTruck && !pc.tanque && !pc.tren && !pc.bike, tal = coche ? tallaCam(pc) : null, py = coche && pc.piso !== undefined ? pc.piso : pc && !pc.aire && !pc.tren ? hgt(player.x, player.z) : player.y, ty = py + (pc ? pc.tren ? pc.dentro ? 4.2 : 5.2 : pc.tanque ? 2.7 : coche ? Math.max(1.12, tal.h * .74) : window.__next && !pc.aire && !pc.agua && !pc.isTruck ? 1.25 : 1.5 : 1.55);
   // objetivo suavizado; si el jugador salta lejos (puertas, teletransportes), la cámara corta en seco
   if (camS.tx === undefined || Math.hypot(player.x - camS.tx, player.z - camS.tz) > 25 || Math.abs(ty - camS.ty) > 12) { camS.tx = player.x; camS.tz = player.z; camS.ty = ty; camS.cut = true; if (pc) camS.yaw = pc.yaw; camS.dist = 3; }
   const kt = 1 - Math.exp(-(pc ? 16 : 22) * dt);
@@ -3669,11 +3675,11 @@ function updCamera(dt) {
     if (idle > idl0 && (spd > 2.5 || camS.revT > 1.6)) {
       const ramp = clamp((idle - idl0) / 600, 0, 1), rate = (window.__next ? 2 + clamp(spd / 16, 0, 1) * 2.6 : 1.2 + clamp(spd / 18, 0, 1) * 1.8) * ramp;
       camS.yaw += wrapA(baseYaw - camS.yaw) * (1 - Math.exp(-rate * dt));
-      camS.pitch = lerp(camS.pitch, coche ? .135 : window.__next ? .19 : .24, 1 - Math.exp(-1.4 * ramp * dt));
+      camS.pitch = lerp(camS.pitch, coche ? tal.p : window.__next ? .2 : .24, 1 - Math.exp(-1.4 * ramp * dt));
     }
   }
   camS.spdK = lerp(camS.spdK || 0, clamp(spd / 30, 0, 1), 1 - Math.exp(-1.5 * dt));
-  let dist = (pc ? (pc.aire ? 15 : pc.isTruck || pc.agua || pc.tanque ? 11 : pc.bike ? (window.__next ? 4.4 : 5.2) : window.__next ? (fovA < 1 ? 6 : 4.65) : 8) + camS.spdK * (coche ? .55 : window.__next ? 1.5 : 2.5) : window.__next ? 3.9 : 4.2) * (S.cam === 1 ? 1.7 : 1), pitch = camS.pitch;
+  let dist = (pc ? (pc.aire ? 15 : pc.isTruck || pc.agua || pc.tanque ? 11 : pc.bike ? (window.__next ? 4.6 : 5.2) : window.__next ? (fovA < 1 ? tal ? tal.d + 1 : 6.6 : tal ? tal.d : 5.6) : 8) + camS.spdK * (coche ? .55 : window.__next ? 1.5 : 2.5) : window.__next ? player.volando ? 7.5 : 3.9 : 4.2) * (S.cam === 1 ? 1.7 : 1), pitch = camS.pitch;
   if (S.cam === 2 && !S.inside) { dist = 38; pitch = 1.15; }
   if (S.inside) { pitch = .58; dist = 5.2; }
   const tun = pc && pc.dentro; if (tun) { pitch = -.03; dist = 13; }
@@ -3694,7 +3700,7 @@ function updCamera(dt) {
   camShake *= Math.exp(-5 * dt);
   camera.position.set(x + mr(-1, 1) * camShake * .2, y + mr(-1, 1) * camShake * .1, z + mr(-1, 1) * camShake * .2);
   if (tun) { const s = Math.sin(pc.yaw), k = Math.cos(pc.yaw); camera.position.set(pc.x + s * 9.6, py + 3.2, pc.z + k * 9.6); camera.lookAt(pc.x + s * 40, py + 2.7, pc.z + k * 40); } // por los túneles, desde la cabina
-  else camera.lookAt(camS.tx, camS.ty + (pc ? coche ? .22 : .35 : .15), camS.tz);
+  else camera.lookAt(camS.tx, camS.ty + (pc ? coche ? .5 : .35 : .15), camS.tz);
   const T = performance.now() / 1000;
   if (fxS.wob > 0) camera.rotateZ(Math.sin(T * 1.1) * fxS.wob * .12);
   const f0 = baseFov() + fxS.fovp * Math.sin(T * 5) + (coche ? camS.spdK * 2.5 - 2 : camS.spdK * 6); // al volante, lente de cine: más larga y casi fija, que abrirla hace que 90 parezcan 170
@@ -6034,7 +6040,7 @@ const UI_FALLBACK = {
   notif: () => { beep(660, .1, 'triangle', .2); setTimeout(() => beep(990, .15, 'triangle', .2), 150); }, punch: () => beep(110 + Math.random() * 40, .12, 'square', .25),
   hurt: () => beep(90, .1, 'square', .2), crash: () => sfxHitOld(), fail: () => beep(150, .3, 'sawtooth', .1), whoosh: () => { }, click: () => { },
 };
-function uiSnd(n) { const map = { hurt: 'punch' }; if (!sndPlay(map[n] || n, n === 'hurt' ? .7 : n === 'punch' ? .9 : .8, n === 'punch' || n === 'hurt' ? mr(.9, 1.1) : 1)) (UI_FALLBACK[n] || (() => { }))(); }
+function uiSnd(n) { const map = { hurt: 'punch' }; if (!sndPlay(map[n] || n, n === 'hurt' ? .7 : n === 'punch' ? .9 : n === 'crash' ? .3 : .8, n === 'punch' || n === 'hurt' ? mr(.9, 1.1) : 1)) (UI_FALLBACK[n] || (() => { }))(); }
 let sfxHitOld = sfxHit, hornCd2 = 0;
 function playerHorn() { if (!sndPlay('horn', .7)) { beep(392, .4, 'square', .15); beep(494, .4, 'square', .12); } }
 function hookSounds() {

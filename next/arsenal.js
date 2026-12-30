@@ -35,7 +35,7 @@ export function creaArsenal(g, op) {
   // ---- explosiones y fuego ----
   const vuelan = [], charcos = [];
   function revienta(x, y, z, r = 8, dano = 130) {
-    window.__next?.solidos?.onda(x, y, z, r); window.__next?.ruinas?.onda(x, y, z, r, dano); window.__next?.guerrilla?.onda(x, y, z, r, dano); window.__next?.rincones?.onda(x, y, z, r); window.__next?.cantera?.onda(x, y, z, r);
+    window.__next?.solidos?.onda(x, y, z, r); window.__next?.ruinas?.onda(x, y, z, r, dano); window.__next?.guerrilla?.onda(x, y, z, r, dano); window.__next?.flacos?.onda(x, y, z, r, dano); window.__next?.rincones?.onda(x, y, z, r); window.__next?.cantera?.onda(x, y, z, r);
     g.puff(g.fireMat, x, y + .6, z, op.directo ? 6 : 14, { s0: 1, s1: 2.6, vy0: 1, vy1: 5, life: .7, spread: 5 }); g.puff(g.smokeMat, x, y + 1, z, op.directo ? 4 : 9, { s0: 1.2, s1: 2.8, vy0: 1.5, vy1: 4, life: 2.2, grow: 1.4, spread: 3 }); fogonazo(x, y + 1, z, 9); FO[(fi - 1) % FO.length].userData.t = .12; g.sfxShot('explosion', x, z); const p = g.player, dp = Math.hypot(p.x - x, p.z - z); g.sacude(lim(1.1 - dp / 60, 0, .9));
     for (const b of [...g.brawlers, ...g.peds]) if (b.st !== 'down' && (b.room || null) === (g.S.inside || null)) { const d = Math.hypot(b.x - x, b.z - z); if (d < r) g.hitPerson(b, x, z, dano * (1 - d / r * .7)); } for (const c of [...g.cars]) { const d = Math.hypot(c.x - x, c.z - z); if (d < r + 1.5) { if (c === p.car) c.hp -= dano * .3 * (1 - d / (r + 1.5)) / (window.__next?.coraza?.(c) ?? 1); else g.damageCar(c, dano * 1.1 * (1 - d / (r + 2))); } }
     if (!p.car && dp < r * .8 && Math.abs(p.y - y) < 5) g.S.hp -= dano * .42 * (1 - dp / r);

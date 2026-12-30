@@ -2,6 +2,7 @@
 // viene abajo (derribo.js la suelta del pueblo y aquí se deja caer). Como mucho 4 a la vez. Las que tienen puerta o misión no se caen.
 import { Molde } from './molde.js';
 import { creaDerribo } from './derribo.js';
+import { CASCO, fuerza, nivelCasa, pide } from './recio.js';
 const T = globalThis.window?.THREE, R = Math.random, lim = (v, a, b) => Math.max(a, Math.min(b, v));
 export const MAXR = 4;
 /** Lo que aguanta una casa, según lo que ocupa (m²) y sus plantas. Una caseta, unos 60; un bloque de pisos, 420. */
@@ -50,18 +51,21 @@ export function creaRuinas(g, op, { pueblo, solidos, detalle, pinta }) {
     for (const q of [...g.peds, ...g.brawlers]) if (q.st !== 'down' && Math.abs((q.x - b.x) * b.c + (q.z - b.z) * b.s) < r.hw + 1.5 && Math.abs(-(q.x - b.x) * b.s + (q.z - b.z) * b.c) < r.hd + 1.5) g.hitPerson(q, b.x, b.z, 80);
     if (S.wanted < 4) g.crime(3); return true;
   }
+  let tD = 0; const dice = (t) => { if (performance.now() < tD) return; tD = performance.now() + 5000; g.hint(t, 3); };
+  /** El casco histórico no se cae: solo se fuerzan sus puntos débiles (flacos.js). */
+  const casco = (b) => { const a = g.POI.castillo, i = g.POI.iglesia; return !!a && !!i && Math.hypot(b.x - (a.x + i.x) / 2, b.z - (a.z + i.z) / 2) < CASCO; };
   const api = {
-    ruinas, derrumba, levanta, de: (x, z, m = 1.2) => { let q = null, d = 1e9; g.bGrid.each(x - m, z - m, x + m, z + m, (b) => { if (!b.real) return; const dx = x - b.x, dz = z - b.z, a = Math.max(0, Math.abs(dx * b.c + dz * b.s) - b.hw), c = Math.max(0, Math.abs(-dx * b.s + dz * b.c) - b.hd), e = Math.hypot(a, c); if (e <= m && e < d) { d = e; q = b; } }); return q; },
+    ruinas, casco, derrumba, levanta, de: (x, z, m = 1.2) => { let q = null, d = 1e9; g.bGrid.each(x - m, z - m, x + m, z + m, (b) => { if (!b.real) return; const dx = x - b.x, dz = z - b.z, a = Math.max(0, Math.abs(dx * b.c + dz * b.s) - b.hw), c = Math.max(0, Math.abs(-dx * b.s + dz * b.c) - b.hd), e = Math.hypot(a, c); if (e <= m && e < d) { d = e; q = b; } }); return q; },
     /** Golpe a la casa que haya en (x, z), a la altura y. Devuelve la casa tocada, o null. */
-    golpea(x, y, z, dano, radio = 1) {
-      if (S.inside || !(dano > 0)) return null; const b = api.de(x, z, 1.6); if (!b) return null; const w = pared(b.real, x, z), Y = Math.max(y, g.hgt(x, z) + .7); if (w && w.d < 5) { boquete(w, Y, lim(radio, .5, 2.6)); solidos.restos?.(w.x + w.nx * .4, Y, w.z + w.nz * .4, w.nx * 5, w.nz * 5, movil ? 0 : 7, '#a98f78', 3); polvo(w.x + w.nx, Y, w.z + w.nz, 6, .8); }
-      if (!cae(b, g.DOORS) || window.__next?.sabotaje?.firme(b)) return b; let e = casas.get(b); if (!e) casas.set(b, e = { v: aguante(b.hw * b.hd * 4, b.fl ?? 2) }); if ((e.v -= dano) <= 0) derrumba(b); return b;
+    golpea(x, y, z, dano, radio = 1, nivel = 9) {
+      if (S.inside || !(dano > 0)) return null; const b = api.de(x, z, 1.6); if (!b) return null; const tira = cae(b, g.DOORS) && !casco(b) && !window.__next?.sabotaje?.firme(b), n = nivelCasa(aguante(b.hw * b.hd * 4, b.fl ?? 2)); if (nivel < 9 && (!tira || nivel < n)) { if (nivel && dano > 6) dice(tira ? `Esta casa: ${pide(n).toLowerCase()}` : casco(b) ? 'Las casas del casco aguantan. Busca una puerta tapiada' : 'Esta casa no se puede tirar'); return b; } const w = pared(b.real, x, z), Y = Math.max(y, g.hgt(x, z) + .7); if (w && w.d < 5) { boquete(w, Y, lim(radio, .5, 2.6)); solidos.restos?.(w.x + w.nx * .4, Y, w.z + w.nz * .4, w.nx * 5, w.nz * 5, movil ? 0 : 7, '#a98f78', 3); polvo(w.x + w.nx, Y, w.z + w.nz, 6, .8); }
+      if (!tira) return b; let e = casas.get(b); if (!e) casas.set(b, e = { v: aguante(b.hw * b.hd * 4, b.fl ?? 2) }); if ((e.v -= dano) <= 0) derrumba(b); return b;
     },
     /** Una explosión cerca: daña las casas de alrededor. */
     onda(x, y, z, r, dano) { if (S.inside || r < 6) return; const b = api.de(x, z, r * .35); if (b) api.golpea(x, y, z, dano * .45, r * .17); },
     antes(dt) {
       if (!(dt > 0)) return; const c = p.car;
-      if (c && !c.aire && !c.agua && !c.tren && !S.inside) { if (ant?.c === c) { const dx = ant.vx - c.vx, dz = ant.vz - c.vz, dv = Math.hypot(dx, dz), v = Math.hypot(ant.vx, ant.vz), t = c.tanque ? 26 : c.isTruck || c.camion ? 9 : c.bike ? .3 : 1.3; if (v > 4 && dv > 3 + 25 * dt && dv < 60) { const s = 2.6 / v; const f = embestida(c.tanque ? Math.max(dv, 7.2) : dv, t); if (f) api.golpea(c.x + ant.vx * s, g.hgt(c.x, c.z) + 1, c.z + ant.vz * s, f, c.tanque ? 2 : .7 + dv * .04); } } else ant = { c }; ant.vx = c.vx; ant.vz = c.vz; } else ant = null;
+      if (c && !c.aire && !c.agua && !c.tren && !S.inside) { if (ant?.c === c) { const dx = ant.vx - c.vx, dz = ant.vz - c.vz, dv = Math.hypot(dx, dz), v = Math.hypot(ant.vx, ant.vz), t = c.tanque ? 26 : c.isTruck || c.camion ? 9 : c.bike ? .3 : 1.3; if (v > 4 && dv > 3 + 25 * dt && dv < 60) { const s = 2.6 / v; const f = embestida(c.tanque ? Math.max(dv, 7.2) : dv, t); if (f) api.golpea(c.x + ant.vx * s, g.hgt(c.x, c.z) + 1, c.z + ant.vz * s, f, c.tanque ? 2 : .7 + dv * .04, fuerza(c, window.__next?.delantera?.(c))); } } else ant = { c }; ant.vx = c.vx; ant.vz = c.vz; } else ant = null;
       for (const r of [...ruinas]) {
         r.t += dt; if (r.k < 1) { r.k = Math.min(1, r.k + dt * (.25 + r.k * 1.9)); { const P = r.casa.piezas; P.position.y = r.y0 - (r.alto + 1.6) * r.k * r.k; P.rotation.set(r.giro * r.k, 0, -r.giro * r.k); if (r.k >= 1) r.casa.tira(); } r.o.scale.y = Math.max(.01, lim(r.k * 1.6 - .6, 0, 1)); if ((r.po = (r.po ?? 0) - dt) < 0) { r.po = .07; const a = (R() * 2 - 1) * r.hw, d = (R() * 2 - 1) * r.hd; polvo(r.b.x + a * r.b.c - d * r.b.s, r.y0 + .6 + R() * r.alto * (1 - r.k), r.b.z + a * r.b.s + d * r.b.c, 4, 1.4); } if (g.sun?.shadow) g.renderer.shadowMap.needsUpdate = true; }
         else if (r.t > 240 && Math.hypot(r.b.x - p.x, r.b.z - p.z) > 220) levanta(r); // a los cuatro minutos, y sin que la veas, la vuelven a hacer

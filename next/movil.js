@@ -1,5 +1,6 @@
 // El móvil, ampliado: sala de amigos, carreras, garaje, casas, música y personalización. Las aplicaciones de siempre siguen siendo del juego;
 // aquí solo se añaden iconos y una vista más, y se avisa con va() cuando el juego cambia de aplicación.
+import { NOMBRE, img } from './icono.js';
 import { PARCELAS, siguienteDeco } from './obra.js';
 import { CIRCUITOS } from './carreras.js';
 import { SITIOS, nombreSitio } from './salas.js';
@@ -28,6 +29,10 @@ export function creaMovil(g, op, { prog, finca, salas, carreras, flota }) {
 #phNx .fi{display:flex;gap:8px;align-items:center}#phNx .fi>*{flex:1;min-width:0}#phNx .fi>button.f0{flex:0 0 auto}#phNx .li{display:flex;align-items:center;gap:10px;padding:9px 0;border-top:1px solid #ffffff1c}#phNx .li div{flex:1;min-width:0}#phNx .li b,#phNx .li small{display:block;overflow:hidden;text-overflow:ellipsis}#phNx .li b{font-weight:700;font-size:18px}#phNx .li small{font-size:15px;color:#b9bec7}#phNx .li.lo :is(b,small){white-space:normal}#phNx .cod{font:400 40px/1 Anton,Impact,sans-serif;letter-spacing:.12em;color:#ffd23f;text-align:center;-webkit-user-select:text;user-select:text}#phNx .err{color:#ffb39e}#phNx .ch{display:flex;flex-direction:column;gap:3px;max-height:150px;overflow-y:auto;overflow-wrap:anywhere}#phNx .ch b{color:#ffd23f}#phNx .ch i{font-style:normal;color:#a3a9b4}
 #phNx .mu{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}#phNx .mu button{min-height:66px;padding:0 0 6px;display:flex;align-items:flex-end;justify-content:center;font-size:14px;text-shadow:0 1px 3px #000,0 0 2px #000}#phNx .mu button[aria-pressed=true]{outline:3px solid #ffd23f;outline-offset:1px}@media(max-height:460px){#phone{height:94vh;border-width:9px}#phClose{margin-top:5px;min-height:36px;padding:4px 26px}}`; document.head.append(st);
   const el = (t, c, x) => { const e = document.createElement(t); if (c) e.className = c; if (x !== undefined) e.textContent = x; return e; }, bot = (x, f, c) => { const b = el('button', c, x); b.type = 'button'; b.onclick = f; return b; }, fila = (...h) => { const f = el('div', 'fi'); f.append(...h); return f; };
+  /** Lo que llevas en la mochila, con los mismos dibujos que saltan al cogerlo. */
+  const mochila = () => { const m = window.__next?.guerrilla?.est().mo ?? {}, L = Object.keys(m).filter((k) => m[k] > 0 && NOMBRE[k]), f = el('div'); f.style.cssText = 'display:flex;flex-wrap:wrap;gap:8px 16px;align-items:center'; for (const k of L) { const q = el('div'); q.style.cssText = 'display:flex;align-items:center;gap:6px;font-weight:700'; q.append(img(k, 30), el('span', '', `${m[k]} ${NOMBRE[k].toLowerCase()}`)); f.append(q); } return [el('h3', '', 'Mochila'), L.length ? f : el('p', '', 'Vacía. Tala, pica o abre cofres.')]; };
+  /** Una línea con el dibujo de lo que es. */
+  const conDibujo = (l, k) => { l.prepend(img(k, 30)); l.style.gap = '10px'; return l; };
   const linea = (t, s, ...b) => { const l = el('div', 'li'), d = el('div'); d.append(el('b', '', t), el('small', '', s)); l.append(d, ...b.filter(Boolean)); return l; }, opciones = (L, v) => { const s = el('select'); for (const [k, n] of L) { const o = el('option', '', n); o.value = k; s.append(o); } if (v) s.value = v; return s; };
   for (const e of ['keydown', 'keyup', 'keypress']) V.addEventListener(e, (x) => { if (/^(INPUT|SELECT)$/.test(x.target.tagName) && x.key !== 'Escape') x.stopPropagation(); }); // escribir no mueve al muñeco
   const cierra = () => document.getElementById('phClose').click();
@@ -73,7 +78,7 @@ export function creaMovil(g, op, { prog, finca, salas, carreras, flota }) {
     guerrilla() {
       const N = window.__next, q = N?.guerrilla, K = N?.clanes, T = [titulo('Guerrilla')]; if (!q) return T; const e = q.est(), X = q.asedio, cierraY = (f) => () => { cierra(); f(); };
       if (X) T.push(linea('¡Van a por tu almacén!', `Llegan en ${Math.max(0, Math.round(X.t))} s`, bot('Defender', cierraY(() => q.ir(X.b)), 'si')));
-      T.push(fila(bot('Construir', cierraY(() => q.modo(true)), 'si'), bot('Chatarrería', cierraY(() => { g.routeTo(g.POI.chatarra); g.hint('Marcada en el mapa', 2); }))), linea('Mochila', q.texto(e.mo)), linea('Banco', ['Sin banco: solo madera', 'De trabajo: madera y piedra', 'De armero: hierro y armas'][e.nb] + ` · ${['hacha', 'pico', 'pala'].filter((h) => e.h[h]).join(', ') || 'sin herramientas'}`));
+      T.push(fila(bot('Construir', cierraY(() => q.modo(true)), 'si'), bot('Chatarrería', cierraY(() => { g.routeTo(g.POI.chatarra); g.hint('Marcada en el mapa', 2); }))), ...mochila(), linea('Banco', ['Sin banco: solo madera', 'De trabajo: madera y piedra', 'De armero: hierro y armas'][e.nb] + ` · ${['hacha', 'pico', 'pala'].filter((h) => e.h[h]).join(', ') || 'sin herramientas'}`));
       T.push(el('h3', '', 'Tus bases')); if (!q.mias.length) T.push(el('p', '', 'Tala un árbol, pica una roca del campo y monta un almacén donde nadie mire. En una calle, los muros cortan el tráfico.')); q.mias.forEach((b, i) => { const r = q.riesgo(b); T.push(linea(`Base ${i + 1}`, `${q.texto(b.al)} · defensa ${q.defensa(b)} · ${r > .4 ? 'se habla mucho de ella' : r > .1 ? 'alguien la ha visto' : 'nadie sabe dónde está'}`, bot('Ir', cierraY(() => q.ir(b))))); });
       for (const o of q.planos()) T.push(linea('Base destruida', `Rehacerla: ${q.texto(o.c)}`, bot('Rehacer', cierraY(() => q.rehace(o.i)), 'si')));
       const C = q.camps.filter((b) => b.visto); if (C.length) T.push(el('h3', '', 'Campamentos localizados')); for (const b of C) T.push(linea(b.n, q.texto(b.al), bot('Asaltar', cierraY(() => q.ir(b)))));
@@ -122,9 +127,9 @@ export function creaMovil(g, op, { prog, finca, salas, carreras, flota }) {
     },
     botin() {
       const B = window.__next?.botin, f = B?.ficha(), T = [titulo('Botín')]; if (!f) return T;
-      T.push(el('p', '', 'Hay cofres por todo el mapa y cambian cada día. Por el color sabes lo que valen: gris básico, verde bueno, azul raro, morado épico y dorado legendario. Los que echan luz son de raro para arriba.'), linea('Cofres abiertos', `${f.n}${f.l ? `, ${f.l} legendarios` : ''}`, null), el('h3', '', 'Llevas puesto'));
-      if (!f.on.length) T.push(el('p', '', 'Nada todavía. Lo primero que encuentres se pone solo.')); for (const o of f.on) { const q = linea(o.n, o.e, null); q.style.borderLeft = `4px solid ${o.c}`; T.push(q); }
-      T.push(bot(f.al ? `Cambiar o vender (${f.al} en la bolsa)` : 'Ver la bolsa', () => { cierra(); setTimeout(() => B.arcon(), 60); }, 'si')); if (f.armas.length) T.push(el('h3', '', 'Tus armas')); for (const a of f.armas) { const q = linea(a.n, `Calidad ${a.q}: pega un ${a.d} % más`, null); q.style.borderLeft = `4px solid ${a.c}`; T.push(q); } return T;
+      T.push(el('p', '', 'Hay cofres por todo el mapa y cambian cada día. Por el color sabes lo que valen: gris básico, verde bueno, azul raro, morado épico y dorado legendario. Los que echan luz son de raro para arriba.'), linea('Cofres abiertos', `${f.n}${f.l ? `, ${f.l} legendarios` : ''}`, null), ...mochila(), el('h3', '', 'Llevas puesto'));
+      if (!f.on.length) T.push(el('p', '', 'Nada todavía. Lo primero que encuentres se pone solo.')); for (const o of f.on) { const q = conDibujo(linea(o.n, o.e, null), o.k); q.style.borderLeft = `4px solid ${o.c}`; T.push(q); }
+      T.push(bot(f.al ? `Cambiar o vender (${f.al} en la bolsa)` : 'Ver la bolsa', () => { cierra(); setTimeout(() => B.arcon(), 60); }, 'si')); if (f.armas.length) T.push(el('h3', '', 'Tus armas')); for (const a of f.armas) { const q = conDibujo(linea(a.n, `Calidad ${a.q}: pega un ${a.d} % más`, null), a.k); q.style.borderLeft = `4px solid ${a.c}`; T.push(q); } return T;
     },
     armas() {
       const A = window.__next?.armeria, f = A?.ficha(), T = [titulo('Armas')]; if (!f) return T; const ir = (q, n) => () => { window.__next.guia.ve({ x: q.x, z: q.z, n }); cierra(); };

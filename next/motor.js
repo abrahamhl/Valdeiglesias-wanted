@@ -30,6 +30,13 @@ export function mezcla(t, f) {
 const SUAVE = new Float32Array(1025).map((_, i) => { const x = i / 512 - 1; return Math.tanh(x * 1.7) / 1.7 * .74; });
 /** Hasta qué agudo se oye el motor desde dentro del coche: rueda sordo y se abre al pisar. */
 export const abreDentro = (r, carga, libre) => (460 + r * .18 + carga * (900 + r * .55)) * (libre ? 1.45 : 1);
+/** Cortes por segundo del limitador: unos 13, lo que tarda el motor en caer unas 250 vueltas y recuperarlas. */
+export const CORTES = 13;
+/** El corte de encendido: la centralita quita chispa y el sonido se cae a golpes. Se escribe en el reloj del audio, así no depende de los fotogramas. */
+export function creaCorte(A, de, a) {
+  const v = A.createGain(); let sig = 0; de.connect(v); v.connect(a);
+  return { /** Llamar cada fotograma. Devuelve si acaba de empezar un corte nuevo. */ corta(si) { const T = A.currentTime; if (!si) { sig = 0; return false; } let n = false; if (sig < T) sig = T + .005; while (sig < T + .09) { const d = (1 / CORTES) * (.92 + Math.random() * .16); v.gain.setTargetAtTime(.12, sig, .004); v.gain.setTargetAtTime(1, sig + d * .48, .009); sig += d; n = true; } return n; } };
+}
 /** Un motor sonando. da(tipo) devuelve su grabación ya leída, o null si aún no está. */
 export function creaMotor(A, da, destino, rico = false) {
   const lp = A.createBiquadFilter(), sal = A.createGain(), pan = A.createStereoPanner ? A.createStereoPanner() : null; lp.type = 'lowpass'; lp.Q.value = .5; sal.gain.value = 0;
