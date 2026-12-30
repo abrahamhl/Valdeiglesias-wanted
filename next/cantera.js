@@ -50,7 +50,7 @@ export function creaCantera(g, op, { obrador, guerrilla, suelto, arsenal, munici
     k.persona(8.4, 12.6, Math.PI + .3, 'Hablar', ['#e8a21a', '#b98262', '#2f3d4a', '#3a2c20'], H(8.4, 12.6)); k.puerta(8.4, 12, 3, 'Hablar con Bienve, el capataz', 'CAPATAZ', capataz); k.puerta(-13, 13.6, 2.2, 'Coger dinamita del polvorín', 'DINAMITA', dinamita);
   }
   const api = {
-    onda, rompe, capataz, dinamita, B, get sitio() { return s; }, get pala() { return pala; }, llena, cerca,
+    onda, rompe, pinta, capataz, dinamita, B, get sitio() { return s; }, get pala() { return pala; }, llena, cerca,
     tapa: (x, z) => !!s && Math.hypot(x - s.x, z - s.z) < 25,
     ir: () => g.routeTo({ x: SITIO.x, z: SITIO.z }),
     antes(dt) {

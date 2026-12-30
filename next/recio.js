@@ -8,7 +8,7 @@ export const CASCO = 430;
 /** Lo que pide una casa entera, según lo que aguanta (60 a 420). */
 export const nivelCasa = (aguante) => aguante < 120 ? 1 : aguante < 230 ? 2 : 3;
 /** Fuerza de choque de un vehículo: el tanque y la pala pueden con todo; un camión cuenta como una defensa. */
-export const fuerza = (c, arie = 0) => !c || c.bike ? 0 : c.tanque || c.pala ? 9 : Math.max(c.camion || c.isTruck ? 1 : 0, arie || 0);
+export const fuerza = (c, arie = 0) => !c || c.bike ? 0 : c.maq === 'mini' ? 2 : c.tanque || c.pala ? 9 : Math.max(c.camion || c.isTruck ? 1 : 0, arie || 0);
 export const nivelPico = (h) => Math.max(0, Math.min(3, Math.floor(+h?.pico || 0)));
 /** «Solo cae con…», en una línea. */
 export const pide = (n, coche = true) => n < 1 ? 'Cae a golpes' : `Solo cae con ${NIVEL[n]}${coche ? `, ${DELANTERA[n]}` : ''} o explosivos`;

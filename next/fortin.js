@@ -64,6 +64,7 @@ export const defensa = (b) => b.L.reduce((a, q) => a + ({ m: 1 + q.m, w: .5 + q.
 /** Lo que se fabrica en el banco: id → [nombre, coste, nivel de banco]. */
 export const RECETAS = {
   hacha: ['Hacha · más madera por golpe', { madera: 30, hierro: 8 }, 1], pico: ['Pico · más piedra y hierro', { madera: 20, hierro: 14 }, 1], pico2: ['Pico de nivel 2 · hierro y ladrillo', { madera: 30, hierro: 45, cuero: 4 }, 1], pico3: ['Pico de nivel 3 · portones soldados', { madera: 40, hierro: 110, piedra: 40, gasolina: 12 }, 2],
+  neuma: ['Martillo neumático · parte cualquier roca', { hierro: 130, cuero: 10, gasolina: 30 }, 2],
   pala: ['Pala · para abrir zanjas', { madera: 20, hierro: 10 }, 1],
   balas: ['30 balas', { hierro: 12, gasolina: 2 }, 1], vendas: ['Vendas · te curan del todo', { cuero: 4 }, 1], molotov: ['3 cócteles', { gasolina: 10, cuero: 2 }, 1], banco2: ['Mejorar a banco de armero', { madera: 80, piedra: 60, hierro: 50 }, 1],
   granada: ['3 granadas', { hierro: 18, gasolina: 8 }, 2], escopeta: ['Escopeta de caza', { madera: 40, hierro: 60 }, 2], fusil: ['Fusil remendado', { madera: 30, hierro: 120, gasolina: 20 }, 2],
