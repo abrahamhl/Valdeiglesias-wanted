@@ -8,7 +8,7 @@ Corregir lo que salió al jugar la 0.14.0: coche que volaba, policía rota, tiro
 ## Qué está hecho y comprobado
 - Todo lo de `docs/next.md`, «Mapa fiel, calle viva y armas».
 - `npm test`: 337 pasan (18 necesitan emulador). `test:humo`, `--movil` y `test:next`: sin errores. `test:aparatos`: PC y móvil a la vez, todo bien, voz incluida.
-- Coste: mínimo y bajo dentro; medio se pasa en texturas (854 de 700 MB).
+- Coste: bajo dentro; mínimo en el límite (una de cuatro medidas se pasó: 249 dibujos de 240, según la gente que pase); medio se pasa en texturas (854 de 700 MB).
 
 ## Qué falta, en orden
 1. Jugar en un móvil y un PC reales: fluidez, sonido y dos casas con internet distinto. Aquí no hay gráfica, así que los FPS no están medidos.

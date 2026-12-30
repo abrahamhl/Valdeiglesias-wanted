@@ -323,4 +323,4 @@ Recoger → construir → cuidar → defender, y que cada sitio sirva para algo.
 - **Armas:** `forja.js` (cuentas) y `armeria.js` (piezas, banco, cajas y Fermín, que compra y vende de 16 a 6 h en cuatro sitios que rotan). Los portes solo salen con el lado oscuro.
 - **Primer día:** `estreno.js` y `rumores.js`: parcela junto a casa, piedra, madera, taller y banco de armero en la misma zona, en cualquier orden y sin cortar el paso.
 - **Online:** `partida.js`: solo, con amigos (código) o pueblo abierto. La voz y la posición van directas entre aparatos cuando la red deja. La partida privada se oculta en el juego, pero su posición pasa por el nodo público; vecinos y tráfico son de cada uno.
-- **Coste (30-12):** mínimo y bajo dentro de presupuesto. «Medio» se pasa en texturas (854 MB, tope 700): son interiores subidos por adelantado para no dar tirón al entrar.
+- **Coste (30-12):** bajo dentro de presupuesto; mínimo en el límite de dibujos (230-249, tope 240). «Medio» se pasa en texturas (854 MB, tope 700): son interiores subidos por adelantado para no dar tirón al entrar.
