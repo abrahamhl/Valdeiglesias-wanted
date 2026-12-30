@@ -1022,7 +1022,7 @@ function calTint(x, z) { const h = Math.sin(x * 12.9898 + z * 78.233) * 43758.54
 // ---------- kit de fachada: lo que hace que una casa parezca de verdad ----------
 // Alféizares, persianas, balcones con barandilla, aires acondicionados, rejas, cornisa y zócalo.
 // Van encima de las ventanas pintadas (arriba una cada ~3,2 m por planta; abajo puerta y ventana con reja cada ~6,4 m).
-const ALT_PL = 3.45, EP = ALT_PL / 3.1; // de suelo a suelo: las casas del casco tienen los techos altos (EP: lo que crecen las piezas de la fachada)
+const ALT_PL = 3.45; // de suelo a suelo: las casas del casco tienen los techos altos
 const KITQ = [];
 function bInside(b, x, z) {
   if (b.real) { let c = false; const P = b.real; for (let i = 0, j = P.length - 1; i < P.length; j = i++) { const [xi, zi] = P[i], [xj, zj] = P[j]; if ((zi > z) !== (zj > z) && x < (xj - xi) * (z - zi) / (zj - zi) + xi) c = !c; } return c; }
@@ -1032,8 +1032,10 @@ function buildKit() {
   const SILLAR = col('#aea796'), IRON = col('#26282b'), SILL = col('#ddd6c8'), ZOC = col('#8f887d'), AC = col('#e4e4df'), CAJ = col('#d8d3c8');
   const PERS = ['#d9d3c3', '#ece9e1', '#6e4c33', '#b9b2a2', '#8a6a4a', '#3f6f52', '#3f6f52', '#3c6d92'].map(col);
   const hsh = (x, z, k) => { const v = Math.sin(x * 12.9898 + z * 78.233 + k * 37.719) * 43758.5453; return v - Math.floor(v); };
+  const BARR = TOUCH ? [-.48, -.16, .16, .48] : [-.5, -.25, 0, .25, .5], TRAV = TOUCH ? [1.64] : [1.3, 1.98]; // rejas: en el móvil, un barrote y un travesaño menos (son 22.000)
   let nW = 0;
-  for (const [b, B, A, Bp, ground, gTop, top, uu, ug, y0] of KITQ) {
+  for (const [b, B, A, Bp, ground, gTop, top, uu, ug, y0, H, TR] of KITQ) {
+    const ALT_PL = H, EP = H / 3.1; // EP: lo que crecen las piezas de la fachada
     const ex = Bp[0] - A[0], ez = Bp[2] - A[2], L = Math.hypot(ex, ez); if (L < 2.4) continue;
     const c = ex / L, s = ez / L; let nx = s, nz = -c; // normal hacia fuera
     const mx = (A[0] + Bp[0]) / 2, mz = (A[2] + Bp[2]) / 2;
@@ -1054,13 +1056,23 @@ function buildKit() {
       pl([[x0, y, z0], [x2, y, z2], [x2, y + h, z2], [x0, y + h, z0]], colr, ref); pl([[x1, y, z1], [x3, y, z3], [x3, y + h, z3], [x1, y + h, z1]], colr, ref);
     };
     const along = TOUCH ? fina : (t, off, y, hw, h, hd, colr) => box(t, off, y, hw, h, hd, c, s, colr);   // pieza a lo largo de la pared
+    const alta = TOUCH ? (t, off, y, hw, h, hd, colr) => fina(t, off + hd - .05, y, hw, h, .05, colr) : along; // por encima de la vista: la cara de arriba no se ve desde la calle
     const across = (t, off, y, hw, h, hd, colr) => box(t, off, y, hd, h, hw, c, s, colr);  // pieza perpendicular
     const hb = hsh(b.x, b.z, 1), gran = b.type === 'granito';
     const balc = b.fl >= 2 && hb < (b.type === 'cal' || b.type === 'ocre' ? .5 : .3);
     const pers = PERS[Math.floor(hsh(b.x, b.z, 2) * PERS.length)], persOn = !balc && hsh(b.x, b.z, 3) < .65;
     // cornisa y zócalo a lo largo de toda la pared
-    along(.5, .14, top - .24, L / 2 + .12, .24, .16, gran ? col('#a9a193') : col('#ebe5d8'));
-    if (!gran) along(.5, .035, y0, L / 2, ground + .85 - y0, .035, ZOC);
+    fina(.5, .14, top - .24, L / 2 + .12, .24, .16, gran ? col('#a9a193') : col('#ebe5d8'));
+    if (!gran) { // el zócalo se corta en cada puerta (antes la tapaba y parecía colgada sobre el muro) y sigue de una a otra mientras la acera no baje
+      const alto = ug ? .85 : .12, zoc = (a, b, g) => { if (b - a > .02 / L) fina((a + b) / 2, .03, y0, L * (b - a) / 2, g + alto - y0, .05, ZOC); };
+      let a = 0, ga = TR[0][4];
+      for (const [t0, , u0, , g] of TR) {
+        if (Math.abs(g - ga) > .05) { zoc(a, t0, ga); a = t0; ga = g; } if (!ug) continue;
+        const p0 = (u0 + 88 / 512) / ug, p1 = (u0 + 172 / 512) / ug, [px, pz] = at((p0 + p1) / 2, .3); zoc(a, p0, ga); a = p1;
+        if (g - hgt(px, pz) > .07) fina((p0 + p1) / 2, .1, y0, L * (p1 - p0) / 2, g - y0, .12, SILL); // escalón, solo si la puerta queda en alto
+      }
+      zoc(a, 1, ga);
+    }
     // esquinas de sillería: piedras de granito alternas en las esquinas de las casas encaladas del casco
     if ((b.type === 'cal' || b.type === 'ocre') && Math.hypot(mx - OLD.x, mz - OLD.z) < 380 && hb > .55) {
       const QC = tint(SILLAR, .92 + hsh(b.x, b.z, 6) * .12);
@@ -1070,7 +1082,7 @@ function buildKit() {
     const nUp = Math.round((top - gTop) / ALT_PL);
     for (let f = 0; f < nUp; f++) for (let i = 0; i < uu; i++) {
       const t = (i + .5) / uu, yb = gTop + f * ALT_PL, h1 = hsh(b.x + i, b.z + f, 4); nW++;
-      along(t, .1, yb + .86 * EP, .56, .07, .12, SILL);                                    // alféizar
+      alta(t, .1, yb + .86 * EP, .56, .07, .12, SILL);                                    // alféizar
       if (balc) {
         along(t, .34, yb + .78 * EP, .78, .12, .34, SILL);                                 // losa del balcón
         K.face([at(t - .78 / L, .68), at(t + .78 / L, .68), at(t + .78 / L, 0), at(t - .78 / L, 0)].map(([x, z]) => [x, yb + .78 * EP, z]), SILL, null, [mx, yb, mz]); // por debajo
@@ -1081,17 +1093,17 @@ function buildKit() {
       } else if (persOn) {
         const dn = (.25 + h1 * .9) * EP;                                                     // persiana medio bajada
         along(t, .045, yb + 2.48 * EP - dn, .47, dn, .03, pers);
-        along(t, .07, yb + 2.48 * EP, .52, .22, .07, CAJ);                                 // cajón
+        alta(t, .07, yb + 2.48 * EP, .52, .22, .07, CAJ);                                 // cajón
       }
       if (h1 > .93 && b.fl >= 2) across(t + .95 / L, .2, yb + 1.25 * EP, .17, .5, .38, AC); // aire acondicionado
     }
     // planta baja: reja 3D en la ventana pintada
     const nG = Math.floor(ug);
     for (let i = 0; i < nG; i++) {
-      const t = (i + .73) / ug; if (t * L < .8 || (1 - t) * L < .8) continue;
-      along(t, .1, ground + .88 * EP, .64, .07, .13, SILL);
-      for (const k of [-.5, -.25, 0, .25, .5]) along(t + k / L, .09, ground + .93 * EP, .012, 1.42 * EP, .012, IRON);
-      along(t, .09, ground + 1.3 * EP, .55, .03, .012, IRON); along(t, .09, ground + 1.98 * EP, .55, .03, .012, IRON);
+      const t = (i + .73) / ug, [, , , , g, h] = TR[i], e = h / 3.1; if (t * L < .8 || (1 - t) * L < .8) continue;
+      fina(t, .1, g + .88 * e, .64, .07, .13, SILL);
+      for (const k of BARR) fina(t + k / L, .09, g + .93 * e, .012, 1.42 * e, .012, IRON);
+      for (const y of TRAV) fina(t, .09, g + y * e, .55, .03, .012, IRON);
     }
   }
   KITQ.length = 0; window.__kitWin = nW;
@@ -1129,6 +1141,17 @@ function urbanGround() {
     cl.needsUpdate = true;
   }
 }
+/** Cada fachada nace en su calle: [altura de su suelo, alto de cada planta]. En una cuesta, el lado bajo tiene su puerta abajo y, si cabe, una planta más. */
+function plantas(b, A, D, ground) {
+  const h = [0, .5, 1].map(t => hgt(A[0] + (D[0] - A[0]) * t, A[2] + (D[2] - A[2]) * t)), gl = Math.min(ground, (h[0] + h[1] + h[2]) / 3), d = ground - gl; if (d < .25) return [ground, ALT_PL];
+  let H = 0; for (let n = b.fl; n < b.fl + 3; n++) { const q = (b.fl * ALT_PL + d) / n; if (!H || Math.abs(Math.log(q / ALT_PL)) < Math.abs(Math.log(H / ALT_PL))) H = q; } return [gl, H];
+}
+/** La planta baja por tramos de portal: cada uno baja hasta su trozo de acera. [t0, t1, u0, u1, suelo, alto] */
+function tramos(A, D, L, ug, gTop, H) {
+  const o = [], y = t => hgt(A[0] + (D[0] - A[0]) * t, A[2] + (D[2] - A[2]) * t);
+  for (let u = 0; u < ug - .01; u++) { const v = Math.min(ug, u + 1), t0 = u / ug, t1 = v / ug, m = y((t0 + t1) / 2), g = clamp(Math.max(y(t0), y(t1)) * .5 + m * .5 + .04, gTop - H * 1.45, gTop - H * .74); o.push([t0, t1, u, v, g, gTop - g]); }
+  return o;
+}
 function bldGeom(b, B) {
   const { x, z, hw, hd, c, s } = b;
   const [mn, mx] = footMinMax(x, z, hw, hd, c, s);
@@ -1142,11 +1165,15 @@ function bldGeom(b, B) {
     // Planta del Catastro con entrantes: el centro de la casa puede quedar por delante de la pared y salía del revés (invisible
     // desde la calle). La referencia es un punto de dentro, pegado a esa pared.
     if (b.real && L > .01) { const A = P(ax, 0, az), D = P(bx, 0, bz), qx = (A[0] + D[0]) / 2, qz = (A[2] + D[2]) / 2, ex = (D[2] - A[2]) / L * .06, ez = -(D[0] - A[0]) / L * .06, sg = bInside(b, qx + ex, qz + ez) ? 1 : -1; ref = [qx + ex * sg, centro[1], qz + ez * sg]; }
-    const gTop = ground + ALT_PL, v0 = (y0 - ground) / ALT_PL, shop = L > 4.5 ? shopWall(b, P(ax, 0, az), P(bx, 0, bz)) : 0;
-    if (shop) { const n = Math.max(1, Math.round(L / 6.4)), k = Math.floor(shopHash(b.x + ax, b.z + az) * SHOPN) / SHOPN, ua = shop > 0 ? k : k + n / SHOPN, ub = shop > 0 ? k + n / SHOPN : k; B.shop.face([P(ax, ground, az), P(bx, ground, bz), P(bx, gTop, bz), P(ax, gTop, az)], tcol, [[ua, 0], [ub, 0], [ub, 1], [ua, 1]], ref); if (ground - y0 > .02) B.det.face([P(ax, y0, az), P(bx, y0, bz), P(bx, ground, bz), P(ax, ground, az)], SHOP_ZOC, null, ref); }
-    else W.gr.face([P(ax, y0, az), P(bx, y0, bz), P(bx, gTop, bz), P(ax, gTop, az)], tcol, [[0, v0], [ug, v0], [ug, 1], [0, 1]], ref);
-    if (top > gTop + .05) W.up.face([P(ax, gTop, az), P(bx, gTop, bz), P(bx, top, bz), P(ax, top, az)], tcol, [[0, 0], [uu, 0], [uu, (top - gTop) / ALT_PL], [0, (top - gTop) / ALT_PL]], ref);
-    KITQ.push([b, B, P(ax, 0, az), P(bx, 0, bz), ground, gTop, top, uu, shop ? 0 : ug, y0]);
+    const [gl, H] = plantas(b, P(ax, 0, az), P(bx, 0, bz), ground), gTop = gl + H, shop = L > 4.5 ? shopWall(b, P(ax, 0, az), P(bx, 0, bz)) : 0, n = Math.max(1, Math.round(L / 6.4)), TR = tramos(P(ax, 0, az), P(bx, 0, bz), L, shop ? n : ug, gTop, H);
+    const k = Math.floor(shopHash(b.x + ax, b.z + az) * SHOPN) / SHOPN;
+    for (const [t0, t1, u0, u1, g, h] of TR) {
+      const a = [ax + (bx - ax) * t0, az + (bz - az) * t0], d = [ax + (bx - ax) * t1, az + (bz - az) * t1], cara = (lo, hi) => [P(a[0], lo, a[1]), P(d[0], lo, d[1]), P(d[0], hi, d[1]), P(a[0], hi, a[1])];
+      if (shop) { const ua = k + (shop > 0 ? u0 : n - u0) / SHOPN, ub = k + (shop > 0 ? u1 : n - u1) / SHOPN; B.shop.face(cara(g, gTop), tcol, [[ua, 0], [ub, 0], [ub, 1], [ua, 1]], ref); if (g - y0 > .02) B.det.face(cara(y0, g), SHOP_ZOC, null, ref); }
+      else W.gr.face(cara(y0, gTop), tcol, [[u0, (y0 - g) / h], [u1, (y0 - g) / h], [u1, 1], [u0, 1]], ref);
+    }
+    if (top > gTop + .05) W.up.face([P(ax, gTop, az), P(bx, gTop, bz), P(bx, top, bz), P(ax, top, az)], tcol, [[0, 0], [uu, 0], [uu, (top - gTop) / H], [0, (top - gTop) / H]], ref);
+    KITQ.push([b, B, P(ax, 0, az), P(bx, 0, bz), gl, gTop, top, uu, shop ? 0 : ug, y0, H, TR]);
   };
   if (b.real) {
     const pts = b.real;
@@ -1186,10 +1213,10 @@ function bldGeom(b, B) {
   // balcones de forja en la fachada principal
   if (b.fl >= 2 && b.front && R() < .75) {
     const lz = b.front * (hd + .45), iron = col('#1f1f1f'), slab = col('#9a948a');
-    const nb = Math.max(1, Math.round(2 * hw / 3.2));
-    for (let f = 1; f < b.fl; f++) for (let i = 0; i < nb; i++) {
+    const nb = Math.max(1, Math.round(2 * hw / 3.2)), [gl, H] = plantas(b, P(-hw, 0, b.front * hd), P(hw, 0, b.front * hd), ground), nf = Math.round((top - .35 - gl) / H);
+    for (let f = 1; f < nf; f++) for (let i = 0; i < nb; i++) {
       if (R() < .4) continue;
-      const lx = -hw + (i + .5) * (2 * hw / nb), yb = ground + f * ALT_PL + .02;
+      const lx = -hw + (i + .5) * (2 * hw / nb), yb = gl + f * H + .02;
       const [px, , pz] = P(lx, 0, lz);
       B.det.box(px, yb, pz, .7, .1, .45, c, s, slab);
       const [rx, , rz] = P(lx, 0, lz + b.front * .43); B.det.box(rx, yb + .1, rz, .7, .9, .025, c, s, iron);
@@ -12511,13 +12538,13 @@ function placeOnWall39(d, wx, wz, Nx, Nz, px, pz) {
     if (sp) {
       d.g.remove(sp); d.sp39 = sp; const sw = Math.min(4.2, sp.scale.x * 1.05), sh = sw * (sp.scale.y / sp.scale.x);
       const m = new THREE.Mesh(new THREE.PlaneGeometry(sw, sh), new THREE.MeshBasicMaterial({ map: sp.material.map, transparent: true }));
-      m.position.set(wx + Nx * .07, gy + 2.55 + sh / 2, wz + Nz * .07); m.rotation.y = ry; scene.add(m); ATTACH39.signs.push(m); W39.push(m);
+      m.position.set(wx + Nx * .19, gy + 2.55 + sh / 2, wz + Nz * .19); m.rotation.y = ry; scene.add(m); ATTACH39.signs.push(m); W39.push(m);
     }
-    if (!NOFRONT40.has(d.id)) { const f = new THREE.Mesh(new THREE.PlaneGeometry(4, 2.5), new THREE.MeshLambertMaterial({ map: frontTex40(kindOf40(d)) })); f.position.set(wx + Nx * .05, gy + 1.25, wz + Nz * .05); f.rotation.y = ry; scene.add(f); W39.push(f); ATTACH39.n++; return; }
+    if (!NOFRONT40.has(d.id)) { const f = new THREE.Mesh(new THREE.PlaneGeometry(4, 2.5), new THREE.MeshLambertMaterial({ map: frontTex40(kindOf40(d)) })); f.position.set(wx + Nx * .16, gy + 1.25, wz + Nz * .16); f.rotation.y = ry; scene.add(f); W39.push(f); ATTACH39.n++; return; }
     const door = new THREE.Mesh(new THREE.BoxGeometry(1.3, 2.3, .08), new THREE.MeshLambertMaterial({ color: 0x3b2a1e }));
-    door.position.set(wx + Nx * .04, gy + 1.15, wz + Nz * .04); door.rotation.y = ry; scene.add(door); W39.push(door);
+    door.position.set(wx + Nx * .13, gy + 1.15, wz + Nz * .13); door.rotation.y = ry; scene.add(door); W39.push(door);
     const frame = new THREE.Mesh(new THREE.BoxGeometry(1.5, 2.45, .05), new THREE.MeshLambertMaterial({ color: 0xd9d2c3 }));
-    frame.position.set(wx + Nx * .02, gy + 1.2, wz + Nz * .02); frame.rotation.y = ry; scene.add(frame); W39.push(frame);
+    frame.position.set(wx + Nx * .1, gy + 1.2, wz + Nz * .1); frame.rotation.y = ry; scene.add(frame); W39.push(frame);
   ATTACH39.n++;
 }
 
@@ -15503,5 +15530,5 @@ if (TOUCH) canvas.addEventListener('webglcontextrestored', () => { if (running) 
 applyQuality();
 requestAnimationFrame(loop);
 boot();
-window.__game = { actua: () => actQ = true, interac: () => findInteract(), cocheCerca: () => cocheCerca(), detener: () => doBust(), pullOut: () => pullOut(), clearLine: (a, b, c, d) => clearLine30(a, b, c, d), paso: (dt) => { updFx(dt); update(dt); }, HOURS, animWalk, CORTES, esMujer, tactil: { ped, joy, set mano(v) { tHand = v; }, get corre() { return tCorre; }, set corre(v) { tCorre = v; } }, cGrid, nombreMision: (id) => (MISSIONS.find((m) => m.id === id) || { name: 'Misión' }).name, get rain() { return rain; }, fastTravel: (...a) => fastTravel(...a), newCop, roadblocks, markers, endEvent, gpsGoal, drawBigMap: () => drawBigMap(), radioAudio, doJump, roofAt, playerPunch: () => playerPunch(), get ruta() { return customRoute; }, set ruta(p) { customRoute = p && { x: p.x, z: p.z, t: 1e9, user: true }; routeTimer = 0; }, ROOM_NAMES, startMission2: m => startMission(m), addBld, addPlat, addChar, startDJ: (...a) => startDJ(...a), nightAdd: v => { clockT = (clockT + v * DAY_LEN) % DAY_LEN; }, fade: () => fade(), clearBrawlers: () => clearBrawlers(), pickM, SHIRTS, SKINS, PANTS, WEAP, W_ORDER, ITEMS, SHOPS, equip: w => equip2(w), updWeapHUD: () => updWeapHUD(), get handMesh() { return handMesh; }, spawnFoes: (...a) => spawnFoes(...a), foeLabel, newPelayero, djStep, bossStep, startSideM: m => startSide(m), endMission: (a, b) => endMission(a, b), nextStep: () => nextStep(), respawn: (...a) => respawn(...a), damageCar: (c, n) => damageCar(c, n), puff, smokeMat, fireMat, sparkMat, blood, groundAt, roadPointNear, enterExit: () => enterExit(), dropPickup, sfxShot: (k, x, z) => sfxShot(k, x, z), sacude: k => { camShake = Math.max(camShake, k); }, clearEvtFoes, startMusic: a => startMusic(a), stopMusic: () => stopMusic(), nodes, bGrid, get storyMk() { return storyMk; }, STORYN: () => STORY.length, MS: () => MS, get COM() { return COM; }, TSP, ARB, get AC() { return AC; }, get master() { return master; }, SND, get radioI() { return radioI; }, get hora() { return clockT / DAY_LEN * 24 % 24; }, beep, removeCar, collideCircle: (o, r, b, y) => collideCircle(o, r, b, y), carAlarm: c => carAlarm(c), findRoute: (a, b, c, d) => findRoute(a, b, c, d), routeTo, setWanted, personMesh, roomNPC, playCine, orbitShot, faceShot, twoShot, banner, hint, uiSnd, save, updMoney, textSprite, setOpts, closeDlg: () => closeDlg(), dlgText: (a, b) => dlgText(a, b), openDialog: o => openDlg(o), echar, knock, hitPerson, crime, inp, camera, nearSeg, uiOpen, addMision: m => MISSIONS.push(m), IY, shopWall, lampPie, addCirc, footMinMax, CARSN: () => HUECOS && HUECOS.length, PERF, renderer, sun, hemi, matCar, get rinfo() { return renderer.info; }, scene, HOUSES, hogaresDlg, get mg() { return mg; }, setWeather, setRadio, explodeCar, spawnRoadblock, get heli() { return heli; }, lanchas: () => lanchas(), frAdd, circs, get mapa() { return { img: mapImg, bounds, MS }; }, startEvent, evt, carMods, saveMods, applyMods, CARSHOP, montar, makeCar, placeCar: c => placeCar(c), addAlly, allies, JOBS, startShift, startJobStory, djHit, get mini() { return mini; }, roadHitEx, chr, STORY, startChapter, PROPS, dealerDlg, propDlg, spawnOwned, gangAdd, get cine() { return cine; }, nextShot, startSide: id => startSide(MISSIONS.find(m => m.id === id)), renderMisList2, gameProgress, MISSIONS, inNPC, setClock: v => clockT = v * DAY_LEN, openPhone, phoneApp, callJaki, CHECKS, toggleMap, enterRoom, exitRoom, openShop, useItem, addItem, DOORS, CHARS, fires, ball, ROOMS, openDlg, findInteract, fxS, info: () => ({ calls: renderer.info.render.calls, tris: renderer.info.render.triangles, geos: renderer.info.memory.geometries }), S, player, cars, peds, segs, blds, POI, brawlers, camS, hgt, startMission: id => startMission(MISSIONS.find(m => m.id === id)) };
+window.__game = { actua: () => actQ = true, interac: () => findInteract(), cocheCerca: () => cocheCerca(), detener: () => doBust(), pullOut: () => pullOut(), clearLine: (a, b, c, d) => clearLine30(a, b, c, d), paso: (dt) => { updFx(dt); update(dt); }, HOURS, animWalk, CORTES, esMujer, tactil: { ped, joy, set mano(v) { tHand = v; }, get corre() { return tCorre; }, set corre(v) { tCorre = v; } }, cGrid, nombreMision: (id) => (MISSIONS.find((m) => m.id === id) || { name: 'Misión' }).name, get rain() { return rain; }, fastTravel: (...a) => fastTravel(...a), newCop, roadblocks, markers, endEvent, gpsGoal, drawBigMap: () => drawBigMap(), radioAudio, doJump, roofAt, playerPunch: () => playerPunch(), get ruta() { return customRoute; }, set ruta(p) { customRoute = p && { x: p.x, z: p.z, t: 1e9, user: true }; routeTimer = 0; }, ROOM_NAMES, startMission2: m => startMission(m), addBld, addPlat, addChar, startDJ: (...a) => startDJ(...a), nightAdd: v => { clockT = (clockT + v * DAY_LEN) % DAY_LEN; }, fade: () => fade(), clearBrawlers: () => clearBrawlers(), pickM, SHIRTS, SKINS, PANTS, WEAP, W_ORDER, ITEMS, SHOPS, equip: w => equip2(w), updWeapHUD: () => updWeapHUD(), get handMesh() { return handMesh; }, spawnFoes: (...a) => spawnFoes(...a), foeLabel, newPelayero, djStep, bossStep, startSideM: m => startSide(m), endMission: (a, b) => endMission(a, b), nextStep: () => nextStep(), respawn: (...a) => respawn(...a), damageCar: (c, n) => damageCar(c, n), puff, smokeMat, fireMat, sparkMat, blood, groundAt, roadPointNear, enterExit: () => enterExit(), dropPickup, sfxShot: (k, x, z) => sfxShot(k, x, z), sacude: k => { camShake = Math.max(camShake, k); }, clearEvtFoes, startMusic: a => startMusic(a), stopMusic: () => stopMusic(), nodes, bGrid, get storyMk() { return storyMk; }, STORYN: () => STORY.length, MS: () => MS, get COM() { return COM; }, TSP, ARB, get AC() { return AC; }, get master() { return master; }, SND, get radioI() { return radioI; }, get hora() { return clockT / DAY_LEN * 24 % 24; }, beep, removeCar, collideCircle: (o, r, b, y) => collideCircle(o, r, b, y), carAlarm: c => carAlarm(c), findRoute: (a, b, c, d) => findRoute(a, b, c, d), routeTo, setWanted, personMesh, roomNPC, playCine, orbitShot, faceShot, twoShot, banner, hint, uiSnd, save, updMoney, textSprite, setOpts, closeDlg: () => closeDlg(), dlgText: (a, b) => dlgText(a, b), openDialog: o => openDlg(o), echar, knock, hitPerson, crime, inp, camera, nearSeg, uiOpen, addMision: m => MISSIONS.push(m), IY, shopWall, lampPie, addCirc, footMinMax, plantas, CARSN: () => HUECOS && HUECOS.length, PERF, renderer, sun, hemi, matCar, get rinfo() { return renderer.info; }, scene, HOUSES, hogaresDlg, get mg() { return mg; }, setWeather, setRadio, explodeCar, spawnRoadblock, get heli() { return heli; }, lanchas: () => lanchas(), frAdd, circs, get mapa() { return { img: mapImg, bounds, MS }; }, startEvent, evt, carMods, saveMods, applyMods, CARSHOP, montar, makeCar, placeCar: c => placeCar(c), addAlly, allies, JOBS, startShift, startJobStory, djHit, get mini() { return mini; }, roadHitEx, chr, STORY, startChapter, PROPS, dealerDlg, propDlg, spawnOwned, gangAdd, get cine() { return cine; }, nextShot, startSide: id => startSide(MISSIONS.find(m => m.id === id)), renderMisList2, gameProgress, MISSIONS, inNPC, setClock: v => clockT = v * DAY_LEN, openPhone, phoneApp, callJaki, CHECKS, toggleMap, enterRoom, exitRoom, openShop, useItem, addItem, DOORS, CHARS, fires, ball, ROOMS, openDlg, findInteract, fxS, info: () => ({ calls: renderer.info.render.calls, tris: renderer.info.render.triangles, geos: renderer.info.memory.geometries }), S, player, cars, peds, segs, blds, POI, brawlers, camS, hgt, startMission: id => startMission(MISSIONS.find(m => m.id === id)) };
 }

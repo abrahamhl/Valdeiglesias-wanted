@@ -1,5 +1,6 @@
 // Vecinos de Next: avatares de Microsoft Rocketbox (MIT) con las animaciones que ya tenía el juego.
 // El juego crea y mueve a cada persona como siempre; aquí solo se le cambia el cuerpo por el que más se le parece.
+import { mallaLigera } from './ligera.js';
 const T = window.THREE, DIR = 'next/gente/';
 const PIEZAS = [['legs', 0, 'thigh_r'], ['legs', 1, 'thigh_l'], ['knees', 0, 'calf_r'], ['knees', 1, 'calf_l'], ['arms', 0, 'upperarm_r'], ['arms', 1, 'upperarm_l']];
 const HEROE = 'Male_Adult_06'; // el protagonista siempre es el mismo: su cara no puede cambiar al comprarse una camiseta
@@ -13,6 +14,9 @@ export function parecido(L, C) {
 const hash = (s) => { let h = 7; for (const c of s) h = (h * 31 + c.charCodeAt(0)) | 0; return Math.abs(h); };
 
 export function creaGente(g, op, img, sube) {
+  const ligeras = new WeakMap(); // malla → [entera, a media distancia, de lejos]
+  /** De cerca, entera; en el móvil se aligera ya a media distancia. */
+  const talla = (o, n) => { const L = ligeras.get(o.geometry); if (L) o.geometry = L[n > 1 ? 2 : n && (op.nivel === 'bajo' || op.nivel === 'minimo') ? 1 : 0]; };
   const M = {}, pend = new Set(), tex = {}, hechos = new WeakMap(); let lista = null, colores = null, clips = null, hueso0 = null, t = 0, tactil = op.recorta; const chico = tactil || document.body.classList.contains('touch'); // en cualquier móvil, la piel a 512: cada vecino eran 20 MB
   const cargador = new T.GLTFLoader().setMeshoptDecoder(T.MeshoptDecoder);
   const pide = async (f) => { const r = await fetch(DIR + f); if (!r.ok) throw new Error(f + ': ' + r.status); return r.json(); };
@@ -39,7 +43,7 @@ export function creaGente(g, op, img, sube) {
     if (M[n] || pend.has(n)) return M[n]; pend.add(n);
     cargador.load(`${DIR}${n}.glb`, (glb) => {
       const root = glb.scene; root.updateMatrixWorld(true); let pel = null;
-      root.traverse((o) => { if (o.isSkinnedMesh) o.material = material(n, o.name.replace(/_\d+$/, '')); if (o.name === 'pelvis') pel = o; });
+      root.traverse((o) => { if (o.isSkinnedMesh) o.material = material(n, o.name.replace(/_\d+$/, '')); if (o.name === 'pelvis') pel = o; if (o.isSkinnedMesh && /^(body|head)/.test(o.name) && !ligeras.has(o.geometry)) { const G = o.geometry, c = o.name[0] === 'h', L = [G, mallaLigera(T, G, c ? 15 : 68), mallaLigera(T, G, c ? 8 : 38)]; for (const q of L) ligeras.set(q, L); } });
       const alto = pel.getWorldPosition(new T.Vector3()).y / hueso0;
       const suyos = clips.map((c) => { const k = c.clone(); for (const tr of k.tracks) if (tr.name === 'pelvis.position') tr.values = tr.values.map((v) => v * alto); return k; });
       const ya = () => { M[n] = { root, porNombre: Object.fromEntries(suyos.map((c) => [c.name, c])) }; }; img.calienta(root, g.camera || new T.PerspectiveCamera()).catch(() => {}).then(() => sube.listas(root)).then(ya); // no sale a la calle hasta tener la ropa subida
@@ -57,9 +61,9 @@ export function creaGente(g, op, img, sube) {
   function desviste(gr) { const sk = gr.userData.sk; gr.remove(sk.root); sk.root.traverse((o) => { if (o.isSkinnedMesh) o.skeleton.dispose(); }); sk.root = null; sk.on = false; sk.clips = null; sk.nxN = null; hechos.delete(gr); }
   // de lejos no se distinguen pestañas ni gafas, y más allá ni la persona: cada pieza que se quita es una orden de dibujo menos
   function lejania(gr, cam) {
-    const sk = gr.userData.sk; if (!sk.root || gr === g.player.g || g.cine) { if (sk.nxL) { sk.nxL = 0; sk.root?.traverse((o) => { if (o.isSkinnedMesh) { o.layers.mask = 1; o.castShadow = true; } }); } return; }
+    const sk = gr.userData.sk; if (!sk.root || gr === g.player.g || g.cine) { if (sk.nxL) { sk.nxL = 0; sk.root?.traverse((o) => { if (o.isSkinnedMesh) { o.layers.mask = 1; o.castShadow = true; talla(o, 0); } }); } return; }
     const e = gr.matrixWorld.elements, d = Math.hypot(e[12] - cam.position.x, e[14] - cam.position.z) / (op.vista ?? 1), lim = { minimo: 42, bajo: 85, medio: 130, alto: 210, ultra: 260, rtx: 300 }[op.nivel], n = d > lim ? 3 : d > 32 ? 2 : d > (op.directo ? 5 : 13) ? 1 : 0; if (n === sk.nxL && sk.nxR === sk.root) return; sk.nxL = n; sk.nxR = sk.root;
-    sk.root.traverse((o) => { if (o.isSkinnedMesh) { o.layers.mask = n === 3 || (n && /opacity|glasses|lash/i.test(o.name)) ? 0 : 1; o.castShadow = n < 2; } });
+    sk.root.traverse((o) => { if (o.isSkinnedMesh) { o.layers.mask = n === 3 || (n && /opacity|glasses|lash/i.test(o.name)) ? 0 : 1; o.castShadow = n < 2; talla(o, n); } });
   }
   const quiere = (gr) => op.vecinos && (op.heroe || gr !== g.player.g);
   function viste(gr) {
