@@ -26,7 +26,8 @@
     [/pierdes la apuesta/g, 'pierdes el reto'], [/Apuesta perdida/g, 'Reto perdido'], [/ de la apuesta(?=\.)/g, ', como quedamos'],
   ];
   const AZAR = new RegExp(pal(['casinos?', 'apuest(?:a|as|o|e|en|an)', 'ap(?:o|ue)st(?:ar|é|ado|amos|ando|emos|ador|adores|arme|arte)', 'ruletas?', 'p[oó]ker', 'tragaperras?', 'rascas?(?! (?:la|el|los|las|con)\\b)', 'loter[ií]as?', 'd[eé]cimos? de (?:lotería|navidad)', 'bet ?smv', 'blackjack', 'cr[ou]pier', 'quinielas?', 'bingo', 'la combinada', 'la banca gana', 'la casa siempre gana', 'hagan juego', 'no va más', 'supercuotas?', 'cara o cruz', 'doble o nada', 'carreras de caballos', 'a un caballo'].join('|')), 'i');
-  const cambia = (t) => { if (on) for (const [a, b] of CAMBIOS) t = t.replace(a, b); for (const [a, b] of JUEGO) t = t.replace(a, b); return t; };
+  const nom = (t) => w.__nombres ? w.__nombres.pon(t) : t;
+  const cambia = (t) => { if (on) for (const [a, b] of CAMBIOS) t = t.replace(a, b); for (const [a, b] of JUEGO) t = t.replace(a, b); return nom(t); };
   const mancha = (t) => AZAR.test(t) || on && (SUCIO.test(t) || MARIA.test(t) || LISTA.test(t.trim()) || CAMELLO.test(t) && !POLI.test(t));
   /** ¿Este texto habla de lo que no toca? (después de los cambios de arriba) */
   const sucio = (t) => typeof t === 'string' && mancha(cambia(t));
