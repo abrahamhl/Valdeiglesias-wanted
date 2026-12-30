@@ -36,7 +36,8 @@ const F = {
     for (int i = -3; i <= 3; i++) { if (i == 0) continue; vec2 q = texture2D(tA, u + dir * float(i)).rg; float k = exp(-abs(q.g - c.g) / (.04 * c.g + .05)) * (1. - abs(float(i)) * .2); s += q.r * k; w += k; } gl_FragColor = vec4(s / w, c.g, 0., 1.); }`,
   reflejo: `${COMUN} uniform vec3 cieloA, cieloB; uniform int pasos;
   void main(){ gl_FragColor = vec4(0.); float d = texture2D(tPro, u).r; if (d >= 1.) return; vec3 p = vista(u, d), n = texture2D(tNor, u).xyz, w = (iV * vec4(p, 1.)).xyz, nw = mat3(iV) * n, col0 = texture2D(tCol, u).rgb;
-    float aWet = agua(w, nw, col0), aDry = kRtx * smoothstep(.92, .99, nw.y) * smoothstep(.32, .05, lum(col0)) * .24, a = max(aWet, aDry), maxD = mix(140., 220., kRtx);
+    // en seco solo brilla lo gris (asfalto, adoquín, baldosa): la hierba y la tierra, no
+    float aWet = agua(w, nw, col0), aDry = kRtx * smoothstep(.92, .99, nw.y) * smoothstep(.32, .05, lum(col0)) * smoothstep(.42, .2, (max(col0.r, max(col0.g, col0.b)) - min(col0.r, min(col0.g, col0.b))) / (max(col0.r, max(col0.g, col0.b)) + .004)) * .24, a = max(aWet, aDry), maxD = mix(140., 220., kRtx);
     if (a < .02 || -p.z > maxD) return;
     // el agua alisa el suelo; la rugosidad del asfalto y las ondas de gotas de lluvia lo mueven
     vec2 rz = vec2(ruido(w.xz * 9.), ruido(w.xz * 9. + 40.)) - .5, on = vec2(sin(ruido(w.xz * 7. + tie) * 18. + tie * 9.), cos(ruido(w.xz * 7. - tie + 9.) * 18. - tie * 8.)) * lluvia * .02;

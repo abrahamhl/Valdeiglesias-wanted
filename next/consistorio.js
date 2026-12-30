@@ -5,7 +5,7 @@ const T = window.THREE, GR = '#a99f90', GO = '#8f8678', HI = '#23262a', MA = '#5
 export function creaConsistorio(g, op, O) {
   const P = g.POI.ayto; if (!P) return null;
   return O.pon({ id: 'consistorio', n: 'Ayuntamiento', x: P.x, z: P.z, yaw: 0, r: 20, lejos: 420, haz(k) {
-    const M = k.mol(''), Gr = k.mol('granito'), poco = !!op.directo;
+    const M = k.mol(''), Gr = k.mol('granito'), poco = op.directo || op.nivel === 'bajo';
     // Cada fachada con su propio eje: u a lo largo, v hacia fuera.
     const cara = (cx, cz, ry, L, balcones, puertas) => {
       const c = Math.cos(ry), s = Math.sin(ry), C = (m, u, y, v, w, h, d, col) => m.caja(cx + u * c + v * s, y, cz - u * s + v * c, w, h, d, col, ry);

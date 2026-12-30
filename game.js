@@ -11688,7 +11688,7 @@ function buildCols() {
     for (let i = 0; i < 8; i++) { const x = L.x + mr(-5, 5), z = L.z + mr(-4, 4); G.box(x, hgt(x, z) + .5, z, .04, .12, .04, 1, 0, col(pickM(['#2e7d32', '#c62828', '#795548', '#fafafa']))); } }
   addMesh(G, matV);
   for (const c of COLS) { const p = c.at(); if (!p) continue; const y = hgt(p.x, p.z) + (c.id === 'movil' ? .55 : 0);
-    const g = new THREE.Group(); const m = new THREE.Mesh(new THREE.BoxGeometry(.22, .06, .3), new THREE.MeshStandardMaterial({ color: { diente: 0xf5f0e0, doritos: 0xe53935, movil: 0x222222, pastilla: 0x7cd3ff, tfue: 0x2e7d32 }[c.id], emissive: 0x332200, roughness: .5 })); m.position.y = .12; g.add(m);
+    const g = new THREE.Group(); const m = new THREE.Mesh(new THREE.BoxGeometry(.22, .06, .3), new THREE.MeshStandardMaterial({ color: { diente: 0xf5f0e0, doritos: 0xe53935, movil: 0x222222, pastilla: 0x7cd3ff, tfue: 0x2e7d32 }[c.id] ?? 0xd9d4c8, emissive: 0x332200, roughness: .5 })); m.position.y = .12; g.add(m);
     const sp = new THREE.Mesh(new THREE.OctahedronGeometry(.07), new THREE.MeshBasicMaterial({ color: 0xffd23f })); sp.position.y = .5; g.add(sp); g.userData.sp = sp;
     g.position.set(p.x, y, p.z); scene.add(g); COLM[c.id] = g;
     DOORS.push({ x: p.x, z: p.z, r: 1.6, get label() { return S.col && S.col[c.id] ? '' : 'Coger: ' + c.n; }, short: 'COGER', act: () => colTake(c) }); }

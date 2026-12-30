@@ -294,3 +294,16 @@ Recoger → construir → cuidar → defender, y que cada sitio sirva para algo.
 - **Choques (`choques.js`):** parabrisas astillado, daño según el golpe, salir despedido y embestida corriendo.
 - **Luz de interiores:** `lampara` en `sitio.js` es una sola luz que va a la sala donde estés. No añadas otra `PointLight`: cada una encarece todos los materiales.
 - **Online:** el nodo `l` necesita las reglas nuevas de `nube/database.rules.json`. Hasta publicarlas, los rincones se quedan en cada partida.
+
+## Con peso, con vida y con sitio (30-12, app 0.14.0)
+
+- **Paredes invisibles:** `bldGeom` (`game.js`) orientaba cada pared mirando al centro de la casa. En las plantas del Catastro con entrantes, 1.924 paredes salían del revés y no se veían desde la calle. Ahora la referencia es un punto de dentro, pegado a la pared.
+- **Conducción:** `next/ruedas.js` (giro, asfalto y tierra, salto y caída). En tierra se corre algo menos y el motor suena igual. `next/timbre.js`: una voz por motor y turbo (`vozDe`, `creaTurbo`).
+- **Golpes:** `next/choques.js` suma golpe, chapa, cristal y piezas según fuerza y peso; el atropellado sale según la velocidad (rebota y se arrastra). `next/golpeo.js` lleva la mano hasta el cuerpo. `next/porte.js`: respirar, sacar el arma y recargar.
+- **Escalar:** `next/escalada.js`, botón «ESCALAR» en cualquier pared o risco. **Aire:** `next/fijador.js`, el heli y el caza fijan blanco y tiran misiles.
+- **Farmear:** `next/cantera.js` (pico, dinamita, excavadora, pedidos) y `next/suelto.js` (el material cae y rueda; se coge pasando por encima). La cantera está en (−325, 1548): **el Cadalso real queda fuera del mapa**.
+- **Misiones que enseñan sitios:** `next/rumores.js`. Cuatro rumores (cueva, risco, tesoro, cantera) y el primer día en siete pasos: solar regalado, 60 de piedra y 40 de madera, casa, coche regalado, taller y quedada. No sale a quien ya va por el capítulo 3 o más.
+- **Enemigos:** `next/cuadrilla.js`. Esperan en corro junto a la lumbre, cada uno con su ropa y altura, y si te ven de cerca llegan andando desde fuera de cámara.
+- **Sucesos:** meteorito y procesión de velas (solo de noche) en `next/sucesos.js`.
+- **Arte:** roca, tierra y árboles nuevos (`granito.js`, `molde.js`, `bosque.js`), Ayuntamiento completo (`consistorio.js`) y tapia de la mansión.
+- **Pendiente:** en calidad «medio» las texturas pasan del tope (unos 980 MB contra 700); ya ocurría en la 0.13.0. El atlas de fachadas y la ropa a 1024 son lo que más pesa.

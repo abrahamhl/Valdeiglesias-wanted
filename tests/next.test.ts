@@ -249,3 +249,22 @@ describe('escalar, fijar blancos y voz de cada motor', async () => {
   it('el golpe llega cuando llega el puño, y de más lejos tarda un poco más', () => { expect(tarda('jab', .9, 1.8)).toBeCloseTo(LLEGA.jab.t / 1.8); expect(tarda('jab', 2.3, 1.8)).toBeGreaterThan(tarda('jab', .9, 1.8)); expect(tarda('directo', 2.3, 1.7)).toBeLessThan(.25); });
   it('cada coche suena a lo suyo: el todoterreno gordo, más grave que el japonés', () => { const a = vozDe('v8', 'titan', 1, 1), b = vozDe('seis', 'kiri86', 1, 1); expect(a.t).toBeLessThan(b.t); expect(a.g).toBeGreaterThan(b.g); });
 });
+
+describe('farmear, primer día y enemigos con sitio', async () => {
+  // @ts-expect-error módulo de JavaScript sin tipos
+  const { cae } = await import('../next/ruedas.js');
+  // @ts-expect-error módulo de JavaScript sin tipos
+  const { trozos } = await import('../next/suelto.js');
+  // @ts-expect-error módulo de JavaScript sin tipos
+  const { frente, asienta, guarda } = await import('../next/cantera.js');
+  // @ts-expect-error módulo de JavaScript sin tipos
+  const { aLaVista, porDonde } = await import('../next/cuadrilla.js');
+  // @ts-expect-error módulo de JavaScript sin tipos
+  const { paso, calor, DIA } = await import('../next/rumores.js');
+  it('el coche cae con su peso, avisa del golpe y no se hunde en el suelo', () => { let y = 3, vy = 0, golpe = 0; for (let i = 0; i < 90; i++) { const q = cae(y, vy, 0, .033); y = q.y; vy = q.vy; golpe = Math.max(golpe, q.golpe); expect(y).toBeGreaterThanOrEqual(0); } expect(y).toBeCloseTo(0, 1); expect(golpe).toBeGreaterThan(4); });
+  it('lo que suelta un bloque se reparte en trozos sin perder nada', () => { for (const n of [1, 4, 7, 23]) expect(trozos(n).reduce((a: number, b: number) => a + b, 0)).toBe(n); expect(trozos(0)).toEqual([]); expect(trozos(100).length).toBeLessThanOrEqual(5); });
+  it('al volar un bloque, los de encima bajan', () => { const B = [0, 1, 2].map((h) => ({ c: 1, h, vivo: true })); B[0].vivo = false; expect(asienta(B)).toHaveLength(2); expect(B.slice(1).map((b) => b.h)).toEqual([0, 1]); expect(asienta(B)).toHaveLength(0); });
+  it('en la cantera hay sobre todo piedra, y el mismo día sale lo mismo', () => { const L = frente().map((_: unknown, i: number) => guarda(i, 3)); expect(L.filter((k: string) => k === 'piedra').length).toBeGreaterThan(L.length / 2); expect(guarda(9, 4)).toBe(guarda(9, 4)); });
+  it('los enemigos llegan andando desde fuera de cámara, nunca aparecen delante', () => { const q = porDonde(0, 0, 0, 5, 20, 34)!; expect(Math.hypot(q.x, q.z)).toBeCloseTo(34); expect(aLaVista(q.x, q.z, 0)).toBe(false); expect(aLaVista(0, 10, 0)).toBe(true); });
+  it('el primer día sigue su orden, se salta lo que ya tienes y termina', () => { const v: Record<string, boolean> = {}; expect(paso({}, v)).toBe('solar'); expect(paso({ solar: 1 }, { piedra: true })).toBe('madera'); for (const [k] of DIA) v[k as string] = true; expect(paso({}, v)).toBeNull(); expect(calor(2)).toBeGreaterThan(calor(50)); });
+});
