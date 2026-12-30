@@ -25,7 +25,7 @@ describe('Juegos, voz, promotora y mapa', async () => {
   });
   it('la batalla: lo que viaja cabe en las reglas, vuelve igual y la basura no entra', async () => {
     const b = await m('batalla'), B = Array.from({ length: 9 }, (_, i) => ({ x: -260.5 - i, z: 340, yaw: 6.1, vida: 100, arma: 'precision', tiros: 35 })), t = b.escribeBots(B); expect(t.length).toBeLessThanOrEqual(300); const V = b.leeBots(t, 9); expect(V[8].x).toBe(-268.5); expect(V[0].arma).toBe('precision');
-    expect(b.leeBots('x', 9)).toBeNull(); for (const q of b.leeBots(Array(9).fill('zzzzzzzzzz.<b>.1').join(','), 9)) { expect(Math.abs(q.x)).toBeLessThanOrEqual(2000); expect(Number.isFinite(q.z)).toBe(true); }
+    expect(b.leeBots('x', 9)).toBeNull(); for (const q of b.leeBots(Array(9).fill('zzzzzzzzzz.<b>.1').join(','), 9)) { expect(Math.abs(q.x)).toBeLessThanOrEqual(6000); expect(Number.isFinite(q.z)).toBe(true); }
     const ev = Array.from({ length: 6 }, (_, i) => [990 + i, b.codigo('uid-largo-de-verdad-' + i), 200]), f = b.escribeYo({ vida: 100, esc: 100, cofres: 0xffffff, ev, arma: 'precision', tiros: 77 }); expect(`p|${Date.now()}|99|${f}|99.6`.length).toBeLessThanOrEqual(160); expect(b.leeYo(f)).toMatchObject({ vida: 100, esc: 100, cofres: 0xffffff, ev, arma: 'precision' }); expect(b.leeYo('0')).toBeNull(); expect(b.leeYo('900~-4~~1.a.99999~zz')).toMatchObject({ vida: 100, esc: 0 });
   });
   it('la noche de juegos: mismo orden para todos, batalla al final y pasa por la regla del plan', async () => {

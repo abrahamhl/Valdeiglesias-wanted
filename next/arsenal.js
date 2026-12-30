@@ -37,7 +37,7 @@ export function creaArsenal(g, op) {
   function revienta(x, y, z, r = 8, dano = 130) {
     window.__next?.solidos?.onda(x, y, z, r); window.__next?.ruinas?.onda(x, y, z, r, dano); window.__next?.guerrilla?.onda(x, y, z, r, dano); window.__next?.rincones?.onda(x, y, z, r); window.__next?.cantera?.onda(x, y, z, r);
     g.puff(g.fireMat, x, y + .6, z, op.directo ? 6 : 14, { s0: 1, s1: 2.6, vy0: 1, vy1: 5, life: .7, spread: 5 }); g.puff(g.smokeMat, x, y + 1, z, op.directo ? 4 : 9, { s0: 1.2, s1: 2.8, vy0: 1.5, vy1: 4, life: 2.2, grow: 1.4, spread: 3 }); fogonazo(x, y + 1, z, 9); FO[(fi - 1) % FO.length].userData.t = .12; g.sfxShot('explosion', x, z); const p = g.player, dp = Math.hypot(p.x - x, p.z - z); g.sacude(lim(1.1 - dp / 60, 0, .9));
-    for (const b of [...g.brawlers, ...g.peds]) if (b.st !== 'down' && (b.room || null) === (g.S.inside || null)) { const d = Math.hypot(b.x - x, b.z - z); if (d < r) g.hitPerson(b, x, z, dano * (1 - d / r * .7)); } for (const c of [...g.cars]) { const d = Math.hypot(c.x - x, c.z - z); if (d < r + 1.5) { if (c === p.car) c.hp -= dano * .3 * (1 - d / (r + 1.5)); else g.damageCar(c, dano * 1.1 * (1 - d / (r + 2))); } }
+    for (const b of [...g.brawlers, ...g.peds]) if (b.st !== 'down' && (b.room || null) === (g.S.inside || null)) { const d = Math.hypot(b.x - x, b.z - z); if (d < r) g.hitPerson(b, x, z, dano * (1 - d / r * .7)); } for (const c of [...g.cars]) { const d = Math.hypot(c.x - x, c.z - z); if (d < r + 1.5) { if (c === p.car) c.hp -= dano * .3 * (1 - d / (r + 1.5)) / (window.__next?.coraza?.(c) ?? 1); else g.damageCar(c, dano * 1.1 * (1 - d / (r + 2))); } }
     if (!p.car && dp < r * .8 && Math.abs(p.y - y) < 5) g.S.hp -= dano * .42 * (1 - dp / r);
   }
   function lanza() {
@@ -72,7 +72,7 @@ export function creaArsenal(g, op) {
     /** Alguien te dispara desde de = {x,y,z}. punt: 0 a 1. */
     enemigo(de, punt = .5, dano = 7, k = 'pistola') {
       const p = g.player, c = p.car, d = Math.hypot(p.x - de.x, p.z - de.z), v = c ? Math.hypot(c.vx, c.vz) : Math.hypot(p.vx, p.vz), da = Math.random() < punt * lim(1.25 - d / 70, .12, 1) * lim(1.1 - v / 38, .35, 1) * (tac ? .75 : 1), y = p.y + 1.1, r = da ? .2 : 1.6; traza(de, { x: p.x + (Math.random() - .5) * r * 2, y: y + (Math.random() - .5) * r, z: p.z + (Math.random() - .5) * r * 2 }, [1, .6, .35]); fogonazo(de.x, de.y, de.z, .6); if (d < 160) g.sfxShot(k, de.x, de.z);
-      if (da) { if (c) { c.hp -= dano * .4; g.S.hp -= dano * .35; g.puff(g.sparkMat, c.x, c.mesh.position.y + .8, c.z, 3, { s0: .1, s1: .22, vy0: 1, vy1: 3, life: .3, spread: 3 }); } else g.S.hp -= dano; g.sacude(.22); g.uiSnd('hurt'); } return da;
+      if (da) { if (c) { const K = window.__next?.coraza?.(c) ?? 1; c.hp -= dano * .4 / K; g.S.hp -= dano * .35 / K; g.puff(g.sparkMat, c.x, c.mesh.position.y + .8, c.z, 3, { s0: .1, s1: .22, vy0: 1, vy1: 3, life: .3, spread: 3 }); } else g.S.hp -= dano; g.sacude(.22); g.uiSnd('hurt'); } return da;
     },
     /** Que esta gente vaya armada: b.tira = { p: puntería, cd }. */
     arma(L, punt = .4, k = 'pistola') { for (const b of L) { b.tira = { p: punt, cd: 1 + Math.random() * 2, k }; const h = new T.Mesh(forma(k), g.matCar), brazo = b.g.userData.arms?.[1]; if (brazo) { h.position.set(0, -.62, .02); brazo.add(h); } } return L; },

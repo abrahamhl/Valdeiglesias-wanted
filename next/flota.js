@@ -1,6 +1,7 @@
 // Los coches de la calle: 27 modelos (CC BY, ver CREDITOS.md) con ruedas que giran, volante, luces, interior y dos puertas.
 // El juego fabrica y mueve sus coches como siempre; aquí se les cambia la carrocería, y se mueven sus piezas (subir y bajar está en robo.js).
 import { ACABADOS, DE_SERIE } from './taller.js';
+import { viste as yermo } from './yermo.js';
 const T = window.THREE, DIR = 'next/coches/', ESC = 3.2, PI2 = Math.PI * 2;
 // cuántas veces sale cada uno en el tráfico: más utilitarios que caprichos, como en cualquier pueblo
 export const REPARTO = { hatch: { milano: 5, ace: 5, sigil: 3, compact: 2, lasley: 1, asti: 1, bav2: .5, padel: 1.4 }, civil: { kiri86: 4, kiri10: 4, riverside: 2, ace: 3, libeccio: 1, milano: 2, bav3: .9, gourami: .8, exter: .3, roadster: .3, saba: .12, pleya: .7, horiz: .35, zaeta: .5 }, suv: { urban: 5, conquer: 3, suvx: 3, titan: .35, eugene: 1.2, bokaroo: .8 }, van: { furgon: 2, lct: 2, lifted: .8 } };
@@ -128,7 +129,7 @@ float nxVinilo(vec3 p,float t){ float x=abs(p.x),z=p.z/nxDi.z,y=p.y/nxDi.y;
       G.add(cap);
     }
     if (m.neon) { F.neonT ??= brillo(); const n = new T.Mesh(new T.PlaneGeometry(W + 1.5, L + 1.4).rotateX(-Math.PI / 2), new T.MeshBasicMaterial({ map: F.neonT, color: m.neon, transparent: true, opacity: .95, blending: T.AdditiveBlending, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -6, polygonOffsetUnits: -6 })); n.position.y = .035 - baja; G.add(n); }
-    c.mesh.add(G); c.nxNeon = m.neon || null;
+    yermo(G, e, m); c.mesh.add(G); c.nxNeon = m.neon || null;
     const pl = c.mesh.children.filter((o) => o.geometry?.parameters?.width === .52); for (const o of pl) { o.userData.y0 ??= o.position.y; o.position.y = o.userData.y0 + baja; if (m.placa) { o.userData.m0 ??= o.material; o.material = placa(m.placa); } else if (o.userData.m0) o.material = o.userData.m0; }
   }
   let nt = null; const placas = {}, marcasJ = {}, brillo = () => { if (nt) return nt; const cv = document.createElement('canvas'); cv.width = cv.height = 64; const x = cv.getContext('2d'), im = x.createImageData(64, 64); for (let j = 0; j < 64; j++) for (let i = 0; i < 64; i++) { const u = Math.max(0, Math.abs(i / 31.5 - 1) - .5) / .5, v = Math.max(0, Math.abs(j / 31.5 - 1) - .72) / .28, a = Math.max(0, 1 - Math.hypot(u, v)), k = (j * 64 + i) * 4; im.data[k] = im.data[k + 1] = im.data[k + 2] = 255 * a * a; im.data[k + 3] = 255; } x.putImageData(im, 0, 0); return nt = new T.CanvasTexture(cv); };
