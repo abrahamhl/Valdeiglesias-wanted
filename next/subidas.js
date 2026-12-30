@@ -70,10 +70,10 @@ export function creaSubidas(g, pinta, op = {}) {
       L.sort((a, b) => a[0] - b[0]); for (const q of L) mallas.push(q[1]);
     },
     foto(t) { if (t?.isTexture && !vistas.has(t) && t.version > 0) { vistas.add(t); crudas.push({ t, mb: pesa(t.image?.width || 1, t.image?.height || 1) }); } },
-    /** ¿Han llegado ya todas las fotos de este objeto? Espera como mucho `max` ms y sigue adelante. */
-    listas(obj, max = 6000) {
+    /** ¿Han llegado ya todas las fotos de este objeto? Pasan delante de las fachadas. Espera como mucho `max` ms: si se rinde pronto, sale negro. */
+    listas(obj, max = 60000) {
       const L = new Set(); obj.traverse((o) => { for (const m of [].concat(o.material || [])) for (const k in m) if (m[k]?.isTexture) L.add(m[k]); }); const fin = performance.now() + max;
-      return new Promise((ok) => { const mira = () => { for (const t of L) if (t.version > 0) L.delete(t); if (!L.size || performance.now() > fin) ok(); else setTimeout(mira, 60); }; mira(); });
+      return new Promise((ok) => { const mira = () => { for (const t of L) if (t.version > 0) L.delete(t); if (!L.size || performance.now() > fin) return ok(); adelanta(crudas, L); adelanta(fotos, L); setTimeout(mira, 60); }; mira(); });
     },
     /** Una vez por fotograma. Las fotos van antes: se echan de menos más que una casa lejana. */
     antes(jugando) { const tope = !jugando ? PRESUPUESTO.portada : tactil ? PRESUPUESTO.movil : PRESUPUESTO.juego; primeroTu(); abre(); if (!vacia(fotos, tope, sube) && mallas.length) vacia(mallas, tope, sube); },
