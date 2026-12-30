@@ -5,9 +5,9 @@ import { GESTOS, gestoDe, moldea } from './manos.js';
 import { ALZA } from './armas.js';
 import { alcanza } from './punteria.js';
 const T = globalThis.window?.THREE, lim = (v, a, b) => Math.max(a, Math.min(b, v)), gira = (a) => Math.atan2(Math.sin(a), Math.cos(a));
-/** Orden del botón de cámara: detrás, primera persona, lejos y desde arriba. */
-export const siguiente = (c) => ({ 0: 3, 3: 1, 1: 2, 2: 0 })[c] ?? 0;
-export const NOMBRES = { 0: 'Detrás', 3: 'Primera persona', 1: 'Lejos', 2: 'Desde arriba' };
+/** Orden del botón de cámara: detrás, primera persona, de cine (solo al volante), lejos y desde arriba. */
+export const siguiente = (c, coche = false) => ({ 0: 3, 3: coche ? 4 : 1, 4: 1, 1: 2, 2: 0 })[c] ?? 0;
+export const NOMBRES = { 0: 'Detrás', 3: 'Primera persona', 1: 'Lejos', 2: 'Desde arriba', 4: 'De cine' };
 /** De la inclinación de la cámara del juego (.3 es el horizonte) al ángulo de la vista. */
 export const alza = (pitch) => -(pitch - .3) * 1.1;
 /** Cuánto gira la vista por cada píxel: por la mira de lejos, mucho menos. */
@@ -75,7 +75,7 @@ body.nxMi #mira49,body.nxMi #nxOj,body.nxMi #radarw,body.nxMi #nxQue,body.nxMi #
   }
   const suelta = () => { while (repon.length) repon.pop()(); if (arma && !puesto) arma.visible = false; puesto = false; };
   const api = {
-    pon, siguiente: () => pon(siguiente(S.cam)), ojos, sinCabeza, oculta, O, F, asiento,
+    pon, siguiente: () => pon(siguiente(S.cam, !!p.car && !p.car.aire && !p.car.agua && !p.car.tren)), ojos, sinCabeza, oculta, O, F, asiento,
     /** ¿La cruz va en el centro de la pantalla? */
     get centro() { return api.activa || !!window.__next?.grupo?.mira; },
     /** Primera persona elegida (también la usan los minijuegos). */

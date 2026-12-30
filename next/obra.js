@@ -2,11 +2,14 @@
 
 /** Terrenos de verdad, libres y junto a su calle. yaw: hacia dónde mira la entrada; w y d: ancho y fondo en metros. */
 export const PARCELAS = [
+  { id: 'primera', n: 'Tu primera parcela', calle: 'Camino de la Dehesa', x: 566, z: 1697, yaw: -2.8, w: 20, d: 16, precio: 2500, nivel: 1 },
   { id: 'solar', n: 'Solar de la Estación', calle: 'Avenida del Ferrocarril', x: 162.2, z: -311.3, yaw: 1.587, w: 16, d: 14, precio: 4000, nivel: 1 },
   { id: 'casa', n: 'Parcela de las afueras', calle: 'Calle Falla Caputxins', x: 453.1, z: -57.6, yaw: -.195, w: 22, d: 20, precio: 14000, nivel: 3 },
   { id: 'chalet', n: 'Parcela del chalet', calle: 'Avenida de la Constitución', x: -392.4, z: 423.5, yaw: -3.124, w: 30, d: 26, precio: 32000, nivel: 5 },
   { id: 'finca', n: 'Finca de los Marañones', calle: 'Camino de Marañones', x: 71, z: 764.2, yaw: -1.944, w: 58, d: 46, precio: 68000, nivel: 8, campo: true },
 ];
+/** ¿Cae en una parcela o en la zona del primer día? Ahí no crece monte bajo. */
+export const enParcela = (x, z, m = 3) => Math.hypot(x - 591, z - 1688) < 19 + m || PARCELAS.some((q) => Math.hypot(x - q.x, z - q.z) < Math.hypot(q.w, q.d) / 2 + m);
 export const CASAS = [{ n: 'Sin casa' }, { n: 'Casita', w: 6.4, d: 5.2, h: 2.7, precio: 3500, nivel: 1 }, { n: 'Casa', w: 9, d: 6.4, h: 2.8, precio: 11000, nivel: 3 }, { n: 'Chalet', w: 12, d: 8.4, h: 2.9, precio: 26000, nivel: 5 }, { n: 'Villa', w: 16, d: 10, h: 3.1, precio: 60000, nivel: 9 }];
 export const SUELOS = [['Tierra', 0], ['Césped', 60], ['Adoquín', 160], ['Gravilla', 80]]; // euros por cada 10 m²
 /** t: [nombre, precio, ancho, fondo, pestaña, nivel, sitio ('d' dentro, 'f' fuera, '' da igual), qué se hace] */

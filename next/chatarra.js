@@ -23,7 +23,7 @@ export function creaChatarra(g, op, { obrador, guerrilla, prog, arsenal }) {
   guerrilla.saca = saca;
   // ---------- hablar con él ----------
   const e = () => guerrilla.est(), no = ['Hasta luego', () => g.closeDlg()], frase = () => trato > 0 ? 'Hoy te lo dejo barato, que me has caído bien.' : trato < 0 ? 'A ti hoy, ni agua. Precio de turista.' : 'Aquí todo tiene precio. Hasta el perro.';
-  function hablar() { if (S.dayN !== diaT) { diaT = S.dayN; trato = 0; e().reg = 0; } g.openDialog({ name: 'Eusebio, el chatarrero', text: frase(), opts: [['Comprar material', () => tienda(true)], ['Vender material', () => tienda(false)], ...(e().reg ? [] : [['Regatear', regatea]]), ['Un chivatazo · 300 €', chiva], no] }); }
+  function hablar() { if (S.dayN !== diaT) { diaT = S.dayN; trato = 0; e().reg = 0; } g.openDialog({ name: 'Eusebio, el chatarrero', text: frase(), opts: [['Comprar material', () => tienda(true)], ['Vender material', () => tienda(false)], ...(e().reg ? [] : [['Regatear', regatea]]), ['Un chivatazo · 300 €', chiva], ...(window.__next?.armeria && !window.__next.armeria.sabido ? [['¿Dónde para Fermín hoy? · 40 €', () => window.__next.armeria.pregunta()]] : []), no] }); }
   /** El día de la chatarra pagan la mitad más. */
   const eur = (k, compro) => Math.round(precio(k, 20, compro, trato) * (!compro && window.__next?.hoy?.es('chatarra') ? 1.5 : 1));
   function tienda(compro) { g.openDialog({ name: compro ? 'Comprar' : 'Vender', text: `Llevas ${guerrilla.texto(e().mo)}. ${frase()}`, opts: [...MATS.map((k) => [`20 de ${NMAT[k].toLowerCase()} · ${euros(eur(k, compro))}`, () => cambia(k, compro)]), ['Volver', hablar]] }); }

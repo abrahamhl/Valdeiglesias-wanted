@@ -3662,7 +3662,7 @@ function updCamera(dt) {
     }
   }
   camS.spdK = lerp(camS.spdK || 0, clamp(spd / 30, 0, 1), 1 - Math.exp(-1.5 * dt));
-  let dist = (pc ? (pc.aire ? 15 : pc.isTruck || pc.agua || pc.tanque ? 11 : pc.bike ? (window.__next ? 4.4 : 5.2) : window.__next ? (fovA < 1 ? 6.5 : 5.15) : 8) + camS.spdK * (coche ? .55 : window.__next ? 1.5 : 2.5) : window.__next ? 3.9 : 4.2) * (S.cam === 1 ? 1.7 : 1), pitch = camS.pitch;
+  let dist = (pc ? (pc.aire ? 15 : pc.isTruck || pc.agua || pc.tanque ? 11 : pc.bike ? (window.__next ? 4.4 : 5.2) : window.__next ? (fovA < 1 ? 6 : 4.65) : 8) + camS.spdK * (coche ? .55 : window.__next ? 1.5 : 2.5) : window.__next ? 3.9 : 4.2) * (S.cam === 1 ? 1.7 : 1), pitch = camS.pitch;
   if (S.cam === 2 && !S.inside) { dist = 38; pitch = 1.15; }
   if (S.inside) { pitch = .58; dist = 5.2; }
   const tun = pc && pc.dentro; if (tun) { pitch = -.03; dist = 13; }

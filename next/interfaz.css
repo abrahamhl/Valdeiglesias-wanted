@@ -125,6 +125,7 @@ body.nxh #clock{background:none!important;border:0!important;padding:0!important
 body.nxh #weap{background:none!important;border:0!important;padding:0!important;filter:var(--so)}body.nxh #weap span{display:none}body.nxh #weap .ico{width:30px;height:30px}
 body.nxh #cons{background:none!important;border:0!important}
 body.nxh.menuopen #top>*,body.nxh.phoneon #top>*{opacity:1!important}
+body.nxh:not(.touch) #hint{white-space:normal;width:max-content;max-width:min(760px,60vw);text-align:center}
 body.nxh #hint,body.nxh #prompt{background:rgba(12,11,16,.5)!important;border:0!important;border-radius:8px!important;box-shadow:none!important;padding:5px 14px!important}
 body.nxh #speed{filter:var(--so)}
 #fuel36{left:auto!important;right:18px!important;bottom:12px!important;background:none!important;padding:0!important;width:120px;min-width:0!important;font-size:0!important;filter:var(--so)}#fuel36>div{margin:0!important}body:not(.reserva) #fuel36>div>div{background:#e9e4da!important}

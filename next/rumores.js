@@ -1,6 +1,7 @@
 // «Lo que cuentan»: cuatro historias que llevan a los sitios que nadie encuentra solo (la cueva, los riscos, la cantera, el monte), y el primer
 // día en el pueblo: un solar tuyo, material, casa, coche, taller y quedada. Todo se juega solo; con amigos, mejor.
 import { Molde } from './molde.js';
+import { PARCELAS } from './obra.js';
 const T = globalThis.window?.THREE, R = Math.random;
 /** [id, nombre, quién lo cuenta, lo que dice, sitio, premio] */
 export const RUMORES = [
@@ -11,8 +12,8 @@ export const RUMORES = [
 ];
 /** El primer día, en orden: [clave, qué hay que hacer, dónde, premio en €]. */
 export const DIA = [
-  ['solar', 'Ve a tu solar: te lo ha dejado tu tía abuela', 'Solar de la Estación', 0], ['piedra', 'Junta 60 de piedra para la casa', 'Cantera de Cadalso', 0], ['madera', 'Junta 40 de madera: pega a los árboles', 'El monte', 0],
-  ['casa', 'Lleva el material al solar y levanta la casa', 'Solar de la Estación', 500], ['coche', 'Recoge tu primer coche en El Chispas', 'El Chispas, mecánico', 600], ['taller', 'Cámbiale algo: color, llantas o motor', 'Talleres Pasa y Monta', 400], ['quedada', 'Queda con la gente en Canto el Guarro', 'Canto el Guarro', 1000],
+  ['solar', 'Ve a tu parcela: está al lado de casa, siguiendo el camino', 'Tu primera parcela', 0], ['piedra', 'Coge 60 de piedra del montón de al lado', 'El montón de piedra', 0], ['madera', 'Coge 40 de madera de la pila de troncos', 'La pila de troncos', 0],
+  ['casa', 'Levanta la casa en tu parcela', 'Tu primera parcela', 500], ['coche', 'Súbete a uno de tus coches', 'Tu garaje', 300], ['taller', 'Cámbiale algo en la furgoneta naranja: color, llantas o motor', 'La furgoneta-taller', 400], ['arma', 'Abre la caja verde y monta tu primera arma', 'El banco de armero', 300], ['quedada', 'Queda con la gente en Canto el Guarro', 'Canto el Guarro', 1000],
 ];
 export const PIDE = { piedra: 60, madera: 40 };
 /** Por qué paso va. e: lo apuntado { solar, casa… }; v: lo que se ve en la partida. */
@@ -70,22 +71,23 @@ export function creaRumores(g, op, { prog, guion: G, guia, finca, guerrilla, can
   function empieza(id) { const q = RUMORES.find((r) => r[0] === id); if (!q || S.inside) return false; if (S.mission) { g.hint('Termina antes lo que llevas entre manos', 2); return false; } g.clearEvtFoes(L); quita(); g.startMission2({ id: 'rum-' + id, hidden: 1, name: q[1], pay: nx().rum[id] ? Math.round(q[5] / 3) : q[5], steps: PASOS[id]() }); return true; }
 
   // ---------- el primer día ----------
-  const SOLAR = () => ({ id: 'solar', n: 'Solar de la Estación', x: 162.2, z: -311.3, yaw: 1.587, w: 16, d: 14 }), puerta = { x: 1e6, z: 1e6, r: 6, label: 'Levantar tu casa', short: 'CASA', act: () => levanta() }; g.DOORS.push(puerta);
+  /** La parcela del primer día. Quien ya tenía el solar de la Estación a medias sigue con ese. */ const cual = () => { const F = prog.nx().fincas ?? {}; return F.solar && !F.primera && !nx().dia1.casa ? 'solar' : 'primera'; }, SOLAR = () => PARCELAS.find((q) => q.id === cual()), puerta = { x: 1e6, z: 1e6, r: 6, label: 'Levantar tu casa', short: 'CASA', act: () => levanta() }; g.DOORS.push(puerta);
   const cuenta = (k) => window.__next.logros?.est.c[k] || 0;
-  const veo = () => { const f = prog.nx().fincas?.solar, m = guerrilla.junto(), c = f?.casa > 0; return { solar: !!f, piedra: c || (m.piedra || 0) >= PIDE.piedra, madera: c || (m.madera || 0) >= PIDE.madera, casa: c, coche: Object.keys(S.cars || {}).length > 0, taller: cuenta('taller') > 0, quedada: cuenta('quedada') > 0 }; };
-  let actual = null, tD = 0; const visto = new Set();
-  function adonde(k) { const s = SOLAR(); return { solar: s, casa: s, piedra: { ...lugar('cantera'), n: 'Cantera de Cadalso' }, madera: g.POI.guarro ?? { x: 473, z: 1417 }, coche: g.POI.mecanico, taller: g.POI.d_dealer ?? g.POI.dealer, quedada: null }[k]; }
+  const veo = () => { const f = prog.nx().fincas?.[cual()], m = guerrilla.junto(), c = f?.casa > 0; return { solar: !!f, piedra: c || (m.piedra || 0) >= PIDE.piedra, madera: c || (m.madera || 0) >= PIDE.madera, casa: c, coche: !!p.car?.ownId, arma: (window.__next.armeria?.hechas || 0) > 0, taller: cuenta('taller') > 0, quedada: cuenta('quedada') > 0 }; };
+  let actual = null, tD = 0, tOf = 0; const visto = new Set();
+  function adonde(k) { const s = SOLAR(); const e = window.__next.estreno, z = e ? { x: e.X, z: e.Z } : s; return { solar: s, casa: s, piedra: z, madera: z, coche: g.POI.mansion, taller: z, arma: z, quedada: null }[k]; }
   function lleva(k = actual) { if (!k) return; if (k === 'quedada') return lugares.queda('guarro'); const q = adonde(k); if (q) guia.ve({ x: q.rp?.x ?? q.x, z: q.rp?.z ?? q.z, n: DIA.find((d) => d[0] === k)[2] }); }
   function levanta() {
-    const f = prog.nx().fincas?.solar; if (!f || f.casa) return; const m = guerrilla.junto(); if ((m.piedra || 0) < PIDE.piedra || (m.madera || 0) < PIDE.madera) return g.openDialog({ name: 'Tu solar', text: `Para la casa hacen falta ${PIDE.piedra} de piedra y ${PIDE.madera} de madera. Llevas ${m.piedra || 0} y ${m.madera || 0}. La piedra está en la cantera; la madera, en cualquier pinar.`, opts: [['Llévame a la cantera', () => { g.closeDlg(); lleva('piedra'); }], ['Ahora no', () => g.closeDlg()]] });
-    if (!guerrilla.gasta({ ...PIDE })) return; f.casa = 1; f.suelo ||= 1; finca.rehace('solar'); g.uiSnd('success'); g.sacude(.3); const s = SOLAR(); for (let i = 0; i < 6; i++) g.puff(g.smokeMat, s.x + (R() - .5) * 8, g.hgt(s.x, s.z) + 1, s.z + (R() - .5) * 8, op.directo ? 1 : 4, { s0: .8, s1: 3, vy0: .5, vy1: 2, life: 1.4, spread: 3 }); g.banner('TU CASA, EN PIE', 'Entra, amuéblala y duerme. Es tuya', 4); g.save();
+    const f = prog.nx().fincas?.[cual()]; if (!f || f.casa) return; const m = guerrilla.junto(); if ((m.piedra || 0) < PIDE.piedra || (m.madera || 0) < PIDE.madera) return g.openDialog({ name: 'Tu solar', text: `Para la casa hacen falta ${PIDE.piedra} de piedra y ${PIDE.madera} de madera. Llevas ${m.piedra || 0} y ${m.madera || 0}. Tienes un montón de piedra y una pila de troncos aquí al lado.`, opts: [['Vale', () => g.closeDlg()]] });
+    if (!guerrilla.gasta({ ...PIDE })) return; f.casa = 1; f.suelo ||= 1; finca.rehace(cual()); g.uiSnd('success'); g.sacude(.3); const s = SOLAR(); for (let i = 0; i < 6; i++) g.puff(g.smokeMat, s.x + (R() - .5) * 8, g.hgt(s.x, s.z) + 1, s.z + (R() - .5) * 8, op.directo ? 1 : 4, { s0: .8, s1: 3, vy0: .5, vy1: 2, life: 1.4, spread: 3 }); g.banner('TU CASA, EN PIE', 'Entra, amuéblala y duerme. Es tuya', 4); g.save();
   }
   function hecho(k) { const q = DIA.find((d) => d[0] === k), n = nx(); n.dia1[k] = 1; if (q[3]) { S.money += q[3]; g.updMoney(); } prog.da(50, 'primer día'); const s = paso(n.dia1, veo()), i = DIA.findIndex((d) => d[0] === k) + 1; g.save(); if (!s) return g.banner('YA ERES DEL PUEBLO', 'Casa, coche y gente. Ahora, lo que tú quieras', 5); setTimeout(() => { if (!S.mission && !g.cine) g.hint(`Primer día, ${i} de ${DIA.length}${q[3] ? ` · +${q[3]} €` : ''}. Ahora: ${DIA.find((d) => d[0] === s)[1].toLowerCase()}`, 5); }, 2600); }
   function mira() {
     const n = nx(), v = veo(); /* quien ya tenía media vida hecha no empieza de cero */ if (!n.dia1.on) { n.dia1.on = 1; if ((S.chap || 0) > 2 || prog.nivel > 6) for (const [k] of DIA) n.dia1[k] = 1; } actual = null; for (const [k] of DIA) if (!n.dia1[k]) { actual = k; break; }
-    const s = SOLAR(), d = Math.hypot(p.x - s.x, p.z - s.z), f = prog.nx().fincas?.solar; if (actual === 'solar' && !f && d < 26 && !S.inside && finca.listo) { prog.nx().fincas.solar = { casa: 0, suelo: 0, cosas: [] }; finca.rehace('solar'); g.uiSnd('success'); g.banner('ESTE SOLAR ES TUYO', 'Tu tía abuela lo dejó escrito. La casa la pones tú', 4); }
-    const abre = f && !f.casa && !n.dia1.casa; puerta.x = abre ? s.x : 1e6; puerta.z = abre ? s.z : 1e6; if (actual === 'coche' && !v.coche && Math.hypot(p.x - (g.POI.mecanico?.x ?? 1e6), p.z - (g.POI.mecanico?.z ?? 1e6)) < 18 && !S.inside) { S.cars.chatarra = { n: 'Utilitario de desguace' }; g.save(); g.spawnOwned('chatarra', p.x + 3, p.z + 3); g.banner('TU PRIMER COCHE', '«Arranca, frena y casi todas las puertas cierran». Regalo de El Chispas', 4.4); return; }
-    if (actual && v[actual]) hecho(actual);
+    if (actual === 'solar' && !n.dia1.di && !S.mission && !g.uiOpen() && !p.car && (tOf += .7) > 9) { n.dia1.di = 1; g.save(); guia.ofrece({ tipo: 'casa', n: 'Tienes una parcela', txt: 'Aquí al lado, con piedra, madera, un taller y un banco de armero. Ve cuando te apetezca: el pueblo es tuyo', si: 'Llévame', no: 'Luego', seg: 16, al: () => lleva() }); }
+    const s = SOLAR(), d = Math.hypot(p.x - s.x, p.z - s.z), f = prog.nx().fincas?.[cual()]; if (!n.dia1.solar && !f && d < 26 && !S.inside && finca.listo) { prog.nx().fincas[cual()] = { casa: 0, suelo: 0, cosas: [] }; finca.rehace(cual()); g.uiSnd('success'); g.banner('ESTA PARCELA ES TUYA', 'Tu tía abuela lo dejó escrito. La casa la pones tú', 4); }
+    const abre = f && !f.casa && !n.dia1.casa; puerta.x = abre ? s.x : 1e6; puerta.z = abre ? s.z : 1e6;
+    for (const [k] of DIA) if (!n.dia1[k] && v[k]) { hecho(k); break; } // en el orden que sea
   }
   return {
     empieza, arana, paso: () => actual, lleva, levanta, veo, vivas, get L() { return L; }, get oro() { return oro; }, PASOS,

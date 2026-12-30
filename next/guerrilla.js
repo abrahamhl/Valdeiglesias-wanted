@@ -173,7 +173,7 @@ export function creaGuerrilla(g, op, { prog, arsenal, bandas, salas, comarca, ex
     if (['hacha', 'pico', 'pala'].includes(id)) e.h[id] = 1; else if (id === 'banco2') { e.nb = 2; g.banner('BANCO DE ARMERO', 'Muros de hierro, granadas y armas largas', 3.2); } else if (id === 'balas') { S.ammo += 30; g.updWeapHUD(); } else if (id === 'vendas') S.hp = 100; else arsenal.da(id, id === 'escopeta' ? 12 : id === 'fusil' ? 60 : 3); avisa(r[0].split(' · ')[0] + ': hecho'); guarda(); return true;
   }
   function banco(b, pag = 0) {
-    const e = est(), t = junta(fondos(b)), L = Object.entries(RECETAS).filter(([k, r]) => r[2] <= e.nb && !(e.h[k]) && !(k === 'banco2' && e.nb > 1)), Q = L.slice(pag * 5, pag * 5 + 5); g.openDialog({ name: e.nb > 1 ? 'Banco de armero' : 'Banco de trabajo', text: `Tienes a mano: ${texto(t)}.`, opts: [...Q.map(([k, r]) => [`${r[0]} — ${texto(r[1])}${llega(t, r[1]) ? '' : ' (te falta)'}`, () => { if (fabrica(k, b)) banco(b, pag); }]), ...(L.length > 5 ? [['Ver más', () => banco(b, (pag + 1) % Math.ceil(L.length / 5))]] : []), no] });
+    const e = est(), t = junta(fondos(b)), L = Object.entries(RECETAS).filter(([k, r]) => r[2] <= e.nb && !(e.h[k]) && !(k === 'banco2' && e.nb > 1)), Q = L.slice(pag * 5, pag * 5 + 5); g.openDialog({ name: e.nb > 1 ? 'Banco de armero' : 'Banco de trabajo', text: `Tienes a mano: ${texto(t)}.`, opts: [...Q.map(([k, r]) => [`${r[0]} — ${texto(r[1])}${llega(t, r[1]) ? '' : ' (te falta)'}`, () => { if (fabrica(k, b)) banco(b, pag); }]), ...(L.length > 5 ? [['Ver más', () => banco(b, (pag + 1) % Math.ceil(L.length / 5))]] : []), ...(window.__next?.armeria ? [['Armas por piezas', () => window.__next.armeria.banco()]] : []), no] });
   }
   /** Saquear el almacén de otro. */
   function saquea(b) {

@@ -1,5 +1,6 @@
 // El monte: 43 km de caminos de tierra reales (OpenStreetMap), terreno sin el escalón que ponía el juego a 1.500 m del centro,
 // agarre según lo que se pise y lo que se lleve, baches, polvo y el mapa con sus pistas.
+import { enParcela } from './obra.js';
 import { creaPuntos } from './humo.js';
 import { creaParche } from './parche.js';
 import { canto } from './granito.js';
@@ -58,7 +59,7 @@ export function creaCampo(g, op, pueblo) {
     const o = g.scene.children.find((q) => q.isInstancedMesh && q.geometry.type === 'IcosahedronGeometry' && q.geometry.parameters.detail === 1 && q.material.isMeshLambertMaterial && q.boundingSphere); if (!o) return;
     let s = 11; const az = () => (s = (s * 16807) % 2147483647) / 2147483647, L = new Map(), M = new T.Matrix4(), P = new T.Vector3(), Q = new T.Quaternion(), E = new T.Vector3(), Y = new T.Vector3(0, 1, 0), C = new T.Color(); let n = 0;
     for (const { p } of C0()) for (let i = 1; i < p.length; i++) { const [ax, az0] = p[i - 1], [bx, bz] = p[i], l = Math.hypot(bx - ax, bz - az0); for (let d = az() * 7; d < l; d += 3 + az() * 6) {
-      const k = d / l, a = az() * 6.283, r = 2.6 + az() ** 1.7 * 26, x = ax + (bx - ax) * k + Math.cos(a) * r, z = az0 + (bz - az0) * k + Math.sin(a) * r, e = .45 + az() * .75; if (Math.max(Math.abs(x), Math.abs(z)) > 1790 || mide(x, z) < .5 + e || g.roadHitEx(x, z, 3)) continue; tmp.x = x; tmp.z = z; g.collideCircle(tmp, .8, 0); if (Math.hypot(tmp.x - x, tmp.z - z) > .01) continue;
+      const k = d / l, a = az() * 6.283, r = 2.6 + az() ** 1.7 * 26, x = ax + (bx - ax) * k + Math.cos(a) * r, z = az0 + (bz - az0) * k + Math.sin(a) * r, e = .45 + az() * .75; if (Math.max(Math.abs(x), Math.abs(z)) > 1790 || mide(x, z) < .5 + e || g.roadHitEx(x, z, 3) || enParcela(x, z)) continue; tmp.x = x; tmp.z = z; g.collideCircle(tmp, .8, 0); if (Math.hypot(tmp.x - x, tmp.z - z) > .01) continue;
       const q = Math.floor(x / 400) + ',' + Math.floor(z / 400); if (!L.has(q)) L.set(q, []); L.get(q).push([M.compose(P.set(x, g.hgt(x, z) + e * .34, z), Q.setFromAxisAngle(Y, a), E.set(e, e * (.6 + az() * .4), e)).clone(), C.set(['#59663a', '#6b6f3f', '#77703d', '#4d5c38'][az() * 4 | 0]).multiplyScalar(.85 + az() * .3).clone()]); n++; } }
     const G = op.directo ? canto(1, .95, 1, 5, op.directo ? 2 : 3, false) : new T.IcosahedronGeometry(1, 1); // en ordenador el bosque le pone hojas de verdad (copas.js)
     for (const A of L.values()) { const m = new T.InstancedMesh(G, o.material, A.length); A.forEach(([a, c], i) => { m.setMatrixAt(i, a); m.setColorAt(i, c); }); m.computeBoundingSphere(); m.castShadow = false; m.receiveShadow = false; g.scene.add(m); matas.push(m); } suelo.matas = n;
