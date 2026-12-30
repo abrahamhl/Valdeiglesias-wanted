@@ -30,13 +30,15 @@ export function creaPorte(g, op, { arsenal, gente, vista, alza }) {
     // el arma cuelga del hueso de la mano con el giro justo del agarre: vaya donde vaya la mano, va bien cogida
     const s = B.hand_r.getWorldScale(v()).x; M2.compose(ag.r.m, ag.r.q, UNO).invert(); if (ge === 'mango') M2.multiply(M.makeRotationFromQuaternion(TILT)); a.matrix.copy(M.makeScale(1 / s, 1 / s, 1 / s).multiply(M2)); a.matrixWorldNeedsUpdate = true;
     for (const [n, q] of ag.r.dedos) { guarda(B[n]); B[n].quaternion.copy(q); }
-    const larga = ge === 'larga', e = estado(gr), z = COZ[k] ?? COZ.pistola; e.k = hacia(e.k, apunta ? 1 : 0, apunta ? 15 : 9, dt); e.coz = e.coz < .002 ? 0 : e.coz * Math.exp(-z[2] * dt); const m = e.k * e.k * (3 - 2 * e.k);
+    const larga = ge === 'larga', e = estado(gr), z = COZ[k] ?? COZ.pistola; e.k = hacia(e.k, apunta ? 1 : 0, apunta ? 15 : 9, dt); e.coz = e.coz < .002 ? 0 : e.coz * Math.exp(-z[2] * dt); const m = e.k * e.k * (3 - 2 * e.k); if (e.arma !== k) { if (e.arma) { e.k = 0; e.saca = 1; } e.arma = k; } e.saca = Math.max(0, (e.saca || 0) - dt * 3.2);
+    // vivo: respira, el paso mueve el arma, al cambiarla sube desde la cadera y al recargar la mano baja a por el cargador
+    e.v = hacia(e.v || 0, suya ? Math.hypot(p.vx || 0, p.vz || 0) : 0, 8, dt); e.p = (e.p || 0) + dt * (1.7 + e.v * 2.1); const rec = suya && window.__next?.cargador?.recargando ? 1 : 0; e.r = hacia(e.r || 0, rec, 9, dt); e.rt = rec ? (e.rt || 0) + dt : 0; const an = Math.min(1, e.v / 5), vy = Math.sin(e.p * 2) * (.004 + an * .016), vx = Math.cos(e.p) * (.004 + an * .014), giro = Math.sin(e.p * .7) * .008 + vx * .8;
     if (W?.gun && (m > .01 || larga)) {
       const c = e.coz * m; espalda(B, yaw, (.09 - pit * .3) * m - c * z[1] * .5); // se echa un poco adelante, la espalda acompaña a la mirada y encaja el golpe
       const C = B.upperarm_l.getWorldPosition(v()).add(B.upperarm_r.getWorldPosition(v())).multiplyScalar(.5).clone(), de = v().set(-Math.cos(yaw), 0, Math.sin(yaw)).clone();
-      QT.setFromEuler(E.set(.62, yaw + .72, .1)); Qm.setFromEuler(E.set(-pit - c * z[1], yaw, 0)); QT.slerp(Qm, m); const f = v().set(0, 0, 1).applyQuaternion(Qm).clone();
-      const alto = C.clone().addScaledVector(f, (larga ? .33 : .44) - c * z[0]).addScaledVector(ARRIBA, (larga ? .055 : .13) + c * z[0] * .35).addScaledVector(de, larga ? .13 : .03), X = C.addScaledVector(v().set(Math.sin(yaw), 0, Math.cos(yaw)), .2).addScaledVector(ARRIBA, -.27).addScaledVector(de, .13).lerp(alto, m), w = larga ? 1 : m;
-      const polo = v().copy(ARRIBA).multiplyScalar(-1).addScaledVector(de, .55).clone(); brazo(B, 'r', ag.r, X, QT, polo, w); polo.set(0, -1, 0).addScaledVector(de, -.45); brazo(B, 'l', ag.l, X, QT, polo, w); if (w > .5) for (const [n, q] of ag.l.dedos) { guarda(B[n]); B[n].quaternion.copy(q); }
+      QT.setFromEuler(E.set(.62, yaw + .72, .1)); Qm.setFromEuler(E.set(-pit - c * z[1] + vy * .9 + e.r * .38 + e.saca * .7, yaw + giro + e.r * .22, giro * 1.6 - e.r * .3)); QT.slerp(Qm, m); const f = v().set(0, 0, 1).applyQuaternion(Qm).clone();
+      const alto = C.clone().addScaledVector(f, (larga ? .33 : .44) - c * z[0]).addScaledVector(ARRIBA, (larga ? .055 : .13) + c * z[0] * .35 + vy - e.r * .07 - e.saca * .22).addScaledVector(de, (larga ? .13 : .03) + vx), X = C.addScaledVector(v().set(Math.sin(yaw), 0, Math.cos(yaw)), .2).addScaledVector(ARRIBA, -.27).addScaledVector(de, .13).lerp(alto, m), w = larga ? 1 : m;
+      const polo = v().copy(ARRIBA).multiplyScalar(-1).addScaledVector(de, .55).clone(); brazo(B, 'r', ag.r, X, QT, polo, w); polo.set(0, -1, 0).addScaledVector(de, -.45); const XL = e.r > .02 ? X.clone().addScaledVector(ARRIBA, -.3 * e.r * Math.abs(Math.sin(e.rt * 4.2))).addScaledVector(de, -.1 * e.r) : X; brazo(B, 'l', ag.l, XL, QT, polo, w); if (w > .5) for (const [n, q] of ag.l.dedos) { guarda(B[n]); B[n].quaternion.copy(q); }
     }
     if (suya) mia = a; return a;
   }

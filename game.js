@@ -1774,8 +1774,8 @@ function pedPos(p) {
 function pedNormal(p) { const s = p.seg, d = p.fromA ? 1 : -1; return [-s.dz * d * p.side, s.dx * d * p.side]; }
 function updPed(p, dt) {
   if (p.st === 'down') {
-    p.tm -= dt; p.vy -= 20 * dt; p.y += p.vy * dt; if (p.y < 0) { p.y = 0; p.vy = 0; p.vx *= .4; p.vz *= .4; }
-    p.x += p.vx * dt; p.z += p.vz * dt; p.vx *= Math.exp(-3 * dt); p.vz *= Math.exp(-3 * dt);
+    p.tm -= dt; p.vy -= 20 * dt; p.y += p.vy * dt; const nx = !!window.__next; if (p.y < 0) { const bota = nx && p.vy < -3; p.y = 0; p.vy = bota ? -p.vy * .22 : 0; const roce = !nx ? .4 : bota ? .72 : 1; p.vx *= roce; p.vz *= roce; } // en Next vuela sin freno, rebota y se arrastra
+    p.x += p.vx * dt; p.z += p.vz * dt; const fr = Math.exp(-(nx ? p.y > .04 ? .25 : 4.2 : 3) * dt); p.vx *= fr; p.vz *= fr;
     if (collideCircle(p, .3, 0)) { p.vx *= .3; p.vz *= .3; }
     p.g.rotation.x = lerp(p.g.rotation.x, -Math.PI / 2, 1 - Math.exp(-6 * dt));
     p.g.position.set(p.x, hgt(p.x, p.z) + p.y + .15, p.z);
