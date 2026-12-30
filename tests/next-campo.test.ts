@@ -5,7 +5,7 @@ const { pasoCaida, pasoVela, haySalto, margen, posada } = await import('../next/
 // @ts-expect-error módulo del juego en JavaScript
 const { CIMAS, SECRETOS, premioDiana, pitido } = await import('../next/cumbres.js');
 // @ts-expect-error módulo del juego en JavaScript
-const { CARRIL, PUERTAS, tumido, entera } = await import('../next/palacio.js');
+const { CARRIL, PUERTA, trozos } = await import('../next/mansion.js');
 // @ts-expect-error módulo del juego en JavaScript
 const { rotulos, TONOS } = await import('../next/neones.js');
 
@@ -38,12 +38,13 @@ describe('riscos y secretos', () => {
 });
 
 describe('mansión y neones', () => {
-  it('el carril va de una puerta a la otra sin curvas imposibles para un coche', () => {
-    expect(CARRIL[0]).toEqual([PUERTAS[0].x, PUERTAS[0].z]); expect(CARRIL.at(-1)).toEqual([PUERTAS[1].x, PUERTAS[1].z]); for (const p of PUERTAS) expect(p.hueco).toBeGreaterThan(8);
+  it('la entrada va del camino al patio por la verja sin curvas imposibles para un coche', () => {
+    expect(CARRIL).toContainEqual([PUERTA.x, PUERTA.z]); expect(PUERTA.hueco).toBeGreaterThan(8);
     for (let i = 1; i + 1 < CARRIL.length; i++) { const [a, b, c] = [CARRIL[i - 1], CARRIL[i], CARRIL[i + 1]], q = Math.atan2(b[1] - a[1], b[0] - a[0]) - Math.atan2(c[1] - b[1], c[0] - b[0]); expect(Math.abs(Math.atan2(Math.sin(q), Math.cos(q)))).toBeLessThan(0.95); }
   });
-  it('el arco túmido es más ancho por dentro que en el arranque, y simétrico', () => {
-    const m = tumido(4), t = entera(m); expect(Math.max(...m.map((p: number[]) => Math.abs(p[0])))).toBeGreaterThan(Math.abs(m[0][0])); expect(t[0][0]).toBeCloseTo(-t.at(-1)[0], 6);
+  it('una pared con puerta y ventana deja el hueco justo: ni un trozo tapa el paso', () => {
+    const t: number[][] = trozos(10, 3, [{ u: 7, w: 2, y: 1, h: 1 }, { u: 2, w: 2, y: 0, h: 2.4 }]), area = t.reduce((a, [p, q, r, s]) => a + (q - p) * (s - r), 0); expect(area).toBeCloseTo(30 - 2 - 4.8, 6);
+    const tapa = (u: number, y: number) => t.some(([p, q, r, s]) => u > p && u < q && y > r && y < s); expect(tapa(2, 1)).toBe(false); expect(tapa(7, 1.5)).toBe(false); expect(tapa(7, .5)).toBe(true); expect(tapa(2, 2.7)).toBe(true); expect(tapa(4.5, 1)).toBe(true);
   });
   it('cada cartel colgado da un marco que mira a la calle, y los quitados no', () => {
     const m = (x: number, ry: number, w = 3) => ({ parent: {}, geometry: { parameters: { width: w, height: 1 } }, position: { x, y: 3, z: 0 }, rotation: { y: ry } }), L = rotulos([m(0, 0), m(5, Math.PI / 2), { ...m(9, 0), parent: null }, m(4, 0, .3)]);
