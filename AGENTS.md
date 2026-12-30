@@ -31,6 +31,7 @@ npm run -s mapa -- libre            siguiente número de bloque y de interior
 | Modo limpio y lado oscuro, coche con GPS y robo, éxitos | `docs/next.md`, «Modo limpio, coche y éxitos» |
 | Modo guerrilla: bases, materiales, chatarrería, asaltos y peñas en la sala | `docs/next.md`, «Modo guerrilla» |
 | Cantera y material suelto, escalar, misiles, misiones de sitios, primer día, enemigos en corro, choques | `docs/next.md`, «Con peso, con vida y con sitio» |
+| Monte, iglesia y castillo, muebles de Blender, armas por piezas, cámara de cine, partida sola o con amigos | `docs/next.md`, «Mapa fiel, calle viva y armas» |
 | Rincones, planos de edificios, cochera municipal, La Caja, choques, lo especial de cada día | `docs/next.md`, «Reformar el pueblo» |
 | Next: coches, taller, casas, amigos, app de Android | `.agents/skills/next/SKILL.md` y `docs/next.md` |
 | Potencial, licencias y colaborar con otros juegos | `docs/estrategia.md` |

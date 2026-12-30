@@ -169,6 +169,11 @@ Las emisoras de Trap, Rap de EEUU, Reggaetón, Afro y Techno son radios reales q
 - Romería: https://www.sanmartindevaldeiglesias.es/wp-content/uploads/noticias-anteriores/1185_romeria.pdf
 - Central nuclear, base militar, búnker, mansión y Anillo del Eifel: inventados para el juego.
 
+## Monte, monumentos y muebles de la 0.15.0
+- Altura y sitio de los árboles: MDS normalizado y ortofoto PNOA, © Instituto Geográfico Nacional, CC BY 4.0 <https://www.ign.es>. La ortofoto sirvió también para la plaza de la iglesia y la cerca del castillo.
+- Cortafuegos: © colaboradores de OpenStreetMap, ODbL.
+- Muebles de calle (`next/muebles-datos.js`) y láminas de carga (`next/carga/`): propios. Los muebles se hacen con Blender (`scripts/blender/muebles.py`).
+
 ## Letras de la interfaz de Next
 - **UnifrakturCook** (`fuentes/gotica.woff2`), de j. 'mach' wust sobre un trabajo de Peter Wiegel. Licencia SIL Open Font License 1.1. <https://fonts.google.com/specimen/UnifrakturCook>
 - **Anton** (`fuentes/anton.woff2`), de Vernon Adams y The Anton Project Authors. Licencia SIL Open Font License 1.1. <https://fonts.google.com/specimen/Anton>

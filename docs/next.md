@@ -129,7 +129,7 @@ Para rehacer los recursos: `scripts/next-gente.mjs`, `npm run modelos -- next/ge
 - **Calles y edificios:** al dibujar los 5979 edificios del Catastro y las calles sobre la ortofoto, coinciden a simple vista en la zona revisada (centro, unos 280 × 240 m).
 - **Relieve:** el del juego (25 m) frente al oficial de 5 m, en 1,6 × 1,6 km: 1,22 m de error medio (RMS), 2,46 m en el 95 % y 8,1 m el peor. En las calles, 1,00 m. El de 5 m viene en metros enteros, así que parte es redondeo.
 - **Horizonte:** calculado con el modelo de elevaciones del IGN desde el centro del pueblo. El monte más alto a la vista queda al oeste, a 5,8 km y 6° sobre el horizonte. Es fijo: no cambia al moverse por el mapa.
-- **Iglesia, castillo y plaza de toros:** salen ya de su planta del Catastro, la misma de `data.json` → `cat`, contrastada con la ortofoto. La iglesia lleva crucero, cabecera, cubierta de pizarra y torre; el castillo, patio abierto, tres torres redondas, torre del homenaje al noreste y barbacana.
+- **Iglesia, castillo y plaza de toros:** salen ya de su planta del Catastro, la misma de `data.json` → `cat`, contrastada con la ortofoto. La iglesia lleva crucero, cabecera, cubierta de pizarra y torre; el castillo, patio abierto, tres torres redondas, torre del homenaje al noreste y barbacana. Desde la 0.15.0, `next/monumentos.js` pone lo de alrededor: la plaza alta de la iglesia sobre la calle de abajo y la cerca del castillo con su camino y su patio.
 - **Estimado, sin medida:** todas las alturas (salvo la barbacana, unos 4 m), las ventanas, las portadas, la puerta del castillo y el sitio exacto de la torre de la iglesia.
   Fuentes: <https://www.escapadarural.com/que-hacer/san-martin-de-valdeiglesias/castillo-de-la-coracera> · <https://todosobremadrid.com/que-hacer/iglesia-de-san-martin-obispo-de-san-martin-de-valdeiglesias/>
 - **Carrefour:** en la ortofoto la nave está al noroeste de donde la pone el juego, que cae en el aparcamiento. No se ha movido: de ahí dependen la tienda y un garaje.
@@ -174,7 +174,7 @@ Para rehacer los recursos: `scripts/next-gente.mjs`, `npm run modelos -- next/ge
 - **Conducción** (`fisica.js`): aceleración y topes más bajos, la cámara más cerca y golpes menos dañinos. La policía (`carPhys` en `game.js`, detrás de `window.__next`) acelera como tú, y aprieta (`car.tiron`) solo cuando se queda atrás.
 - **Motores** (`motor.js`): ocho grabaciones reales a cuatro alturas de vueltas, que se funden según revoluciones y carga. `DE` dice qué motor lleva cada coche.
 - **Armas** (`disparos.js`, `arsenal.js`): chasquido, cuerpo y cola de grabaciones reales, disparados en el mismo fotograma que el fogonazo.
-- **Mansión** (`palacio.js`): estilo «Palacio de neón» por defecto. Carretera de puerta a puerta (`CARRIL`, `PUERTAS`) y torre desde la que saltar. Los otros estilos siguen en Reformas.
+- **Mansión** (`palacio.js`): la de 0.7; desde la 0.15.0 manda el chalé mediterráneo (ver «Mapa fiel, calle viva y armas»). Estilo «Palacio de neón» Carretera de puerta a puerta (`CARRIL`, `PUERTAS`) y torre desde la que saltar. Los otros estilos siguen en Reformas.
 - **Saltar** (`salto.js`): desde un borde o ladera se elige paracaídas o ala delta. En el aire: Espacio, paracaídas; E, ala delta; X, traje.
 - **Riscos y secretos** (`cumbres.js`): ocho riscos sobre cimas reales (los nombres son inventados), con cofre y dianas, y doce secretos que se buscan de oído.
 - **Encargos** (`guia.js`): quien ofrece trabajo está en la calle y te llama; y suena el móvil de vez en cuando.
@@ -302,8 +302,25 @@ Recoger → construir → cuidar → defender, y que cada sitio sirva para algo.
 - **Golpes:** `next/choques.js` suma golpe, chapa, cristal y piezas según fuerza y peso; el atropellado sale según la velocidad (rebota y se arrastra). `next/golpeo.js` lleva la mano hasta el cuerpo. `next/porte.js`: respirar, sacar el arma y recargar.
 - **Escalar:** `next/escalada.js`, botón «ESCALAR» en cualquier pared o risco. **Aire:** `next/fijador.js`, el heli y el caza fijan blanco y tiran misiles.
 - **Farmear:** `next/cantera.js` (pico, dinamita, excavadora, pedidos) y `next/suelto.js` (el material cae y rueda; se coge pasando por encima). La cantera está en (−325, 1548): **el Cadalso real queda fuera del mapa**.
-- **Misiones que enseñan sitios:** `next/rumores.js`. Cuatro rumores (cueva, risco, tesoro, cantera) y el primer día en siete pasos: solar regalado, 60 de piedra y 40 de madera, casa, coche regalado, taller y quedada. No sale a quien ya va por el capítulo 3 o más.
+- **Misiones que enseñan sitios:** `next/rumores.js`. Cuatro rumores (cueva, risco, tesoro, cantera) y el primer día en siete pasos: (cambiado en la 0.15.0: ocho pasos en cualquier orden y junto a casa) solar regalado, 60 de piedra y 40 de madera, casa, coche regalado, taller y quedada. No sale a quien ya va por el capítulo 3 o más.
 - **Enemigos:** `next/cuadrilla.js`. Esperan en corro junto a la lumbre, cada uno con su ropa y altura, y si te ven de cerca llegan andando desde fuera de cámara.
 - **Sucesos:** meteorito y procesión de velas (solo de noche) en `next/sucesos.js`.
 - **Arte:** roca, tierra y árboles nuevos (`granito.js`, `molde.js`, `bosque.js`), Ayuntamiento completo (`consistorio.js`) y tapia de la mansión.
 - **Pendiente:** en calidad «medio» las texturas pasan del tope (unos 980 MB contra 700); ya ocurría en la 0.13.0. El atlas de fachadas y la ropa a 1024 son lo que más pesa.
+
+## Mapa fiel, calle viva y armas (30-12, app 0.15.0)
+
+- **Conducir:** el coche pisa el suelo en los baches, cae con gravedad normal y no explota al aterrizar. `next/cine.js`: seis planos de cámara; la normal va a 4,65 m. La moto conserva sus saltos.
+- **Policía:** se baja, habla antes de detener y no se atropella sola. Nada aparece delante de ti.
+- **Carga:** `next/carga.js`, láminas propias en `next/carga/` con movimiento y avance real.
+- **Monte:** `pinar.js` (formas de pino), `arboleda.js` (cada árbol con la altura del MDS del IGN) y `cortafuegos.js` (trazas de OpenStreetMap, con piedras).
+- **Iglesia y castillo:** `monumentos.js`. `tala()` quita los árboles del mapa que caen dentro. La puerta de la iglesia está en la portada de poniente (`valle.js`, `puertas`).
+- **Fachadas:** la planta baja va por tramos y cada portal nace en su acera (`plantas` y `tramos` en `game.js`). `g.PORTALES` guarda cada puerta de casa: [x, z, hacia fuera, umbral, dintel].
+- **Muebles de Blender:** `scripts/blender/muebles.py` modela las piezas y Cycles hornea la sombra en los vértices → `next/muebles-datos.js`. `portal()` en `detalle.js` decide qué hay en cada puerta. Para otra pieza: función nueva, a `PIEZAS`, y su línea en `piezas()`.
+- **Vecinos:** `ligera.js`, menos triángulos de lejos. No se visten hasta tener la ropa en la gráfica (`subidas.listas`): si no, salen negros.
+- **Teléfono:** «Qué hacer ahora» (`ahora()` en `movil.js`) y apps por grupos (`GRUPOS`). Con el menú o el teléfono abiertos se esconden los avisos (`interfaz.css`).
+- **Rótulos flotantes:** `rotuloCerca` (`game.js`) los desvanece cuando la cámara se pega.
+- **Armas:** `forja.js` (cuentas) y `armeria.js` (piezas, banco, cajas y Fermín, que compra y vende de 16 a 6 h en cuatro sitios que rotan). Los portes solo salen con el lado oscuro.
+- **Primer día:** `estreno.js` y `rumores.js`: parcela junto a casa, piedra, madera, taller y banco de armero en la misma zona, en cualquier orden y sin cortar el paso.
+- **Online:** `partida.js`: solo, con amigos (código) o pueblo abierto. La voz y la posición van directas entre aparatos cuando la red deja. La partida privada se oculta en el juego, pero su posición pasa por el nodo público; vecinos y tráfico son de cada uno.
+- **Coste (30-12):** mínimo y bajo dentro de presupuesto. «Medio» se pasa en texturas (854 MB, tope 700): son interiores subidos por adelantado para no dar tirón al entrar.
