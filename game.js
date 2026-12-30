@@ -1134,10 +1134,13 @@ function bldGeom(b, B) {
   const y0 = mn - 1.2, ground = mx, h = b.fl * ALT_PL + .35, top = ground + h;
   b.top = top; b.base = mn;
   const P = (lx, y, lz) => [x + lx * c - lz * s, y, z + lx * s + lz * c];
-  const ref = [x, ground + h / 2, z];
+  let ref = [x, ground + h / 2, z]; const centro = ref;
   const W = B.wall[b.type], tcol = b.tint ? tint(b.tint, rr(.97, 1.03)) : tint(WHITE, rr(.9, 1.02));
   const wall = (ax, az, bx, bz) => {
     const L = Math.hypot(bx - ax, bz - az), uu = Math.max(1, Math.round(L / 3.2)), ug = Math.max(.5, Math.round(L / 6.4 * 2) / 2);
+    // Planta del Catastro con entrantes: el centro de la casa puede quedar por delante de la pared y salía del revés (invisible
+    // desde la calle). La referencia es un punto de dentro, pegado a esa pared.
+    if (b.real && L > .01) { const A = P(ax, 0, az), D = P(bx, 0, bz), qx = (A[0] + D[0]) / 2, qz = (A[2] + D[2]) / 2, ex = (D[2] - A[2]) / L * .06, ez = -(D[0] - A[0]) / L * .06, sg = bInside(b, qx + ex, qz + ez) ? 1 : -1; ref = [qx + ex * sg, centro[1], qz + ez * sg]; }
     const gTop = ground + ALT_PL, v0 = (y0 - ground) / ALT_PL, shop = L > 4.5 ? shopWall(b, P(ax, 0, az), P(bx, 0, bz)) : 0;
     if (shop) { const n = Math.max(1, Math.round(L / 6.4)), k = Math.floor(shopHash(b.x + ax, b.z + az) * SHOPN) / SHOPN, ua = shop > 0 ? k : k + n / SHOPN, ub = shop > 0 ? k + n / SHOPN : k; B.shop.face([P(ax, ground, az), P(bx, ground, bz), P(bx, gTop, bz), P(ax, gTop, az)], tcol, [[ua, 0], [ub, 0], [ub, 1], [ua, 1]], ref); if (ground - y0 > .02) B.det.face([P(ax, y0, az), P(bx, y0, bz), P(bx, ground, bz), P(ax, ground, az)], SHOP_ZOC, null, ref); }
     else W.gr.face([P(ax, y0, az), P(bx, y0, bz), P(bx, gTop, bz), P(ax, gTop, az)], tcol, [[0, v0], [ug, v0], [ug, 1], [0, 1]], ref);
