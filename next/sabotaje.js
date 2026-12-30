@@ -1,9 +1,9 @@
 // Los negocios y los sitios importantes no se pueden derribar: se sabotean. Cada uno tiene su cuadro de luz en la calle. Cierra unas horas,
 // el dueño se entera y pone vigilancia, y también puedes arreglarlo. Solo negocios inventados del juego: con los de verdad del pueblo, nada.
 /** [lugar del mapa, cómo se le llama, quién manda, lo que paga la competencia] */
-export const NEGOCIOS = [['d_dealer', 'Talleres Pasa y Monta', 'Pasa', 420], ['clandestino', 'La nave del Titi', 'El Titi', 650], ['chatarra', 'La chatarrería', 'El chatarrero', 380], ['airsoft', 'Airsoft El Polígono', 'El del airsoft', 360], ['pc_garaje', 'Garaje La Garnacha', 'La Garnacha', 400], ['pc_super', 'Súper La Garnacha', 'La Garnacha', 400], ['parkour', 'La Obra', 'El capataz', 520], ['cubil', 'El Cubil', 'Papi', 700]];
+export const NEGOCIOS = [['d_betsmv', 'La Caja', 'La directora', 300], ['d_dealer', 'Talleres Pasa y Monta', 'Pasa', 420], ['clandestino', 'La nave del Titi', 'El Titi', 650], ['chatarra', 'La chatarrería', 'El chatarrero', 380], ['airsoft', 'Airsoft El Polígono', 'El del airsoft', 360], ['pc_garaje', 'Garaje La Garnacha', 'La Garnacha', 400], ['pc_super', 'Súper La Garnacha', 'La Garnacha', 400], ['parkour', 'La Obra', 'El capataz', 520], ['cubil', 'El Cubil', 'Papi', 700]];
 /** Sitios que no se caen aunque no tengan puerta en el juego. */
-export const FIRMES = ['castillo', 'iglesia', 'ayto', 'toros', 'cristo', 'sangre', 'ecce', 'conchas', 'supeco', 'salud', 'gc', 'hogar', 'pabellon', 'ies', 'nueva', 'tours', 'jp2', 'restours', 'biblio', 'hacienda', 'monasterio', 'er_rosario', 'er_salud', 'damaso', 'gas_supeco', 'gas_repsol', 'pc_garaje', 'pc_coches', 'pc_casas', 'pc_super', 'clandestino', 'airsoft', 'cubil', 'rave', 'mecanico'];
+export const FIRMES = ['castillo', 'iglesia', 'ayto', 'toros', 'cristo', 'sangre', 'ecce', 'conchas', 'supeco', 'salud', 'gc', 'hogar', 'pabellon', 'ies', 'nueva', 'tours', 'jp2', 'restours', 'biblio', 'hacienda', 'monasterio', 'er_rosario', 'er_salud', 'damaso', 'gas_supeco', 'gas_repsol', 'pc_garaje', 'pc_coches', 'pc_casas', 'pc_super', 'clandestino', 'airsoft', 'cubil', 'rave', 'mecanico', 'd_betsmv'];
 export const HORAS = 7;
 /** Horas que le quedan cerrado, con el reloj del juego en horas seguidas. */
 export const quedan = (q, ahora) => q?.h > ahora && q.h - ahora <= HORAS ? q.h - ahora : 0;

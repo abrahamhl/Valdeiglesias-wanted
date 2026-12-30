@@ -124,6 +124,24 @@
               }
             }
           },
+          "l": {
+            "$r": {
+              ".write": "auth != null && newData.exists() && (root.child('online/salas/' + $cod + '/j').child(auth.uid).exists() || root.child('online/salas/' + $cod + '/j').child(auth.uid + '_m').exists() || root.child('online/salas/' + $cod + '/j').child(auth.uid + '_o').exists())",
+              ".validate": "$r.matches(/^r[0-7]$/) && newData.hasChildren(['v', 'de', 't'])",
+              "v": {
+                ".validate": "newData.isString() && newData.val().matches(/^[0-3][0-3][0-3][0-3][0-3][0-3][0-2]$/)"
+              },
+              "de": {
+                ".validate": "newData.val() === auth.uid"
+              },
+              "t": {
+                ".validate": "newData.val() === now && (!data.exists() || now >= data.val() + 400)"
+              },
+              "$otro": {
+                ".validate": false
+              }
+            }
+          },
           "f": {
             "$uid": {
               ".write": "auth != null && (root.child('online/salas/' + $cod + '/j').child(auth.uid).exists() || root.child('online/salas/' + $cod + '/j').child(auth.uid + '_m').exists() || root.child('online/salas/' + $cod + '/j').child(auth.uid + '_o').exists()) && (auth.uid === $uid || $uid === auth.uid + '_m' || $uid === auth.uid + '_o')",

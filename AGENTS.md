@@ -30,6 +30,7 @@ npm run -s mapa -- libre            siguiente número de bloque y de interior
 | Encargos, policía por testigos, fama, vecinos con horario, pelea y sabotaje | `docs/next.md`, «Pueblo vivo» |
 | Modo limpio y lado oscuro, coche con GPS y robo, éxitos | `docs/next.md`, «Modo limpio, coche y éxitos» |
 | Modo guerrilla: bases, materiales, chatarrería, asaltos y peñas en la sala | `docs/next.md`, «Modo guerrilla» |
+| Rincones, planos de edificios, cochera municipal, La Caja, choques, lo especial de cada día | `docs/next.md`, «Reformar el pueblo» |
 | Next: coches, taller, casas, amigos, app de Android | `.agents/skills/next/SKILL.md` y `docs/next.md` |
 | Potencial, licencias y colaborar con otros juegos | `docs/estrategia.md` |
 | Hacia dónde va el juego: pueblo compartido, misiones de equipo, bosque | `docs/plan-1.0.md` |

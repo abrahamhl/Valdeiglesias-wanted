@@ -117,6 +117,12 @@ describe.skipIf(!process.env.FIREBASE_DATABASE_EMULATOR_HOST)('reglas del online
     await espera(450); await assertFails(set(ref(db('ana'), R), z('luis'))); await assertFails(set(ref(db('ana'), R), z('ana', { p: 'toledo' }))); await assertFails(set(ref(db('ana'), R), z('ana', { o: '9' }))); await assertFails(set(ref(db('ana'), S + '/z/otro'), z('ana'))); await assertFails(remove(ref(db('ana'), R)));
     await assertSucceeds(set(ref(db('ana'), R), z('ana', { p: 'cadalso' })));
   });
+  it('rincones: los de la sala los cuidan entre todos; nadie de fuera, ni valores raros', async () => {
+    const l = (de: string, v = '2212220') => ({ v, de, t: serverTimestamp() }), R = S + '/l/r1';
+    await espera(200); await assertSucceeds(set(ref(db('ana'), S + '/j/ana'), mia('ana'))); await assertSucceeds(set(ref(db('ana'), R), l('ana')));
+    await assertFails(set(ref(db('eva'), R), l('eva'))); await espera(450); await assertFails(set(ref(db('ana'), R), l('luis'))); await assertFails(set(ref(db('ana'), R), l('ana', '9212220'))); await assertFails(set(ref(db('ana'), R), l('ana', '2212223'))); await assertFails(set(ref(db('ana'), S + '/l/r8'), l('ana'))); await assertFails(remove(ref(db('ana'), R)));
+    await assertSucceeds(set(ref(db('ana'), R), l('ana', '3333332')));
+  });
   it('fincas: cada uno enseña la suya, el sabotaje solo deja un aviso y va firmado', async () => {
     const f = { i: 'marques', d: '1.0|3,10,20,0', s: 2, t: serverTimestamp() }, r = { k: 'e', n: 0, t: serverTimestamp() };
     await espera(200); await assertSucceeds(set(ref(db('luis'), S + '/j/luis'), mia('luis')));

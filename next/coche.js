@@ -50,7 +50,8 @@ export function creaCoche(g, op, { prog, extra }) {
   const alDeposito = (id, roto = 0) => { const o = ficha(id); D.L[id] = { st: 'd', gps: o.gps, ala: o.ala, roto }; guarda(); };
 
   // ---------- el depósito, junto al cuartel ----------
-  function deposito() {
+  function deposito(ya) {
+    const H = window.__next?.hoy; if (ya !== true && H?.es('subasta')) return H.subasta(() => deposito(true));
     const L = Object.keys(D.L).filter((id) => D.L[id].st === 'd' && S.cars[id]); if (!L.length) return g.openDialog({ name: 'Depósito municipal', text: 'Aquí no hay nada tuyo. Si te roban el coche, denúncialo desde el móvil y lo buscamos.', opts: [['Gracias', () => g.closeDlg()]] });
     g.openDialog({ name: 'Depósito municipal', text: L.length > 1 ? 'Tienes varios aquí. ¿Cuál te llevas?' : `Aquí está tu ${nom(L[0]).toLowerCase()}. Hay que pagar la tasa.`, opts: [...L.map((id) => { const n = tasa(D.L[id], vale(id)); return [`${nom(id)} · ${euros(n)}${D.L[id].roto ? ' (con la reparación)' : ''}`, () => { if (!paga(n)) return; g.closeDlg(); const q = D.L[id]; Object.assign(q, { st: 'c', x: p.x, z: p.z, yaw: undefined, h: D.t, roto: 0 }); saca(id, { x: p.x, z: p.z }); mira(); guarda(); }]; }), ['Ahora no', () => g.closeDlg()]] });
   }

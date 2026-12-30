@@ -22,6 +22,14 @@ describe('modo limpio', () => {
     for (const v of readFileSync('historia/personajes.yaml', 'utf8').split('\n')) if (!v.trim().startsWith('#') && PROHIBIDO.test(L.limpia(v.replace(/^[\s-]+"?|"$/g, '')))) mal.push(v);
     expect(mal).toEqual([]);
   });
+  it('el azar está fuera siempre, también en el lado oscuro', () => {
+    const AZAR = /casino|apuest|apostar|ruleta|p[oó]ker|tragaperras|loter[ií]a|blackjack|bet ?smv|quiniela/i; for (const M of [L, carga('1')]) {
+      const mal: string[] = [], ve = (v: string) => { if (AZAR.test(M.limpia(v))) mal.push(v.slice(0, 120)); };
+      for (const [f, sourceType] of [['game.js', 'script'] as const, ...readdirSync('next').filter((f) => /\.js$/.test(f) && f !== 'limpio-previa.js').map((f) => ['next/' + f, 'module'] as const)]) acorn.parse(readFileSync(f, 'utf8'), { ecmaVersion: 'latest', sourceType, onToken: (t) => { const v = (t as unknown as { value?: unknown }).value; if ((t.type.label === 'string' || t.type.label === 'template') && typeof v === 'string' && / /.test(v)) ve(v); } });
+      for (const v of readFileSync('historia/personajes.yaml', 'utf8').split('\n')) if (!v.trim().startsWith('#')) ve(v.replace(/^[\s-]+"?|"$/g, '')); expect(mal).toEqual([]);
+      for (const t of ['Si la rascas con la uña, sale pintura', 'Aposta no ha sido', 'La caja está llena', 'Carreras de coches']) expect(M.limpia(t)).toBe(t); expect(M.limpia('Entrar en BET SMV (casino y apuestas)')).toBe('Entrar en La Caja');
+    }
+  });
   it('no toca lo que no tiene nada que ver', () => {
     for (const t of ['María Lastras', 'La Farmacia de María', 'Droguería Limpia', 'Una caja con cinco pollitos de cristal', 'Santa María la Real', 'Pastillas de freno', 'Doble raya', 'Coca-Cola', 'La policía persigue a unos camellos por la M-501', 'Hotel propio', 'Ve al Lillo’s y habla con Pancho.']) expect(L.limpia(t)).toBe(t);
   });

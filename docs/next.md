@@ -216,7 +216,7 @@ Todo vive en Next; el juego clásico no cambia.
 - Se limpia en tres capas: las listas del juego (tiendas, misiones, puertas), los textos al mostrarse (`limpia`, `opciones`) y una red de seguridad sobre toda la página y los rótulos dibujados. **Texto nuevo:** `tests/next-limpio.test.ts` avisa si algo se cuela en `game.js`, `next/*.js` o `historia/personajes.yaml`.
 - El lado oscuro se abre en una caseta sin rótulo al lado de la chatarrería, solo de 22 a 6, diciendo que se es mayor de edad. **Es una declaración, no una verificación.** Se guarda en el aparato (`localStorage.vw_oscuro`), no en la cuenta, y se recarga la página. Por la misma puerta se vuelve.
 - Lo que se llevaba encima pasa a `nx.aparte` al jugar en limpio y vuelve al activar el lado oscuro. No se pierde.
-- El casino, las apuestas y el alcohol siguen a la vista. Falta decidirlo: PEGI pone 18 a los juegos que simulan casino.
+- El casino y las apuestas se quitaron en la 0.13.0, también del lado oscuro. El alcohol sigue a la vista: falta decidirlo.
 
 **Tu coche (`coche.js`, en `nx.coche`).** Estados: `g` garaje, `c` en la calle, `r` robado, `d` depósito.
 - Se queda donde lo dejas y reaparece allí. Traerlo con la grúa cuesta 60 €. En la mansión cuenta como guardado; en un terreno tuyo no lo roban.
@@ -231,7 +231,7 @@ Todo vive en Next; el juego clásico no cambia.
 Recoger, esconder, fabricar, construir y asaltar. Se inspira en las mecánicas de los juegos de supervivencia; no usa nada de la marca ni de los archivos de ninguno.
 - **Archivos:** `fortin.js` (cuentas puras: piezas, costes, apoyo, reparto del botín), `muros.js` (modelos), `guerrilla.js` (el modo entero), `chatarra.js` (chatarrería, camión y grúa), `clanes.js` (la sala).
 - **Recoger:** a golpes a un árbol, a las vetas de piedra y hierro del campo o a un coche quemado; el cuero sale de la caza. Con hacha o pico, el doble o más. Mochila de 150, camión de 400, almacén de 900. Vetas y árboles vuelven al día siguiente. Al morir, la mochila se queda en el suelo.
-- **Construir:** tecla **L** a pie, o móvil del juego → Guerrilla → Construir. Doce piezas en rejilla de 3 m, hasta 4 pisos, 4 bases y 140 piezas en total. Piedra con banco de trabajo, hierro con banco de armero.
+- **Construir:** tecla **L** a pie, o móvil del juego → Guerrilla → Construir. Dieciséis piezas (y cinco edificios enteros, ver «Reformar el pueblo») en rejilla de 3 m, hasta 4 pisos, 4 bases y 300 piezas en total. Piedra con banco de trabajo, hierro con banco de armero.
 - **Lo que no se apoya, se cae:** se calcula al romper (`sueltas`). Dañan las explosiones, las balas, los golpes, los coches (según su velocidad y su peso) y los asaltantes.
 - **En la calzada** una pieza añade un punto a `CORTES`: el tráfico da la vuelta. Si te quedas a menos de 45 m del corte, llega un camión con escolta.
 - **Esconderse:** un almacén se ve a 72 m, y a 24 con red de camuflaje. Cuanto más guardas y más cerca del centro, más fácil es que otro pueblo lo encuentre (`riesgo`). Repartir en varias bases es la mejor defensa.
@@ -282,3 +282,15 @@ node scripts/montaje.mjs --a=captura/trailer.mp4    rótulos, música y cierre (
 ```
 Las escenas están en `scripts/captura-escenas.mjs`. Con una RTX: `--grafica --ancho=3840 --alto=2160 --fps=60`, y los mismos números en `montaje.mjs`.
 Es el juego en calidad RTX con el reloj controlado: sirve para enseñar cómo se ve, **no para medir fluidez**.
+
+## Reformar el pueblo (30-12, app 0.13.0)
+Recoger → construir → cuidar → defender, y que cada sitio sirva para algo. Mecánicas inspiradas en juegos de supervivencia; nada de sus archivos ni de su marca.
+- **Sin azar:** `limpio-previa.js` (`JUEGO`, `AZAR`) quita casino, apuestas, rascas y lotería siempre, también en el lado oscuro. En `index.html` (el juego clásico) el código sigue ahí. Las tragaperras de los bares quedan como mueble: no se usan.
+- **Planos (`planos.js`):** puesto, casa, cochera, torre y patio, hechos con las mismas piezas que se ponen a mano. Construir → botón o tecla P «Planos». Se levantan pieza a pieza mientras estés cerca con material (en `S.nx.gue.ob`). Piezas nuevas: ventana `w`, tejado `t`, jardinera `j`, farol `l`.
+- **Rincones (`rincones.js`):** ocho plazas con seis cosas cada una (fuente, flores, banco, farola…) y una ampliación. Valor de 7 cifras en `S.nx.rin`; en sala, nodo `l`. Dan renta diaria, la gente ayuda, los gamberros las rompen y las explosiones también. De noche bajan como mucho a «bien»: nunca se castiga por no entrar.
+- **Cochera municipal (`municipal.js`):** excavadora, camión de brigada, grúa y camión de riego. Gratis si tu pueblo es el que manda en más barrios; si no, es robo. Jornal por derribar obras ilegales y cuidar rincones.
+- **La Caja (`banco.js`):** en el local que era de apuestas. Lo guardado no se pierde; préstamo a diez días con cobradores si fallas; cámara acorazada (con la luz cortada, menos alarma; si te apartan, sigues por donde ibas). Banco inventado.
+- **Hoy (`hoy.js`):** cada día un sitio tiene algo especial (`DIAS`). El motor se cansa (hasta −10 %) y se pone a punto en el garaje. En el concesionario se prueba y se vende.
+- **Choques (`choques.js`):** parabrisas astillado, daño según el golpe, salir despedido y embestida corriendo.
+- **Luz de interiores:** `lampara` en `sitio.js` es una sola luz que va a la sala donde estés. No añadas otra `PointLight`: cada una encarece todos los materiales.
+- **Online:** el nodo `l` necesita las reglas nuevas de `nube/database.rules.json`. Hasta publicarlas, los rincones se quedan en cada partida.

@@ -49,18 +49,23 @@ export function creaComercio(g, op, { obrador: O, taller, promotor, mecanico, pr
   function garaje() {
     visita('pc_garaje'); const c = mecanico.cerca(12), o = []; if (c && !c.burnt && c.hp < 99) o.push([`Arreglar el coche · ${euros(mecanico.presupuesto(c.hp))}`, () => { g.closeDlg(); mecanico.repara(c); }]);
     if (c && !c.burnt && !c.bike) o.push(['Pintura, ruedas y motor', () => { g.closeDlg(); if (p.car !== c) return g.hint('Súbete al coche y mételo dentro', 2.4); taller.abre(c); }]);
+    const H = window.__next?.hoy; if (H && c?.ownId && !c.burnt && H.kms(c) >= 1) o.push([`Puesta a punto del motor · ${H.es('garaje') ? 'hoy gratis' : euros(120)}`, () => H.puesta(c)]);
     o.push(['Sacar uno de mis coches', () => { const L = Object.keys(S.cars); g.openDialog({ name: nombre('pc_garaje'), text: L.length ? '¿Cuál te saco?' : 'Todavía no tienes ninguno. Al lado los venden.', opts: [...L.map((id) => [S.cars[id].n, () => { g.closeDlg(); g.spawnOwned(id, px, pz); }]), cierra] }); }], cierra);
     g.openDialog({ name: nombre('pc_garaje'), text: oferta('pc_garaje', c && c.hp < 99 ? `Lo traes al ${Math.max(1, Math.round(c.hp))} %. En un rato está nuevo.` : 'Aquí se arregla todo menos la forma de conducir.'), opts: o });
   }
   function coches() {
-    visita('pc_coches'); g.openDialog({ name: nombre('pc_coches'), text: oferta('pc_coches', 'Se entregan aquí mismo, con el depósito lleno.'), opts: [...g.CARSHOP.map((c) => [`${c.n} · ${euros(c.price)}${S.cars[c.id] ? ' (ya es tuyo)' : ''}`, () => {
-      if (!S.cars[c.id]) { if (c.gang && (S.gang || 0) < c.gang) return g.hint('Este solo se vende a gente con más respeto en el pueblo', 2.6); if (S.money < c.price) return g.hint(`Te faltan ${euros(c.price - S.money)}`, 2.4); S.money -= c.price; S.cars[c.id] = { n: c.n }; g.updMoney(); g.save(); g.uiSnd('cash'); g.banner('¡COCHE NUEVO!', c.n, 2.6); } g.closeDlg(); g.spawnOwned(c.id, px, pz);
+    visita('pc_coches'); g.openDialog({ name: nombre('pc_coches'), text: oferta('pc_coches', 'Se entregan aquí mismo, con el depósito lleno.'), opts: [['Vender uno mío', () => hoy().vende(coches)], ...g.CARSHOP.map((c) => [`${c.n} · ${euros(hoy().precio(c))}${S.cars[c.id] ? ' (ya es tuyo)' : ''}`, () => {
+      const v = hoy().precio(c); if (!S.cars[c.id]) return g.openDialog({ name: c.n, text: `${euros(v)}. ¿Lo pruebas antes? Son 100 segundos, y si vuelve entero te lo dejamos un 10 % más barato.`, opts: [['Me lo llevo', () => compra(c)], ['Probarlo', () => hoy().prueba(c, px, pz)], ['Volver', coches]] }); compra(c);
     }]), cierra] });
+  }
+  const hoy = () => window.__next.hoy;
+  function compra(c) {
+    const v = hoy().precio(c); if (!S.cars[c.id]) { if (c.gang && (S.gang || 0) < c.gang) return g.hint('Este solo se vende a gente con más respeto en el pueblo', 2.6); if (S.money < v) return g.hint(`Te faltan ${euros(v - S.money)}`, 2.4); S.money -= v; S.cars[c.id] = { n: c.n }; g.updMoney(); g.save(); g.uiSnd('cash'); g.banner('¡COCHE NUEVO!', c.n, 2.6); } g.closeDlg(); g.spawnOwned(c.id, px, pz);
   }
   function casas() {
     visita('pc_casas'); g.openDialog({ name: nombre('pc_casas'), text: oferta('pc_casas', 'Terrenos para construir y casas para vivir. ¿Qué buscas?'), opts: [['Comprar un terreno', () => g.openDialog({ name: nombre('pc_casas'), text: 'El precio cambia cada día según el barrio.', opts: [...promotor.SOLARES.map((s) => { const f = promotor.de(s.id), m = promotor.mercado(s.id, S.dayN); return [`${s.n} · ${f.mio ? 'ya es tuyo' : m > 1.18 ? 'hoy caro' : m < .86 ? 'hoy barato' : 'precio normal'}`, () => { g.closeDlg(); promotor.abre(s); }]; }), cierra] })], ['Comprar una casa', () => { g.closeDlg(); g.hogaresDlg(); }], cierra] });
   }
-  function tienda() { visita('pc_super'); g.SHOPS.garnacha = { t: nombre('pc_super'), sub: de('pc_super') ? `${de('pc_super').oferta || de('pc_super').lema} · Publicidad` : 'Supermercado', items: ['agua', 'bebidaE', 'bocata', 'refresco', 'cafe', 'botiquin', 'rasca'].filter((i) => g.ITEMS[i]) }; g.openShop('garnacha'); }
+  function tienda() { visita('pc_super'); g.SHOPS.garnacha = { t: nombre('pc_super'), sub: de('pc_super') ? `${de('pc_super').oferta || de('pc_super').lema} · Publicidad` : 'Supermercado', items: ['agua', 'bebidaE', 'bocata', 'refresco', 'cafe', 'botiquin'].filter((i) => g.ITEMS[i]) }; g.openShop('garnacha'); }
 
   let alto = 0, bajo = 0; const mide = () => { alto = -1e9; bajo = 1e9; for (let a = -23; a <= 23; a += 4.6) for (let b = -16.5; b <= 17; b += 4.7) { const h = g.hgt(PARQUE.x + a * c0 + b * s0, PARQUE.z - a * s0 + b * c0); alto = Math.max(alto, h); bajo = Math.min(bajo, h); } return alto + .06; }; // el terreno llega después: se mide al levantarlo
   const enSolar = (x, z) => { const dx = x - PARQUE.x, dz = z - PARQUE.z; return Math.abs(dx * c0 - dz * s0) < 25.5 && Math.abs(dx * s0 + dz * c0) < 18.5; };

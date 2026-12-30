@@ -1,6 +1,7 @@
 // Modo limpio: el juego sale SIN referencias a drogas, y el «lado oscuro» es algo que cada cual activa si quiere (next/oscuro.js).
 // Va antes que game.js porque los rótulos y los vecinos se crean al arrancar. Se guarda en el aparato, no en la partida: en un móvil nuevo
 // siempre se empieza en limpio, aunque la cuenta lo tuviera activado en el ordenador.
+// El azar (casino, apuestas, tragaperras, rascas, lotería) está fuera SIEMPRE, también en el lado oscuro: decisión del proyecto, por ahora.
 // Que la policía persiga a unos camellos sí se puede decir; venderlo, comprarlo, tomarlo o recomendarlo, no.
 (function (w) {
   let on = true; try { on = w.localStorage?.getItem('vw_oscuro') !== '1'; } catch { /* sin almacenamiento: limpio */ }
@@ -19,8 +20,14 @@
   ].join('|')), 'i');
   // «maría» en minúscula es la planta; «María» es la vecina. Las líneas de catálogo («María · 12 €», «Setas», «Cristal») se miran aparte.
   const MARIA = new RegExp(pal('maría|MARÍA')), LISTA = /^(María|Setas|Cristal|Speed|Dry|Drogas|Globos)( ·.*| \(.*| x ?\d.*|: ?\d.*)?$/, CAMELLO = /camell[oa]s?(?![a-záéíóú])/i, POLI = /polic|guardia|patrulla|persec|persig|detenid|redada|operaci[oó]n/i;
-  const cambia = (t) => { for (const [a, b] of CAMBIOS) t = t.replace(a, b); return t; };
-  const mancha = (t) => SUCIO.test(t) || MARIA.test(t) || LISTA.test(t.trim()) || CAMELLO.test(t) && !POLI.test(t);
+  /** Azar: el local de BET SMV pasa a ser La Caja (next/banco.js) y los retos entre amigos se quedan, pero como retos. */
+  const JUEGO = [
+    [/Entrar en BET SMV \(casino y apuestas\)/g, 'Entrar en La Caja'], [/BET SMV · Casino/g, 'La Caja'], [/^BET SMV$/, 'LA CAJA'], [/ · apostar\b/g, ''], [/Te apuesto (\d+) € a que no cruzas/gi, 'Te doy $1 € si cruzas'], [/Te apuesto (\d+) €/gi, 'Te doy $1 €'],
+    [/pierdes la apuesta/g, 'pierdes el reto'], [/Apuesta perdida/g, 'Reto perdido'], [/ de la apuesta(?=\.)/g, ', como quedamos'],
+  ];
+  const AZAR = new RegExp(pal(['casinos?', 'apuest(?:a|as|o|e|en|an)', 'ap(?:o|ue)st(?:ar|é|ado|amos|ando|emos|ador|adores|arme|arte)', 'ruletas?', 'p[oó]ker', 'tragaperras?', 'rascas?(?! (?:la|el|los|las|con)\\b)', 'loter[ií]as?', 'd[eé]cimos? de (?:lotería|navidad)', 'bet ?smv', 'blackjack', 'cr[ou]pier', 'quinielas?', 'bingo', 'la combinada', 'la banca gana', 'la casa siempre gana', 'hagan juego', 'no va más', 'supercuotas?', 'cara o cruz', 'doble o nada', 'carreras de caballos', 'a un caballo'].join('|')), 'i');
+  const cambia = (t) => { if (on) for (const [a, b] of CAMBIOS) t = t.replace(a, b); for (const [a, b] of JUEGO) t = t.replace(a, b); return t; };
+  const mancha = (t) => AZAR.test(t) || on && (SUCIO.test(t) || MARIA.test(t) || LISTA.test(t.trim()) || CAMELLO.test(t) && !POLI.test(t));
   /** ¿Este texto habla de lo que no toca? (después de los cambios de arriba) */
   const sucio = (t) => typeof t === 'string' && mancha(cambia(t));
   const FRASES = /[^.!?…\n]+(?:[.!?…]+[»”")]*|\n|$)\s*/g;
@@ -33,7 +40,7 @@
   const charla = () => CHARLA[n++ % CHARLA.length];
   /** Las opciones de un cuadro, sin las que no tocan. Siempre queda alguna para salir. */
   function opciones(L, cierra) { const r = []; for (const o of L) if (!sucio(o[0]) && !w.__limpio.fuera?.has(o[0])) r.push([limpia(o[0]), o[1]]); return r.length ? r : [['Vale', cierra]]; }
-  if (on && w.document && w.MutationObserver) {
+  if (w.document && w.MutationObserver) {
     // Red de seguridad: cualquier texto que llegue a la página (móvil, tiendas, mochila, mapa, álbum, chat) pasa por aquí antes de pintarse.
     const tapados = new WeakSet(), LETRA = /[a-záéíóú]{2}/i, FUERA = /^(SCRIPT|STYLE|TEXTAREA)$/;
     const texto = (q) => {
@@ -46,5 +53,5 @@
     // y lo que se pinta en un lienzo: carteles y nombres del mapa
     const P = w.CanvasRenderingContext2D?.prototype, visto = new Map(); if (P) for (const f of ['fillText', 'strokeText']) { const antes = P[f]; P[f] = function (t, ...r) { let q = visto.get(t); if (q === undefined) { q = limpia(String(t)); if (visto.size > 3000) visto.clear(); visto.set(t, q); } return antes.call(this, q, ...r); }; }
   }
-  w.__limpio = { on, sucio, limpia, opciones, charla };
+  w.__limpio = { on, sucio, azar: (t) => typeof t === 'string' && AZAR.test(t), limpia, opciones, charla };
 })(typeof window === 'undefined' ? globalThis : window);
