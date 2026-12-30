@@ -324,3 +324,12 @@ Recoger → construir → cuidar → defender, y que cada sitio sirva para algo.
 - **Primer día:** `estreno.js` y `rumores.js`: parcela junto a casa, piedra, madera, taller y banco de armero en la misma zona, en cualquier orden y sin cortar el paso.
 - **Online:** `partida.js`: solo, con amigos (código) o pueblo abierto. La voz y la posición van directas entre aparatos cuando la red deja. La partida privada se oculta en el juego, pero su posición pasa por el nodo público; vecinos y tráfico son de cada uno.
 - **Coste (30-12):** bajo dentro de presupuesto; mínimo en el límite de dibujos (230-249, tope 240). «Medio» se pasa en texturas (854 MB, tope 700): son interiores subidos por adelantado para no dar tirón al entrar.
+
+## Leyendas, botín, casas de piezas y coches de clan (30-12, app 0.16.0)
+- **Historias:** textos y cuentas puras en `next/leyendas.js`. Cada parte va marcada como Documentado, Leyenda o Del juego; no metas nada como real sin fuente en `CREDITOS.md`. Los sitios, en `next/guisando.js`: toros (juego «en peso»), misión del quinto toro (`S.nx.gui.toro`, 0 a 4), monasterio con bandoleros una vez al día y pastoreo de cabras.
+- **Laguna de Gredos:** `next/gredos.js`, zona aparte en x>20000 (Alemania ocupa 15000-20000), con el relieve real en `next/comarca/gredos.bin`. Se entra por la cueva del monasterio. La morrena que cierra la laguna y su fondo son inventados.
+- **Botín:** `next/rareza.js` (puro) y `next/botin.js`. Cinco calidades. Para poner un cofre propio: `botin.fijos.push({ id, x, z, y, a, u, min, solo })`. Se guarda en `S.nx.bot`.
+- **Casas de piezas:** `next/vivienda.js` (puro) y `next/caserio.js`. Son las del campo (100 sobre huellas reales); las del casco siguen siendo las de siempre. Solo se guardan los cambios (`S.nx.cas`, o `/m/$c` en la sala).
+- **Coches de clan:** `next/yermo.js`, pestaña «Yermo» del taller y «Montar un coche de guerra» en la chatarrería. `coraza` divide el daño y `ariete` multiplica lo que rompe. Campos nuevos siempre al final de `CAMPOS` en `salas.js`.
+- **Último en pie:** `escenario(sem)` elige San Martín o Guisando con la semilla. El reparto no puede mirar qué tiene cargado cada móvil: tiene que salir igual en todos.
+- **Fallo arreglado en la sala:** casas, rincones y zonas se firmaban con el código del aparato (`uid_m`, `uid_o`) y las reglas piden la cuenta, así que el servidor los rechazaba. Ahora usan `cuenta()`. `test:aparatos` lo comprueba.

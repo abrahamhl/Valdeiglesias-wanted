@@ -177,3 +177,13 @@ Las emisoras de Trap, Rap de EEUU, Reggaetón, Afro y Techno son radios reales q
 ## Letras de la interfaz de Next
 - **UnifrakturCook** (`fuentes/gotica.woff2`), de j. 'mach' wust sobre un trabajo de Peter Wiegel. Licencia SIL Open Font License 1.1. <https://fonts.google.com/specimen/UnifrakturCook>
 - **Anton** (`fuentes/anton.woff2`), de Vernon Adams y The Anton Project Authors. Licencia SIL Open Font License 1.1. <https://fonts.google.com/specimen/Anton>
+
+## Historias de la comarca (0.16.0)
+Hechos y leyendas leídos y contados con palabras propias; no se han copiado textos ni fotos. En el juego cada parte dice si es documentada, leyenda o inventada.
+- Toros de Guisando: https://es.wikipedia.org/wiki/Toros_de_Guisando
+- Monasterio de Guisando y la cueva hasta la laguna: https://es.wikipedia.org/wiki/Monasterio_de_San_Jer%C3%B3nimo_de_Guisando , https://xn--avilaconnios-jhb.com/el-monasterio-de-guisando/ y https://zorrocorredero.blogspot.com/2014/02/monasterio-de-san-jeronimo-de-guisando.html
+- Cadalso y las cabras con antorchas: https://zorrocorredero.blogspot.com/2012/05/los-moros-y-la-pena.html y https://www.madridactual.es/municipios/cadalso-de-los-vidrios/que-ver-en-cadalso-de-los-vidrios-20230208-7875095.html
+- Laguna Grande de Gredos: https://senditur.com/multimedia/rutas/168/pdf/Senda_de_la_Laguna_Grande.SENDITUR.pdf y https://dialnet.unirioja.es/descarga/articulo/2486349.pdf
+- San Martín (castillo, revuelta de 1430, Virgen de la Nueva): https://es.wikipedia.org/wiki/San_Mart%C3%ADn_de_Valdeiglesias y https://www.amiaire.net/espana/comunidaddemadrid/sierraoeste/sanmartin/
+- Relieve de Gredos y del oeste: MDT, y árboles y colores del suelo: MDS y PNOA, © Instituto Geográfico Nacional, CC BY 4.0. Huellas de casas y caminos: © colaboradores de OpenStreetMap, ODbL.
+- Coches de clan (`next/yermo.js`): diseño propio, sin piezas de ninguna película ni juego.
