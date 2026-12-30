@@ -16,7 +16,7 @@ describe('Motor preparado', () => {
     const s: { lim?: boolean } = {}; for (let i = 0; i < 240; i++) caja(s, 0, 40, 1, 1 / 60, 0, true); expect(s.lim).toBeFalsy();
   });
   it('el turbo aletea a golpes separados, no zumba', () => {
-    let n = 0, a = 0; for (let t = 0; t < .8; t += .001) { const v = envuelve('aleteo', t, .8); if (v > .02 && a <= .02 && t > .01) n++; a = v > 0 ? v / Math.max(.05, (1 - t / .8) ** 1.8) : 0; if (a < .1) a = 0; } expect(n).toBeGreaterThan(4); expect(n).toBeLessThan(16);
+    let n = 0, alto = true; for (let t = 0; t < .6; t += .001) { const v = envuelve('aleteo', t, .8) / (1 - t / .8) ** 1.8; if (alto && v < .2) alto = false; else if (!alto && v > .7) { alto = true; n++; } } expect(n).toBeGreaterThan(5); expect(n).toBeLessThan(12);
   });
 });
 describe('Choques y botín', () => {
