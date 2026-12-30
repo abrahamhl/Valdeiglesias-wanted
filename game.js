@@ -496,7 +496,7 @@ function arbUpd() {
     for (const im of K.parts) im.setMatrixAt(K.n, arbM);
     K.n++;
   }
-  for (const n in ARB.kinds) { const K = ARB.kinds[n]; for (const im of K.parts) { im.count = K.n; im.instanceMatrix.needsUpdate = true; } }
+  for (const n in ARB.kinds) { const K = ARB.kinds[n]; for (const im of K.parts) { im.count = K.n; im.visible = K.n > 0; im.instanceMatrix.needsUpdate = true; } }
   for (const im of tocadas) im.instanceMatrix.needsUpdate = true;
 }
 function photoTextures() {

@@ -8,12 +8,12 @@ export function creaFlacos(g, op, { guerrilla: G, prog, botin, delantera }) {
   const p = g.player, S = g.S; let L = null, malla = null, t = 0, cerca = null, vAnt = 0, ref = null, cd = 0; const est = () => { const n = prog.nx(); return n.fla && typeof n.fla === 'object' ? n.fla : (n.fla = {}); };
   const roto = (q) => { const d = est()[q.id]; return d !== undefined && (S.dayN || 0) - d < DIAS && (S.dayN || 0) >= d; };
   function pinta() {
-    if (malla) { malla.geometry.dispose(); g.scene.remove(malla); } const m = new Molde();
+    if (malla) { malla.geometry.dispose(); g.scene.remove(malla); } const m = new Molde(), F = op.directo ? 6 : 11, C = op.directo ? 2 : 4;
     for (const q of L) {
       const a = Math.atan2(q.nx, q.nz), h = Math.max(2.1, Math.min(3.4, q.y1 - q.y0)); m.base(q.x + q.nx * .05, q.y0, q.z + q.nz * .05, a); m.caja(0, 0, -.03, 1.2, h, .05, '#14110e');
       if (roto(q)) { for (const [x, w, c, r] of [[-.62, .3, '#8f8272', .3], [.55, .36, '#a06a4c', -.4], [.1, .24, '#b9ad98', .8], [-.3, .2, '#7d4a33', 1.1]]) m.caja(x, 0, .22, w, .14, .24, c, r); if (q.nivel < 2) m.caja(.45, .1, .05, .16, 1.5, .04, '#6b4a2c', 0, 0, .35); }
       else if (q.nivel === 1) { m.caja(0, 0, 0, 1.14, h - .02, .05, '#5b3f27'); for (let i = 0; i < 4; i++) m.caja(0, .3 + i * .52, .05, 1.42, .2, .045, i % 2 ? '#a07a4b' : '#8a6539', 0, 0, [.05, -.06, .03, -.04][i]); m.caja(0, .2, .1, .16, h * .92, .04, '#94703f', 0, 0, .62); }
-      else if (q.nivel === 2) for (let f = 0; f < 11; f++) for (let c = 0; c < 4; c++) m.caja(-.45 + c * .3 + (f % 2 ? .06 : -.06), f * h / 11 + .01, .01, .27, h / 11 - .03, .07, ['#a4573a', '#8f4a31', '#b36a48'][(f * 3 + c * 5) % 3]);
+      else if (q.nivel === 2) for (let f = 0; f < F; f++) for (let c = 0; c < C; c++) m.caja((c - (C - 1) / 2) * 1.2 / C + (f % 2 ? .06 : -.06), f * h / F + .01, .01, 1.2 / C - .03, h / F - .03, .07, ['#a4573a', '#8f4a31', '#b36a48'][(f * 3 + c * 5) % 3]);
       else { m.caja(0, 0, 0, 1.2, h, .07, '#59636b'); for (const x of [-.52, 0, .52]) m.caja(x, 0, .05, .09, h, .05, '#424a51'); for (const y of [.35, h * .5, h - .4]) m.caja(0, y, .07, 1.2, .1, .04, '#7b4a2c'); }
       if (!roto(q)) { m.caja(.86, 1.35, .02, .3, .3, .03, '#f1ead8'); for (let i = 0; i < q.nivel; i++) m.caja(.86 + (i - (q.nivel - 1) / 2) * .08, 1.42, .04, .045, .16, .02, '#b3261c'); } m.base(null);
     }

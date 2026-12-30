@@ -1,9 +1,10 @@
 // Manos al manillar: en moto y en patinete los brazos se estiran hasta los puños (dos huesos por brazo, cada fotograma).
+import { aligera } from './aligera.js';
 import { vespa } from './vespa.js';
 const T = globalThis.window?.THREE;
 /** Codo de un brazo de largos a y b que va de la raíz al objetivo: { cerca: distancia usada, coseno: ángulo en la raíz }. */
 export function codo(a, b, d) { const c = Math.max(Math.abs(a - b) + .005, Math.min(a + b - .005, d)); return { cerca: c, coseno: Math.max(-1, Math.min(1, (a * a + c * c - b * b) / (2 * a * c))) }; }
-export function creaJinete(g) {
+export function creaJinete(g, op) {
   let mira = 0, n = 0; const tonos = [], punos = new Map(), A = T && new T.Vector3(), B = new T.Vector3(), C = new T.Vector3(), D = new T.Vector3(), O = new T.Vector3(), E = new T.Vector3(), q = new T.Quaternion(), p = new T.Quaternion(), X = new T.Vector3(1, 0, 0), ult = new T.Quaternion();
   function manillar(c) { // los puños son lo más ancho de la mitad alta y delantera
     const G = c.mesh.geometry; let m = punos.get(G); if (m) return m; const P = G.attributes.position; if (!P.array && !P.data?.array) return null; if (!G.boundingBox) G.computeBoundingBox(); const b = G.boundingBox, y0 = b.min.y + (b.max.y - b.min.y) * .6; let w = 0;
@@ -15,7 +16,7 @@ export function creaJinete(g) {
   return {
     manillar,
     antes(dt) {
-      if ((mira -= dt) <= 0) { mira = 2; for (const c of g.cars) if (c.bike === 'ciclo' && !c.burnt && !c.mesh.geometry.userData.nxVespa) { const k = n++ % 4; c.mesh.geometry = tonos[k] ??= vespa(['#7fb8ad', '#c9372c', '#e8e2d0', '#27456b'][k]); } }
+      if ((mira -= dt) <= 0) { mira = 2; if (op?.directo) for (const c of g.cars) { const G = c.bike && !c.burnt && c.mesh.geometry; if (G && !G.userData.nxMenos && !G.morphAttributes?.position && (G.index?.count ?? G.attributes.position.count) > 9000) c.mesh.geometry = aligera(G); } for (const c of g.cars) if (c.bike === 'ciclo' && !c.burnt && !c.mesh.geometry.userData.nxVespa) { const k = n++ % 4; c.mesh.geometry = tonos[k] ??= vespa(['#7fb8ad', '#c9372c', '#e8e2d0', '#27456b'][k], op?.directo); } }
       const c = g.player.car, yo = g.player.g, k = yo.userData.sk; if (!c?.bike || !k?.on || !yo.visible || yo.userData.accion) return; const m = manillar(c); if (!m) return;
       c.mesh.updateMatrixWorld(true); yo.updateMatrixWorld(true); const h = k.bones, es = h.spine_01;
       if (es && c.bike !== 'scooter' && !es.quaternion.equals(ult)) { yo.getWorldQuaternion(q); es.parent.getWorldQuaternion(p); A.copy(X).applyQuaternion(q).applyQuaternion(p.invert()); es.quaternion.premultiply(q.setFromAxisAngle(A, c.bike === 'moto' ? .62 : c.bike === 'cross' ? .3 : .12)); ult.copy(es.quaternion); es.updateMatrixWorld(true); }

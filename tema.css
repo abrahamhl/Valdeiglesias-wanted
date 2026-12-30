@@ -126,7 +126,6 @@ body.touch #speed small{font-size:16px!important}
 }
 @media (orientation:landscape){
   body.touch #mis,body.dpad.touch #mis{left:calc(max(12px,env(safe-area-inset-left)) + 122px)!important}
-  body.nxh.touch #mis{left:calc(max(12px,env(safe-area-inset-left)) + 160px)!important}
 }
 
 /* Portada cinematográfica propia de San Martín; la imagen deja libre el panel izquierdo. */

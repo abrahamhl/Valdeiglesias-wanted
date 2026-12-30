@@ -144,7 +144,7 @@ body.nxh.touch #menu #mTog{width:44px;height:44px;margin-left:auto;background:no
 body.nxh.touch.menuopen #menu #mTog{justify-self:end}
 body.nxh.touch #top{right:calc(max(12px,env(safe-area-inset-right)) + 48px)!important;top:max(14px,env(safe-area-inset-top))!important;gap:3px}
 body.nxh.touch #money{font-size:21px!important;order:2}body.nxh.touch #clock{font-size:15px!important;order:1;line-height:1.6;opacity:.9}body.nxh.touch #stars{order:3}body.nxh.touch #weap{order:4}
-body.nxh.touch #mis:not(:empty){left:calc(max(12px,env(safe-area-inset-left)) + 126px)!important;top:max(14px,env(safe-area-inset-top))!important;max-width:min(38vw,300px)!important}
+body.nxh.touch #mis:not(:empty){left:calc(max(12px,env(safe-area-inset-left)) + 160px)!important;top:max(14px,env(safe-area-inset-top))!important;max-width:min(38vw,300px)!important}
 body.nxh.touch #speed{font-size:30px!important;top:auto!important;left:50%!important;right:auto!important;transform:translateX(-50%);bottom:max(16px,calc(env(safe-area-inset-bottom) + 10px))!important}body.nxh.touch #speed small{font-size:12px!important;margin-left:4px}
 body.nxh.touch #fuel36{left:50%!important;right:auto!important;transform:translateX(-50%);width:84px;bottom:max(9px,calc(env(safe-area-inset-bottom) + 4px))!important}
 @media (orientation:portrait){
