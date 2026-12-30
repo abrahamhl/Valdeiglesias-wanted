@@ -29,6 +29,8 @@ export function creaMunicipal(g, op, { obrador, guerrilla, conquista, rincones, 
   function pon(k, i) {
     const [x, z] = s.k.W(2 + i * 3.7, 9.2), c = guerrilla.saca(x, z, s.yaw, k === 'grua'); if (k === 'pala' || k === 'riego') { c.mesh.geometry = geo(k); c.mesh.remove(c.caja); c.caja = { visible: false }; } if (k === 'pala') Object.assign(c, { pala: true, acc: 5, max: 9.5, hp: 600 }); if (k === 'riego') c.riega = true; if (k === 'brigada') c.max = 27; c.cabe = FLOTA[k][2]; c.visto = true; c.muni = k; c.enCasa = true; c.casa = false; return V[k] = c;
   }
+  /** Una excavadora suelta (la de la cantera). */
+  const nuevaPala = (x, z, yaw) => { const c = guerrilla.saca(x, z, yaw, false); c.mesh.geometry = geo('pala'); c.mesh.remove(c.caja); c.caja = { visible: false }; return Object.assign(c, { pala: true, acc: 5, max: 9.5, hp: 600, visto: true }); };
   // ---------- la nave ----------
   function monta() {
     const q = g.POI.deposito, c = q && claro(g, q, { obrador, conquista, w: 8.2, d: 7.2, desde: 14, hasta: 260, paso: 6, desnivel: 1.6 }); if (!c) { intento++; return; } const co = Math.cos(c.yaw), se = Math.sin(c.yaw), X = c.x - 7.5 * co - 6 * se, Z = c.z + 7.5 * se - 6 * co;
@@ -60,7 +62,7 @@ export function creaMunicipal(g, op, { obrador, guerrilla, conquista, rincones, 
   /** Aquí no crece hierba: es suelo empedrado. */
   const tapa = (x, z) => { if (!piso) return false; const dx = x - piso.x, dz = z - piso.z; return Math.abs(dx * Math.cos(piso.yaw) - dz * Math.sin(piso.yaw)) < 8.5 && Math.abs(dx * Math.sin(piso.yaw) + dz * Math.cos(piso.yaw)) < 7.6; };
   return { tapa,
-    FLOTA, V, obra, habla, pon, puede, manda: manda_, get sitio() { return s; }, get turno() { return turno; }, cuido() { if (turno) turno.c++; },
+    FLOTA, V, nuevaPala, obra, habla, pon, puede, manda: manda_, get sitio() { return s; }, get turno() { return turno; }, cuido() { if (turno) turno.c++; },
     antes(dt) {
       if (!(dt > 0) || g.running === false) return; const c = p.car; if (c?.muni && c.enCasa) sube(c);
       if ((t -= dt) > 0) return; t = 1; if (!s) { if (g.POI.deposito && rincones.listo && intento < 4) monta(); return; }

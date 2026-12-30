@@ -53,7 +53,7 @@ Todo lo que viene de fuera es gratis y de uso libre.
 
 - https://polyhaven.com, licencia CC0 1.0, en `next/materiales/` (color y relieve, 1024 px): white_plaster_rough_01, cobblestone_floor_08 y
   asphalt_04 (Rob Tuytel), old_stone_wall y leafy_grass (Charlotte Baglioni), brick_wall_006 (Jan Burghardt), clay_roof_tiles_02 (Amal Kumar)
-  y stadium_limestone_gravel_floor.
+  y dry_ground_rocks (Rob Tuytel; tierra seca con piedras del campo). Roca de la cantera, los riscos y los berrocales: rock_boulder_dry (foto de Dimitrios Savva, proceso de Rico Cilliers).
 
 ## Horizonte de la sierra (IGN/CNIG MDT25 y MDT200)
 

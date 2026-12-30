@@ -2,6 +2,7 @@
 // trampas en cualquier sitio, también en mitad de una calle (el tráfico deja de pasar). Lo que no se sujeta en nada, se cae.
 // Las cuentas están en fortin.js, los modelos en muros.js, la chatarrería y los camiones en chatarra.js y lo de la sala en clanes.js.
 import { ALMACEN, DEMAT, LADO, MATS, MOCHILA, NMAT, PIEZAS, RECETAS, TOPE_BASES, TOPE_PIEZAS, ajusta, botin, coste, defensa, desempaqueta, empaqueta, estorba, hueco, leeAlmacen, llega, mete, riesgo, sueltas, suma, veta, vidaDe } from './fortin.js';
+import { canto, granito } from './granito.js';
 import { GIRO, dibuja, suelta } from './muros.js';
 import { PLANOS, piezas, total } from './planos.js';
 import { Molde } from './molde.js';
@@ -58,7 +59,7 @@ export function creaGuerrilla(g, op, { prog, arsenal, bandas, salas, comarca, ex
     monta(b); if (b.de === 'yo') { if (!b.L.length) { mias.splice(mias.indexOf(b), 1); desmonta(b); } guarda(); } b.alRomper?.(); return fuera.size;
   }
   function golpea(b, q, n, quien) {
-    if (!b.L.includes(q) || b.de === 'mia') return; const v = q.v; if (b.de !== 'yo' && b.de !== 'npc') b.pega?.(q, n); q.v -= n / vidaDe(q); if (q.v <= 0) { if (quien === 'yo' && p.car?.cabe) { const o = coste(q.t, q.m); for (const k in o) o[k] = Math.ceil(o[k] / 2); mete(p.car.carga, o, p.car.cabe); } rompe(b, [q], quien); return; } if (Math.floor(v * 3) !== Math.floor(q.v * 3)) b.sucio = true; if (b.de === 'yo') guardaT ||= 1.5; b.alerta = 6;
+    if (!b.L.includes(q) || b.de === 'mia') return; const v = q.v; if (b.de !== 'yo' && b.de !== 'npc') b.pega?.(q, n); q.v -= n / vidaDe(q); if (q.v <= 0) { if (quien === 'yo' && p.car?.cabe) { const o = coste(q.t, q.m); for (const k in o) o[k] = Math.ceil(o[k] / 2); mete(p.car.carga, o, p.car.cabe); } else if (quien === 'yo') { const o = coste(q.t, q.m), [cx, cz] = centro(b, q); for (const k in o) echa(k, Math.ceil(o[k] * .4), { x: cx, z: cz }); } rompe(b, [q], quien); return; } if (Math.floor(v * 3) !== Math.floor(q.v * 3)) b.sucio = true; if (b.de === 'yo') guardaT ||= 1.5; b.alerta = 6;
   }
   const alcance = (x, z, r) => todas().filter((b) => Math.hypot(b.x - x, b.z - z) < r + 62);
   /** Una explosión: parte lo que pilla, más cuanto más cerca. */
@@ -82,21 +83,22 @@ export function creaGuerrilla(g, op, { prog, arsenal, bandas, salas, comarca, ex
 
   // ---------- recoger ----------
   const VE = { piedra: null, hierro: null }, vale = new Map(); let celda = '', V = [];
-  function mallaVeta(k) { if (VE[k]) return VE[k]; const m = new Molde(), h = k === 'hierro'; for (const [x, y, z, r] of [[0, .3, 0, .85], [.8, .15, .3, .55], [-.6, .1, .55, .5], [.1, .1, -.8, .55]]) { const G = new T.DodecahedronGeometry(r, 0); m.pon(G, h ? '#7b5a47' : '#a8a196', x, y, z, x * 3, y * 5); if (h) m.pon(new T.DodecahedronGeometry(r * .45, 0), '#c2703a', x + r * .5, y + r * .45, z + r * .3); else m.pon(new T.DodecahedronGeometry(r * .4, 0), '#c6c0b4', x - r * .4, y + r * .6, z); } const I = VE[k] = new T.InstancedMesh(m.hecho(), g.matCar, 24); I.frustumCulled = false; I.castShadow = !op.directo; I.userData.nxP = true; I.count = 0; g.scene.add(I); return I; }
+  function mallaVeta(k) { if (VE[k]) return VE[k]; const m = new Molde(); for (const [x, y, z, r, a] of [[0, .3, 0, .9, .75], [.85, .12, .3, .55, .8], [-.65, .1, .55, .5, .7], [.1, .08, -.8, .55, .8], [.5, .02, .95, .24, .8], [-1, .02, -.2, .28, .7]]) { const G = canto(r, r * a, r * .9, x * 7 + z * 3 + 11, op.directo ? 1 : 3, false); m.pon(G, '#ffffff', x, y, z, x * 5, 0); } const I = VE[k] = new T.InstancedMesh(m.hecho(), granito(op), 24), c = new T.Color(k === 'hierro' ? '#eeb07e' : '#e6e0d4').multiplyScalar(1.3); for (let i = 0; i < 24; i++) I.setColorAt(i, c); I.frustumCulled = false; I.castShadow = !op.directo; I.userData.nxP = true; I.count = 0; g.scene.add(I); return I; }
   function buena(i, j) { const k = i + ',' + j; if (vale.has(k)) return vale.get(k); let v = veta(i, j); if (v) { const o = { x: v.x, z: v.z }; g.collideCircle(o, 1.6, 0); if (Math.hypot(v.x - CENTRO[0], v.z - CENTRO[1]) < 430 || Math.hypot(o.x - v.x, o.z - v.z) > .02 || g.nearSeg(v.x, v.z, 11, (e) => e.drive) || comarca.enLago?.(v.x, v.z) || g.roadHitEx?.(v.x, v.z, 3) || (g.POI.chatarra && Math.hypot(v.x - g.POI.chatarra.x, v.z - g.POI.chatarra.z) < 60)) v = null; else v.id = k; } vale.set(k, v); return v; }
   function vetas() { const i = Math.floor(p.x / 90), j = Math.floor(p.z / 90), k = i + ',' + j + S.dayN + gastado.size; if (k === celda) return; celda = k; V = []; const M = new T.Object3D(), n = { piedra: 0, hierro: 0 }; for (let a = -2; a <= 2; a++) for (let b = -2; b <= 2; b++) { const v = buena(i + a, j + b); if (!v || gastado.get(v.id) === S.dayN) continue; V.push(v); const I = mallaVeta(v.k); M.position.set(v.x, g.hgt(v.x, v.z), v.z); M.rotation.y = v.a; M.updateMatrix(); I.setMatrixAt(n[v.k]++, M.matrix); } for (const q in n) { const I = mallaVeta(q); I.count = n[q]; I.instanceMatrix.needsUpdate = true; } }
   function busca() { // lo que hay a mano
     let m = null, md = 2.7; const mira = (d, o) => { if (d < md) { md = d; m = o; } };
     for (const v of V) mira(Math.hypot(v.x - p.x, v.z - p.z) - .8, { t: v.k, id: v.id, x: v.x, z: v.z });
     for (let i = 0, L = g.TSP; i < L.length; i++) { const a = L[i], dx = a.x - p.x, dz = a.z - p.z; if (dx > 3 || dx < -3 || dz > 3 || dz < -3) continue; const id = 'a' + Math.round(a.x) + ',' + Math.round(a.z); if (gastado.get(id) !== S.dayN) mira(Math.hypot(dx, dz), { t: 'arbol', id, x: a.x, z: a.z }); }
-    for (const c of g.cars) if (c.burnt && !c.pelado) mira(Math.hypot(c.x - p.x, c.z - p.z) - 1.6, { t: 'coche', c, x: c.x, z: c.z }); return m;
+    for (const c of g.cars) if (c.burnt && !c.pelado) mira(Math.hypot(c.x - p.x, c.z - p.z) - 1.6, { t: 'coche', c, x: c.x, z: c.z }); for (const f of fuentes) { const o = f(); if (o) mira(Math.hypot(o.x - p.x, o.z - p.z), o); } return m;
   }
+  /** Otros sitios de donde sacar material (la cantera). */ const fuentes = [], echa = (k, n, o, y = 1) => { const s = window.__next?.suelto, dx = p.x - o.x, dz = p.z - o.z, l = Math.hypot(dx, dz) || 1; if (s) s.tira(k, n, o.x + dx / l * .5, g.hgt(o.x, o.z) + y, o.z + dz / l * .5, dx / l, dz / l, 1.5, 2); else coge({ [k]: n }); };
   const golpes = new Map(), NOM = { arbol: ['Talar', 'TALAR'], piedra: ['Picar piedra', 'PICAR'], hierro: ['Picar hierro', 'PICAR'], coche: ['Desguazar', 'DESGUAZAR'] };
   function recoge(o) {
     if (p.punchCd > 0) return; p.punchCd = .42; p.punchT = .3; p.yaw = Math.atan2(o.x - p.x, o.z - p.z); g.sacude(.1);
-    if (o.t === 'coche') { o.c.pelado = true; coge({ hierro: 22, gasolina: 8 }, 'Chasis desguazado'); g.uiSnd('crash'); prog.da(10, 'desguace'); return; }
+    if (o.t === 'coche') { o.c.pelado = true; echa('hierro', 22, o); echa('gasolina', 8, o); g.uiSnd('crash'); prog.da(10, 'desguace'); return; }
     const [k, max, a, b, h] = FUENTES[o.t], n = (golpes.get(o.id) || 0) + 1, y = g.hgt(o.x, o.z); golpes.set(o.id, n); g.beep(o.t === 'arbol' ? 150 : 420, .06, o.t === 'arbol' ? 'square' : 'triangle', .16); g.puff(o.t === 'arbol' ? g.smokeMat : g.sparkMat, (o.x + p.x) / 2, y + 1, (o.z + p.z) / 2, 3, { s0: .08, s1: .22, vy0: .5, vy1: 2, life: .4, spread: 1.6 });
-    coge({ [k]: est().h[h] ? b : a }, est().h[h] ? '' : `Con ${h === 'hacha' ? 'un hacha' : 'un pico'} sacas el doble`); if (n >= max) { golpes.delete(o.id); gastado.set(o.id, S.dayN); obj = null; prog.da(6, 'recolectar'); avisa(o.t === 'arbol' ? 'De este árbol ya no sale más leña hoy' : 'Veta agotada. Mañana habrá más'); vetas(); }
+    if (!est().h[h] && n === 1) avisa(`Con ${h === 'hacha' ? 'un hacha' : 'un pico'} sacas el doble`); if (o.golpe) { golpes.delete(o.id); return echa(o.golpe(!!est().h[h]), est().h[h] ? b : a, o); } echa(k, est().h[h] ? b : a, o); if (n >= max) { golpes.delete(o.id); gastado.set(o.id, S.dayN); obj = null; prog.da(6, 'recolectar'); avisa(o.t === 'arbol' ? 'De este árbol ya no sale más leña hoy' : 'Veta agotada. Mañana habrá más'); vetas(); }
   }
   /** Una pieza de caza deja carne y cuero. */
   function caza(k) { const n = { conejo: 1, perdiz: 1, jabali: 5, ciervo: 7 }[k]; if (!n) return; coge({ cuero: n }, 'Cuero'); g.addItem?.('carne'); }
@@ -239,7 +241,7 @@ export function creaGuerrilla(g, op, { prog, arsenal, bandas, salas, comarca, ex
   const pinta0 = extra.pintaZonas; extra.pintaZonas = (c, W2S, ve, pill, u) => { pinta0?.(c, W2S, ve, pill, u); for (const b of todas()) { if (!amiga(b) && !b.visto) continue; const [x, y] = W2S(b.x, b.z); if (ve(x, y)) pill(c, b.de === 'yo' ? 'TU BASE' : b.n.toUpperCase(), x, y, '#fff', X?.b === b ? '#d62b1f' : amiga(b) ? '#1f9d57' : '#7a1f1a', 11 * u); } };
 
   const api = {
-    C, camiones, ilegales, alTerminar, suObra, est, modo, pon, quita, dispara, bala, onda, caza, coge, golpea, rompe, saquea, chivatazo, descubre, rehace, planos, copia, fabrica, banco, almacen, planta, nueva, monta, desmonta, centro, alto, cercaDe, tiene, cabida, guarda, texto, gasta, noche, pierde, recoge, busca, defensa, riesgo: (b) => riesgo(b, suma(b.al)), alCambiar: (f) => alCambiar.push(f), saca: null,
+    C, camiones, ilegales, fuentes, junto: () => junta(fondos()), cabe: () => { let n = MOCHILA - suma(est().mo); for (const c of camiones) if (g.cars.includes(c) && Math.hypot(c.x - p.x, c.z - p.z) < 28) n += c.cabe - suma(c.carga); return n; }, alTerminar, suObra, est, modo, pon, quita, dispara, bala, onda, caza, coge, golpea, rompe, saquea, chivatazo, descubre, rehace, planos, copia, fabrica, banco, almacen, planta, nueva, monta, desmonta, centro, alto, cercaDe, tiene, cabida, guarda, texto, gasta, noche, pierde, recoge, busca, defensa, riesgo: (b) => riesgo(b, suma(b.al)), alCambiar: (f) => alCambiar.push(f), saca: null,
     asedia(b = mias[0], pue = 'pelayos', t = 170) { if (b) X = { b, p: pue, t }; }, get mias() { return mias; }, get camps() { return camps; }, get ajenas() { return ajenas; }, set ajenas(v) { ajenas = v; }, get asalto() { return A; }, get asedio() { return X; }, get por() { return por; }, get cand() { return cand; }, get obj() { return obj; }, get vetas() { return V; }, get puerta() { return puerta; }, get saco() { return saco; }, amiga,
     ir: (b) => g.routeTo({ x: b.x, z: b.z }), get listo() { return camps.length > 2; },
     antes(dt) {

@@ -10,8 +10,8 @@ export function creaSitios(g, op, comarca, O, extra) {
   const E = comarca.C.expl, POI = g.POI, poi = (id, name, x, z, kind = 'nx') => { POI[id] = { id, name, x, z, kind }; };
   const ventanas = (k, x, y, z, w, h, nx, ny, ry, col = '#ffdf9e') => { const c = Math.cos(ry), s = Math.sin(ry); for (let i = 0; i < nx; i++) for (let j = 0; j < ny; j++) { const u = (i + .5) / nx * w - w / 2, X = x + u * c, Z = z - u * s; k.mol('').caja(X, y + (j + .22) * h / ny, Z, w / nx * .62, h / ny * .58, .1, '#3a424a', ry); k.mol((i * 7 + j * 3) % 5 < 2 ? 'luz' : '').caja(X, y + (j + .26) * h / ny, Z, w / nx * .54, h / ny * .5, .14, (i * 7 + j * 3) % 5 < 2 ? col : '#54687a', ry); } };
   const farola = (k, x, z, h = 7, ry = 0) => { k.tubo('', x, 0, z, .09, .06, h, GR, 8); k.mol('').caja(x + Math.sin(ry) * .6, h - .05, z + Math.cos(ry) * .6, .16, .08, 1.3, GR, ry); k.mol('luz').caja(x + Math.sin(ry) * 1.05, h - .1, z + Math.cos(ry) * 1.05, .2, .05, .4, '#ffe9b8', ry); };
-  const arbol = (k, x, z, h = 6) => { k.tubo('', x, 0, z, .16, .1, h * .5, '#5b4632', 7); for (let i = 0; i < 3; i++) k.mol('').bola(x + Math.sin(i * 2.1) * h * .1, h * (.55 + i * .13), z + Math.cos(i * 2.1) * h * .1, h * (.25 - i * .035), ['#43592f', '#4d6636', '#57713d'][i], .85, 8); };
-  const cipres = (k, x, z, h = 7) => { k.tubo('', x, 0, z, .12, .1, .7, '#5b4632', 6); k.mol('').tubo(x, .5, z, h * .11, .02, h - .5, '#3a4f2e', 0, 0, 0, 9); };
+  const arbol = (k, x, z, h = 6) => k.arbol(x, z, h);
+  const cipres = (k, x, z, h = 7) => k.cipres(x, z, h);
   const coche = (id, quien, x, z, yaw) => { S[id] ??= []; S[id].push([quien, x, z, yaw]); };
   const sofa = (k, x, z, w, ry, c = '#4a4f57', y = 0) => { const a = Math.cos(ry), b = Math.sin(ry); k.caja('', x, y, z, w, .42, .9, c, { ry, ch: true }); k.mol('').caja(x - b * .36, y + .4, z - a * .36, w, .5, .22, c, ry); for (const s of [1, -1]) k.mol('').caja(x + a * s * (w / 2 - .1), y + .3, z - b * s * (w / 2 - .1), .2, .35, .9, c, ry); };
 
