@@ -219,3 +219,11 @@ body.nxh #party{background:none!important;border:0!important;text-shadow:var(--f
 body:is(.nxBa,.nxPod,.nxJu) #party{display:none!important}
 /* minijuegos de ritmo y puntería: mismo lenguaje que el resto, sin marco rosa */
 body.nxh .mbox{background:linear-gradient(180deg,#0000,#000b 30%);border:0;border-radius:0;text-shadow:var(--filo1)}body.nxh .mt{color:var(--oro);font:italic 400 30px/1 Anton,Impact,sans-serif}body.nxh #miniB{background:#000a;border-radius:0;height:26px}body.nxh #miniZ{background:var(--oro)}body.nxh #miniN{box-shadow:none}
+/* la guerra de barrios: qué pasa, por dónde va y a cuánto está. Se toca para marcar la ruta */
+#nxFr{position:fixed;z-index:6;left:50%;top:max(14px,env(safe-area-inset-top));transform:translateX(-50%);display:none;width:min(460px,48vw);box-sizing:border-box;padding:7px 14px 8px;border:0;border-radius:8px;background:rgba(122,16,12,.9);color:#fff;text-align:left;cursor:pointer;font:600 15px/1.2 "Barlow Condensed","Arial Narrow",sans-serif}
+#nxFr.on{display:block}body.cine #nxFr{display:none}#nxFr b,#nxFr span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}body:has(#nxFr.on):not(.touch) #banner{margin-top:86px!important}body:has(#nxFr.ya.on) #nxOf{visibility:hidden}body:has(#nxOf.on) #nxFr:not(.ya){visibility:hidden}#nxFr b{display:block;font:400 19px/1.1 Anton,Impact,sans-serif;letter-spacing:.01em}#nxFr i{display:none;height:9px;margin:5px 0 4px;border-radius:3px;background:rgba(0,0,0,.45);overflow:hidden}#nxFr[data-f=toma] i{display:block}#nxFr u{display:block;height:100%;width:0;background:#ffcf33;transition:width .25s linear}#nxFr span{display:block;color:#ffe3df;font-variant-numeric:tabular-nums}
+#nxFr:focus-visible{outline:3px solid #ffcf33;outline-offset:2px}
+#nxFv{position:fixed;inset:0;z-index:5;pointer-events:none;opacity:0;box-shadow:inset 0 0 120px 30px #d5261b}#nxFv.on{animation:nxFv .7s ease-in-out 4}@keyframes nxFv{50%{opacity:.75}}
+@media (prefers-reduced-motion:reduce){#nxFv.on{animation:none;opacity:0}}
+body.nxh.touch #nxFr{left:calc(max(12px,env(safe-area-inset-left)) + 160px);transform:none;width:min(38vw,320px);padding:6px 11px 7px;font-size:14px}body.nxh.touch #nxFr b{font-size:17px}
+@media (orientation:portrait){body.nxh.touch #nxFr{left:max(12px,env(safe-area-inset-left));top:calc(max(12px,env(safe-area-inset-top)) + 166px);width:66vw}}

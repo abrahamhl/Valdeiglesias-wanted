@@ -30,7 +30,7 @@ export function creaConquista(g, op, { bandas, salas, prog, extra }) {
   const de = (id) => lee(enSala() ? salas.zonas?.[id] : est().b[id]), mio = () => est().p ?? null, mia = (id) => mio() === de(id).p, nom = (id) => BARRIOS.find((b) => b[0] === id)[1], oye = (id) => ANTENAS.some((a) => est().ant[a[0]] && a[3].includes(id));
   for (const [id, n] of BARRIOS) E[id] = { id, n, z: { poi: id }, c: null, cortes: null, g: null, firma: '', cir: [], pared: [], gente: [], ley: '' };
   const centro = (e) => e.c ??= bandas.hueco(e.z), fin = (e) => BARRIOS.every(([id]) => mia(id));
-  let A = null, X = null, dia = -1, t1 = 0, tx = null, lejos = 0, vAnt = 0;
+  let A = null, dia = -1, t1 = 0, tx = null, lejos = 0, vAnt = 0;
 
   // ---------- lo que se ve ----------
   /** Cuatro pancartas en una sola textura. */
@@ -73,7 +73,7 @@ export function creaConquista(g, op, { bandas, salas, prog, extra }) {
   function oleada() { const a = Math.random() * 6.283, k = A.defiendo ? A.por : A.de; A.L = g.spawnFoes(A.c.x + Math.sin(a) * 11, A.c.z + Math.cos(a) * 11, A.n(A.i), PUEBLOS[k].m, null, 4); A.i++; if (A.i > 1) g.banner('¡VIENEN MÁS!', `Oleada ${A.i} de ${A.olas}`, 1.8); g.uiSnd('notif'); }
   async function acaba(si) {
     const a = A; if (!a) return; A = null; extra.asalto = false; lejos = 0; const L = a.L; setTimeout(() => g.clearEvtFoes(L), si ? 2500 : 0); if (a.antena) { if (si) { est().ant[a.antena] = 1; prog.da(80, 'antena'); g.banner('ANTENA TUYA', 'Ves en el mapa cómo están defendidos esos barrios y te chiva los ataques', 4); g.uiSnd('success'); g.save(); } else g.banner('LA ANTENA SIGUE SUYA', '', 2.6); return; }
-    if (a.defiendo) { X = null; if (si) { S.money += 600; g.updMoney(); prog.da(90, 'barrio defendido'); g.banner('NO HAN PASADO', `${nom(a.id)} sigue siendo tuyo · +600 €`, 3.4); g.save(); } else await cae(a.id, a.por); return; }
+    if (a.defiendo) { return; }
     if (!si) return g.banner('TE HAN ECHADO', `${nom(a.id)} sigue siendo de ${PUEBLOS[a.de].n}`, 3); if (!await pon(a.id, { p: a.por, o: '0' })) return;
     S.money += 900; g.updMoney(); prog.da(160, 'barrio conquistado'); g.uiSnd('success'); const n = BARRIOS.filter(([id]) => mia(id)).length; g.banner(`${nom(a.id).toUpperCase()} ES DE ${PUEBLOS[a.por].n.toUpperCase()}`, `${n} de ${BARRIOS.length} barrios · ahora fortifícalo`, 4); window.__next?.fuegos?.lanza(a.c.x, a.c.z - 25, 10);
     if (fin() && a.por !== 'sanmartin' && !est().rey) { est().rey = a.por; S.money += 30000; g.updMoney(); setTimeout(() => g.banner('SAN MARTÍN HA CAÍDO', `${PUEBLOS[a.por].n} manda en todo el pueblo · +30.000 €`, 5), 4600); } g.save();
@@ -82,11 +82,12 @@ export function creaConquista(g, op, { bandas, salas, prog, extra }) {
 
   // ---------- la otra parte también juega (solo fuera de las salas) ----------
   function planea() { const m = BARRIOS.filter(([id]) => mia(id)), r = Object.keys(PUEBLOS).filter((k) => k !== mio()); est().plan = m.length && Math.random() < .65 ? { b: g.pickM(m)[0], p: mio() === 'sanmartin' ? g.pickM(r) : 'sanmartin' } : null; }
-  function asedia() { const q = est().plan; if (!q || !PUEBLOS[q.p] || !E[q.b] || !mia(q.b) || enSala()) return; X = { ...q, t: oye(q.b) ? 240 : 150 }; g.banner(`¡ATACAN ${nom(q.b).toUpperCase()}!`, `${PUEBLOS[q.p].n} llega en ${X.t} s. Ve a defenderlo`, 4); g.uiSnd('notif'); g.routeTo(centro(E[q.b])); }
+  /** El ataque que chivó la antena. Lo demás lo lleva frente.js. */
+  function asedia() { const q = est().plan; if (!q || !PUEBLOS[q.p] || !E[q.b] || !mia(q.b) || enSala()) return false; return !!api.frente?.lanza({ b: q.b, p: q.p }); }
   const escucha = () => { const q = est().plan; return !q || !E[q.b] ? 'Solo se oye a un señor cantando jota. Mañana no hay ataque.' : oye(q.b) ? `«…mañana, ${nom(q.b)}. Los de ${PUEBLOS[q.p].n}, con todo.» Tienes un día para fortificarlo.` : 'Traman algo, pero se oye mal: te falta la antena que cubre ese barrio.'; };
 
   // ---------- hablar con el barrio y con la antena ----------
-  function elige(k) { if (!PUEBLOS[k] || A) return false; const c = est(); c.p = k; X = null; planea(); g.save(); g.banner(`ERES DE ${PUEBLOS[k].n.toUpperCase()}`, k === 'sanmartin' ? 'Los pueblos vienen a por ti. Que no pasen' : 'Ve a un barrio de San Martín y quítaselo', 3.6); return true; }
+  function elige(k) { if (!PUEBLOS[k] || A) return false; const c = est(); c.p = k; api.frente?.limpia(); planea(); g.save(); g.banner(`ERES DE ${PUEBLOS[k].n.toUpperCase()}`, k === 'sanmartin' ? 'Los pueblos vienen a por ti. Que no pasen' : 'Ve a un barrio de San Martín y quítaselo', 3.6); return true; }
   function menu(id) {
     const q = de(id), no = ['Ahora no', () => g.closeDlg()], d = defensa(q.o), ab = (f) => () => { g.closeDlg(); f(); };
     if (!mio()) return g.openDialog({ name: nom(id), text: 'La guerra de los pueblos. San Martín manda, pero Pelayos, Cadalso y El Tiemblo se lo quieren quitar. ¿De quién eres?', opts: [...Object.entries(PUEBLOS).map(([k, v]) => [v.n, ab(() => elige(k))]), no] });
@@ -100,24 +101,25 @@ export function creaConquista(g, op, { bandas, salas, prog, extra }) {
   function ponAntena(a) { const q = g.POI[a[0]]; if (!q) return; const w = M[a[0]], ang = Math.atan2(q.x, q.z), c = w.c = bandas.hueco({ xz: [q.x + Math.sin(ang) * a[2], q.z + Math.cos(ang) * a[2]] }), m = new Molde(), h = 17; for (let i = 0; i < 3; i++) { const u = i / 3 * 6.283, v = (i + 1) / 3 * 6.283, P = (k, y) => [Math.sin(k) * (1.1 - y / h * .85), y, Math.cos(k) * (1.1 - y / h * .85)]; m.barra(P(u, 0), P(u, h), .06, '#c9cdd0', 5); for (let y = 0; y < h - 1; y += 2) { m.barra(P(u, y), P(v, y + 2), .03, y % 4 ? '#e8e6e0' : '#b8301c', 4); } } m.barra([0, h, 0], [0, h + 3, 0], .035, '#dfe2e4').caja(1.7, 0, 0, .8, 1.5, .6, '#5c666d').caja(1.7, 1.1, .31, .5, .25, .02, '#8dff9a'); m.pon(new T.SphereGeometry(.7, 12, 6, 0, 6.283, 0, 1.1), '#e6e4dd', .5, h - 5, .5, .8, 1.6); m.bola(0, h + 3, 0, .13, '#ff3b30'); w.m = pieza(m); w.m.position.set(c.x, g.hgt(c.x, c.z), c.z); g.scene.add(w.m); g.addCirc(c.x, c.z, .9, w.m.position.y + h); }
 
   // ---------- mapa ----------
-  const pinta0 = extra.pintaZonas; extra.pintaZonas = (c, W2S, ve2, pill, u) => { pinta0?.(c, W2S, ve2, pill, u); if (!mio()) return; for (const [id, n] of BARRIOS) { const q = E[id].c; if (!q) continue; const d = de(id), [x, y] = W2S(q.x, q.z), r = Math.abs(W2S(q.x + 62, q.z)[0] - x); if (!ve2(x, y)) continue; c.save(); c.globalAlpha = .28; c.fillStyle = PUEBLOS[d.p].c; c.beginPath(); c.arc(x, y, r, 0, 7); c.fill(); c.globalAlpha = 1; c.strokeStyle = '#fff'; c.lineWidth = (X?.b === id ? 5 : 2) * u; c.stroke(); c.restore(); if (r > 20 * u) pill(c, `${n.toUpperCase()} · ${PUEBLOS[d.p].n.toUpperCase()}${mia(id) || oye(id) ? ' ' + defensa(d.o) + '/7' : ' ¿?'}`, x, y, '#fff', PUEBLOS[d.p].c, 11 * u); } for (const a of ANTENAS) { const q = M[a[0]].c; if (!q) continue; const [x, y] = W2S(q.x, q.z); if (ve2(x, y)) pill(c, 'ANTENA', x, y, '#17120a', est().ant[a[0]] ? '#8dff9a' : '#f2c230', 11 * u); } };
+  const pinta0 = extra.pintaZonas; extra.pintaZonas = (c, W2S, ve2, pill, u) => { pinta0?.(c, W2S, ve2, pill, u); if (!mio()) return; for (const [id, n] of BARRIOS) { const q = E[id].c; if (!q) continue; const d = de(id), [x, y] = W2S(q.x, q.z), r = Math.abs(W2S(q.x + 62, q.z)[0] - x); if (!ve2(x, y)) continue; c.save(); c.globalAlpha = .28; c.fillStyle = PUEBLOS[d.p].c; c.beginPath(); c.arc(x, y, r, 0, 7); c.fill(); c.globalAlpha = 1; c.strokeStyle = '#fff'; c.lineWidth = (api.frente?.X?.b === id ? 5 : 2) * u; c.stroke(); c.restore(); if (r > 20 * u) pill(c, `${n.toUpperCase()} · ${PUEBLOS[d.p].n.toUpperCase()}${mia(id) || oye(id) ? ' ' + defensa(d.o) + '/7' : ' ¿?'}`, x, y, '#fff', PUEBLOS[d.p].c, 11 * u); } for (const a of ANTENAS) { const q = M[a[0]].c; if (!q) continue; const [x, y] = W2S(q.x, q.z); if (ve2(x, y)) pill(c, 'ANTENA', x, y, '#17120a', est().ant[a[0]] ? '#8dff9a' : '#f2c230', 11 * u); } };
 
   /** Embestir una barricada de otro a más de 9 m/s la revienta (también la tuya: con cuidado). */
   function embiste() { const c = p.car; if (!c || c.aire || c.agua) { vAnt = 0; return; } const v = Math.max(vAnt, Math.hypot(c.vx, c.vz)); vAnt = Math.hypot(c.vx, c.vz); if (v < 9) return; for (const id in E) { const e = E[id]; if (!e.pared.length || Math.abs(e.c.x - c.x) > 130 || Math.abs(e.c.z - c.z) > 130) continue; for (const q of e.pared) { const dx = c.x - q.x, dz = c.z - q.z, s = Math.sin(q.ry), k = Math.cos(q.ry), u = dx * k - dz * s, w = dx * s + dz * k; if (Math.abs(w) > 3 || u < q.x0 - .8 || u > q.x0 + q.w + .8) continue; revienta(e, q, c); return; } } }
   function revienta(e, q, c) { libra(q.cir); c.vx *= .6; c.vz *= .6; c.hp = Math.max(5, c.hp - 9); g.uiSnd('crash'); g.hint('¡Barricada reventada!', 1.8); const o = de(e.id); pon(e.id, { p: o.p, o: Math.max(0, barricadas(o.o) - 1) + o.o.slice(1) }); }
 
-  return {
-    PUEBLOS, BARRIOS, ANTENAS, defensa, de, mia, mio, oye, elige, ataca, construye, menu, escucha, acaba, asedia, planea, levanta: () => { for (const id in E) { centro(E[id]); levanta(E[id]); } }, E, M, get asalto() { return A; }, get asedio() { return X; }, ingresos: () => ingresos(BARRIOS.filter(([id]) => mia(id)).map(([id]) => de(id).o)),
+  const api = {
+    frente: null, nom, pon, cae, cortes, centro, renta: (id) => ingresos([de(id).o]),
+    PUEBLOS, BARRIOS, ANTENAS, defensa, de, mia, mio, oye, elige, ataca, construye, menu, escucha, acaba, asedia, planea, levanta: () => { for (const id in E) { centro(E[id]); levanta(E[id]); } }, E, M, get asalto() { return A; }, get asedio() { return api.frente?.asedio ?? null; }, ingresos: () => ingresos(BARRIOS.filter(([id]) => mia(id)).map(([id]) => de(id).o)),
     ir: (id) => g.routeTo(centro(E[id])), reto: () => { const k = mio() ?? 'sanmartin', n = BARRIOS.filter(([id]) => mia(id)).length; return `${PUEBLOS[k].n} tiene ${n} de ${BARRIOS.length} barrios de San Martín en Valdeiglesias Wanted. ¿Vienes a quitárnoslos?`; },
     antes(dt) {
       if (!(dt > 0) || g.running === false) return; if (p.car) embiste(); else vAnt = 0;
       if (A) { A.t += dt; const vivos = A.L.some((b) => b.st !== 'down' && g.brawlers.includes(b)), d = Math.hypot(p.x - A.c.x, p.z - A.c.z); lejos = d > 130 || S.inside ? lejos + dt : 0; if (S.over > 0 || lejos > 18) return void acaba(false); if (!vivos && A.t > .5) { const L = A.L; if (A.i < A.olas) { setTimeout(() => g.clearEvtFoes(L), 2500); oleada(); } else acaba(true); } }
       if ((t1 -= dt) > 0) return; t1 = .5; if (S.inside) return;
-      const c = est(); if (dia < 0) dia = S.dayN; if (S.dayN !== dia) { dia = S.dayN; if (c.p) { const n = ingresos(BARRIOS.filter(([id]) => mia(id) && (c.p !== 'sanmartin' || de(id).o !== '0')).map(([id]) => de(id).o)); if (n) { S.money += n; g.updMoney(); g.hint(`Tus barrios dejan ${euros(n)}`, 3); } if (!S.mission && !A) asedia(); planea(); g.save(); } }
-      if (X && !A) { X.t -= .5; const e = E[X.b]; if (Math.hypot(p.x - e.c.x, p.z - e.c.z) < 45 && !extra.asalto && !S.mission && !p.car?.aire) { const q = de(X.b), a = asalto(X.p, '0', op.directo); A = { id: X.b, de: q.p, por: X.p, c: e.c, olas: a.olas, n: (i) => Math.max(2, a.n(i) - (defensa(q.o) >> 1)), i: 0, L: [], t: 0, defiendo: true }; extra.asalto = true; fuera(e); g.banner('¡YA ESTÁN AQUÍ!', `Que ${PUEBLOS[X.p].n} no pase`, 2.4); oleada(); } else if (X.t <= 0) { const q = X; X = null; if (aguanta(de(q.b).o, q.p, Math.random())) g.banner(`${nom(q.b).toUpperCase()} HA AGUANTADO`, 'Las defensas han hecho su trabajo', 3); else cae(q.b, q.p); } }
+      const c = est(); if (dia < 0) dia = S.dayN; if (S.dayN !== dia) { dia = S.dayN; if (c.p) { const n = ingresos(BARRIOS.filter(([id]) => mia(id) && (c.p !== 'sanmartin' || de(id).o !== '0')).map(([id]) => de(id).o)); if (n) { S.money += n; g.updMoney(); g.hint(`Tus barrios dejan ${euros(n)}`, 3); } if (!S.mission && !A && !api.frente?.X) asedia(); planea(); g.save(); } }
       for (const a of ANTENAS) if (!M[a[0]].c) { ponAntena(a); return; } // de una en una: buscar hueco cuesta
       for (const id in E) { const e = E[id]; if (!e.c) { centro(e); return; } const q = de(id), d = Math.hypot(p.x - e.c.x, p.z - e.c.z); if (d < 420 || !e.firma) { const antes = e.ley; levanta(e); if (antes && antes !== q.p && enSala() && antes === c.p) g.banner(`¡OS HAN QUITADO ${nom(id).toUpperCase()}!`, `Ahora es de ${PUEBLOS[q.p].n}`, 4); e.ley = q.p; } if (e.g) e.g.visible = d < (op.directo ? 260 : 520); const cerca = d < 90 && !A && !S.mission && (q.o !== '0' || q.p !== 'sanmartin'); if (cerca && !e.gente.length) guardia(e); else if (!cerca && e.gente.length) fuera(e); }
       for (const a of ANTENAS) { const w = M[a[0]]; w.m.visible = Math.hypot(p.x - w.c.x, p.z - w.c.z) < (op.directo ? 350 : 1200); }
     },
   };
+  return api;
 }
