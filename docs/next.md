@@ -371,3 +371,17 @@ Une lo que había suelto. Datos de la partida en `S.nx`: `frente`, `ctl`, `gua`,
 - **Rumores nuevos** (`rumores.js`): `senda` y `corro`.
 - **Coste**: los semáforos van en una sola malla con color por luz; matrículas y tubos de escape solo de cerca; los puestos de vigía no se pintan desde el otro lado del pueblo. Mínimo: 226 a 230 dibujos en la Corredera (tope 240).
 - **Ojo**: `Molde.pon` necesita color siempre; sin él la malla revienta al cerrarse.
+
+## Decorado con peso (31-12, app 0.20.0)
+Edificios y piezas hechos en Blender, conducción sin saltos, puntería que engancha y botín en el suelo.
+- **Obras** (`obras.js`, `scripts/blender/arq.py`): mansión, plaza de toros y Villa Zoraida. Cada una es una sola malla con sombra y faroles horneados y una textura por capas compartida (`capas.webp`; `capas-m.webp` en el móvil). Rehacer una: `python scripts/blender/plaza.py next/obras` (Blender 5.x como módulo de Python). En un sitio se pone con `k.obra('plaza', { y, paleta, choca })`; los choques y suelos viajan dentro del `.bin`. De lejos y en Mínima no se dibuja el detalle fino. Suelos bajo una obra: material `losa`, no `acera` (la acera se adelanta y tapa los cantos).
+- **Calles** (`detalle.js`, `muebles.py`): balcones con geranios y mantones, paredes de macetas azules, retablos de azulejo, bancos de azulejo, tinajas, pozo, carro y farolillos de feria junto a la plaza. Rehacer: `python scripts/blender/muebles.py next/muebles-datos.js`.
+- **Atrezo** (`atrezo.js`; piezas en `ATREZO` de `muebles.py`, salen con `python scripts/blender/muebles.py next/atrezo-datos.js`): `DECORADOS` tiene mando, barrio, puesto, monte y verbena. `atrezo.levanta(tipo, x, z, { de, calidad, sin, fijo })` busca hueco pieza a pieza, une todo en una malla, pone choques y se retira solo. Lo usan los corros de enemigos, la reunión y los barrios tomados, los campamentos, las fiestas y las peleas de misión, que se montan antes de que llegues. Los cajones se abren cuando no queda nadie en pie.
+- **Cofres y base**: cofre de Blender con los herrajes del color de su rareza (en Baja y Mínima, el de cajas); banco, almacén, barriles y alambrada de la base también, y al romperse vuelven a las cajas con sus daños (`muros.js`).
+- **Conducción** (`ruedas.js`, `fisica.js`, `choques.js`): la rueda copia el suelo y el coche no despega en los baches; el golpe de una caída se reparte entre coche y ocupantes.
+- **Puntería** (`iman.js`): al apuntar o disparar, la vista va a quien te ataca y lo sigue; un tirón cambia de blanco. En coche elige `iman.auto()`. Con ratón ayuda poco.
+- **Cuerpo al volante** (`volante.js`): manos en el aro, brazo por la ventanilla al disparar, y en primera persona por dentro si el blanco está al otro lado. `TIMON` guarda el timón de cada lancha.
+- **Salir de la app** (`ausente-previa.js`, `sigue.js`): se calla, se guarda y se pausa; si Android mata el proceso, se vuelve al mismo sitio, coche, misión y sala. En línea los demás siguen jugando.
+- **Botín** (`despojo.js`, `icono.js`, `suelto.js`): lo que rompes y a quien tumbas suelta iconos en el suelo; los cuerpos se quedan; cada tipo de coche da un recambio distinto que se vende o paga un arreglo.
+- **Memoria**: `aprieta()` en `molde.js` y `aligera()` en `game.js` guardan normales en un byte y colores en dos. Mallas en Baja: de 308 a 289 MB.
+- **Ojo**: `atrezo-datos.js` llega después de empezar; `pieza()` da `null` hasta entonces. Lo que se añada debe tener plan B.

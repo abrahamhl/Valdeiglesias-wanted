@@ -22,7 +22,7 @@ writeFileSync(resolve(sal, 'index.html'), html.slice(0, fin) + '<script type="mo
 if (process.argv.includes('--paquete')) {
   const uno = resolve(sal, 'uno.js'); execFileSync(resolve(raiz, 'node_modules/.bin/rolldown'), [resolve(sal, 'next/main.js'), '--format', 'esm', '--file', uno], { stdio: 'ignore' });
 // se quedan sueltos los que carga index.html y todo lo que ellos importan
-  const quedan = new Set(['carga.js', 'ausente-previa.js', 'nombres-previa.js', 'limpio-previa.js', 'comarca-previa.js']); for (const f of quedan) for (const m of readFileSync(resolve(sal, 'next', f), 'utf8').matchAll(/(?:\bfrom\s*|\bimport\s*\(?\s*)['"]\.\/([\w-]+\.js)['"]/g)) quedan.add(m[1]);
+  const quedan = new Set(['atrezo-datos.js', 'carga.js', 'ausente-previa.js', 'nombres-previa.js', 'limpio-previa.js', 'comarca-previa.js']); for (const f of quedan) for (const m of readFileSync(resolve(sal, 'next', f), 'utf8').matchAll(/(?:\bfrom\s*|\bimport\s*\(?\s*)['"]\.\/([\w-]+\.js)['"]/g)) quedan.add(m[1]);
   for (const f of readdirSync(resolve(sal, 'next'))) if (f.endsWith('.js') && !quedan.has(f)) rmSync(resolve(sal, 'next', f)); renameSync(uno, resolve(sal, 'next/main.js'));
   for (const f of ['LEEME.md', 'LISTA.md']) rmSync(resolve(sal, 'historia', f), { force: true });
 }

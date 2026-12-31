@@ -45,11 +45,13 @@ async function abre() {
   await new Promise((ok) => s.listen(0, '127.0.0.1', ok)); const url = `http://127.0.0.1:${s.address().port}/`;
   const nav = await chromium.launch({ executablePath: process.env.CHROMIUM || undefined, args: ['--use-gl=swiftshader', '--enable-unsafe-swiftshader'] });
   for (const [que, o, red] of [['ordenador 1280×720', { viewport: { width: 1280, height: 720 } }], ['móvil tumbado 844×390, y otra vez sin red', { viewport: { width: 844, height: 390 }, isMobile: true, hasTouch: true }, true], ['móvil de pie 390×844', { viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true }]]) {
-    const c = await nav.newContext(o), p = await c.newPage(), err = []; p.setDefaultTimeout(90000); p.on('pageerror', (e) => err.push(e.message));
+    const c = await nav.newContext(o), p = await c.newPage(), err = [], vueltas = []; let vez = 0; p.setDefaultTimeout(90000); p.on('pageerror', (e) => err.push(e.message));
     // nada de tocar la base de datos de los jugadores desde una prueba
     await c.route(/googleapis\.com|firebasedatabase\.app/, (q) => q.abort());
-    const entra = async () => { await p.waitForFunction(() => window.__next && !document.getElementById('go').disabled); await p.click('#go'); await p.waitForFunction(() => document.getElementById('start').style.display === 'none', null, { timeout: 60000 }); await p.waitForTimeout(6000); return p.evaluate(() => window.__next.roto); };
-    try { await p.goto(url + '?calidad=bajo'); let roto = await entra(); if (red) { await p.evaluate(() => navigator.serviceWorker.ready.then(() => 1)); await p.reload(); roto ||= await entra(); caida = true; await p.reload(); roto ||= await entra(); } apunta('Se juega · ' + que, roto || err.length ? 'FALLA' : 'BIEN', [roto && 'Next se ha apagado', ...err].filter(Boolean).slice(0, 3).join('; ')); } catch (e) { apunta('Se juega · ' + que, 'FALLA', e.message.split('\n')[0]); }
+    const entra = async () => { await p.waitForFunction(() => window.__next && !document.getElementById('go').disabled); const dentro = () => document.getElementById('start').style.display === 'none';
+      // al recargar en mitad de la partida se vuelve solo a donde estabas (next/sigue.js); si no, se pulsa el botón de la portada
+      const solo = await p.waitForFunction(dentro, null, { timeout: vez++ ? 20000 : 1 }).then(() => true, () => false); vueltas.push(solo ? 'solo' : 'botón'); if (!solo) await p.click('#go'); await p.waitForFunction(dentro, null, { timeout: 60000 }); await p.waitForTimeout(6000); return p.evaluate(() => window.__next.roto); };
+    try { await p.goto(url + '?calidad=bajo'); let roto = await entra(); if (red) { await p.evaluate(() => navigator.serviceWorker.ready.then(() => 1)); await p.reload(); roto ||= await entra(); caida = true; await p.reload(); roto ||= await entra(); } apunta('Se juega · ' + que, roto || err.length ? 'FALLA' : 'BIEN', [roto && 'Next se ha apagado', ...err, red && 'entra: ' + vueltas.join(', ')].filter(Boolean).slice(0, 4).join('; ')); } catch (e) { apunta('Se juega · ' + que, 'FALLA', e.message.split('\n')[0]); }
     caida = false; await c.close();
   }
   await nav.close(); s.close();

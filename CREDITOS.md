@@ -216,3 +216,8 @@ Datos leídos y contados con palabras propias; modelos propios.
 - Cómo es un control de carretera: https://www.race.es/senales-guardia-civil-banderas , https://www.autofacil.es/como-actuar-en-un-control-policial/ y https://telecinco.es/noticias/como-hacer/20240427/actuar-control-carretera-be5m_18_012184687.html
 - Fiestas y feria: https://www.festivalesdeespana.com/festival/fiestas-patronales-virgen-nueva-san-martin-valdeiglesias/2025
 - Inventado para el juego: Villa Zoraida y su historia, La Contable, la trama de la central, los guardas y todos los personajes. No encontramos nada publicado sobre una mansión morisca real, y no se señala ninguna.
+
+## Decorado con peso (0.20.0)
+- Mansión, plaza de toros, Villa Zoraida, muebles de calle, cofres y atrezo: modelados y horneados por nosotros con Blender (`scripts/blender/`). Sin modelos ni texturas de fuera.
+- Plaza de toros: cómo es (empezada en 1854, puerta de granito del convento, reforma de 1990, aforo) en https://www.miradormadrid.com/san-martin-de-valdeiglesias/ y en la nota municipal https://www.sanmartindevaldeiglesias.es/wp-content/uploads/noticias-anteriores/759_feria_taurina.pdf . Forma y medidas: ortofoto PNOA, © Instituto Geográfico Nacional, CC BY 4.0. El lado de la puerta grande no lo hemos podido confirmar.
+- Ideas de estilo, sin copiar ninguna casa: lujo mediterráneo en https://www.hola.com/decoracion/20260801911745/villa-lujo-marbella-malaga-exponente-lujo-silencioso-nu/ y arquitectura nazarí en https://digibug.ugr.es/bitstream/10481/75377/1/VIOLERO_RODRIGUEZ2.pdf

@@ -16,6 +16,8 @@ description: Trabajar en Valdeiglesias Next (carpeta next/) - coches, tuning, mo
 | Un circuito o sitio de quedada | `next/carreras.js`, `next/lugares.js`, `SITIOS` en `next/salas.js` |
 | Algo del móvil | `VISTAS` en `next/movil.js` |
 | Datos que se mandan a los amigos | `empaqueta`/`desempaqueta` en `next/salas.js` **y** `nube/database.rules.json`, con su prueba |
+| Decorado de una misión, un barrio o un campamento | `DECORADOS` en `next/atrezo.js`; piezas en `scripts/blender/muebles.py` |
+| Un edificio entero de Blender | `scripts/blender/arq.py` y `k.obra(...)` en `next/sitio.js` |
 
 ## Trampas
 - Lo que llega de otro jugador es texto sin fiar: `textContent`, nunca `innerHTML`.

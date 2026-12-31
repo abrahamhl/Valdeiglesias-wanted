@@ -24,7 +24,8 @@ export const DECORADOS = {
 
 export function creaAtrezo(g, op, { suelto, prog }) {
   const p = g.player, S = g.S, vivos = [], O = {}; let pide = null, t = 0, fuego = null, cerca = null;
-  const carga = () => pide ??= import('./atrezo-datos.js').then((m) => { D = m.MUEBLES; }).catch((e) => { pide = null; console.error('atrezo', e); });
+  // con la dirección calculada para que el empaquetador de la app no lo meta en main.js (scripts/next-navegador.mjs lo deja suelto)
+  const carga = () => pide ??= import(new URL('./atrezo-datos.js', import.meta.url).href).then((m) => { D = m.MUEBLES; }).catch((e) => { pide = null; console.error('atrezo', e); });
   const firme = (x, z) => g.hgt(x, z) + (g.firme?.(x, z) || 0);
   const cabe = (x, z, r) => { O.x = x; O.z = z; g.collideCircle(O, Math.max(.5, r), 0); return Math.hypot(O.x - x, O.z - z) < .06 && !g.roadHitEx?.(x, z, r * .5) && Math.abs(g.hgt(x + r, z) - g.hgt(x - r, z)) < .3 + r * .5 && Math.abs(g.hgt(x, z + r) - g.hgt(x, z - r)) < .3 + r * .5 && !g.DOORS.some((d) => Math.hypot(d.x - x, d.z - z) < r + 1.4); };
   const mallaDe = (k) => { const G = pieza(k); const o = new T.Mesh(G, g.matCar); o.castShadow = !op.directo; o.userData.nxP = true; G.computeBoundingSphere(); return o; };
