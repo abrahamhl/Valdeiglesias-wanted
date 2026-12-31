@@ -69,7 +69,7 @@ export function creaTren(g, op, comarca, O, sitios, extra) {
       }
       c.sen = 1; c.s += c.v * dt; if (c.s > S1 || c.s < S0 + LV * 4) { c.s = lim(c.s, S0 + LV * 4, S1); if (Math.abs(c.v) > 6) { g.sacude(.7); } c.v = 0; if (!yo && c.esp <= 0) { c.dir = c.s >= S1 - 1 ? -1 : 1; c.esp = 6; } }
       enVia(V, c.s, q); c.x = q.x; c.z = q.z; c.y = q.y + .12; c.yaw = q.yaw; c.vx = Math.sin(q.yaw) * c.v; c.vz = Math.cos(q.yaw) * c.v; c.fw = c.v; if (yo) { g.player.x = c.x; g.player.z = c.z; g.player.y = c.y; }
-      const cam = g.camera.position, d = Math.hypot(c.x - cam.x, c.z - cam.z), ve = d < (op.directo ? 500 : 1200) && !g.S.inside; c.mesh.visible = ve; for (const [i, o] of vag.entries()) { o.visible = ve; if (ve) pon(o, c.s - (i + 1) * LV); } if (ve) pon(c.mesh, c.s);
+      const cam = g.camera.position, d = Math.hypot(c.x - cam.x, c.z - cam.z), ve = d < (op.directo ? 320 : 1200) && !g.S.inside; c.mesh.visible = ve; for (const [i, o] of vag.entries()) { o.visible = ve; if (ve) pon(o, c.s - (i + 1) * LV); } if (ve) pon(c.mesh, c.s);
       if (d < 260) pisa(dt); const k = yo ? 1 : lim(1 - d / 240, 0, 1) ** 2; suena(k, c.v, yo); if (k > .02 && Math.abs(c.v) > 1.5) { tC += Math.abs(c.v) * dt; if (tC > 12.5) { tC = 0; for (const r of [0, .11]) setTimeout(() => g.S.snd && g.beep(92, .05, 'square', .05 * k), r * 1000); } }
       if (yo && (u += dt) > .5) { u = 0; const i = q.i; if (V.tunel[i] && !api.dentro) { api.dentro = true; api.tuneles = (api.tuneles || 0) + 1; } else if (!V.tunel[i]) api.dentro = false; } if (k > .1 && Math.random() < dt * (2 + Math.abs(c.v) * .2) && ve) g.puff(g.smokeMat, c.x + Math.sin(c.yaw) * 3, c.y + 4.3, c.z + Math.cos(c.yaw) * 3, 1, { s0: .6, s1: 1.9, vy0: 2, vy1: 3, life: 1.6, spread: .2 });
     },

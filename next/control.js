@@ -123,7 +123,7 @@ export function creaControl(g, op, { ley, tropa, prog, extra }) {
   function lleva1(dt) {
     const { ck, c, s } = X, q = carril(ck, c.x, c.z, s); X.t += dt;
     if (X.f === 'fuga') { const a = X.la ?? q; if (p.car === c && a.l < MEDIDAS.pinchos && q.l >= MEDIDAS.pinchos && pisa(q.a - .8, q.a + .8, X.w) && !c.bike) pincha(c); X.la = q; if (X.t > 8 || q.l > 70 || p.car !== c) { const k = X; X = null; suelta(k.ck, 300); } return; }
-    if (S.wanted > 0 || !vivo(jefe()) || S.mission || S.over > 0) { if (X.can) g.scene.remove(X.can.m); return acaba(); }
+    if (S.wanted > 0 || !vivo(jefe()) || S.mission && !S.mission.control || S.over > 0) { if (X.can) g.scene.remove(X.can.m); return acaba(); }
     if (X.f === 'manda') {
       if (p.car !== c) { X.sinCoche = true; return fuga('Bajarse y correr también es saltárselo'); } const w = v(c), falta = -q.l; X.min = Math.min(X.min ?? 99, falta);
       if (falta > X.min + 8 && falta > 8 && w > 3) { if (X.min > MEDIDAS.vuelta) { g.hint('Has dado la vuelta a tiempo. Te has escaqueado', 3); prog.da(15, 'escaqueo'); nx().esc = (nx().esc ?? 0) + 1; return acaba(); } return fuga('Te han visto dar la vuelta'); }
@@ -145,8 +145,8 @@ export function creaControl(g, op, { ley, tropa, prog, extra }) {
     antes(dt) {
       if (!(dt > 0) || g.running === false) return; rueda(dt); if (X) lleva1(dt); for (const ck of M.values()) { if (Math.hypot(ck.x - p.x, ck.z - p.z) > 130) continue; mueve(ck, dt); agentes(ck, dt); if (X?.ck !== ck) ck.cd -= dt; }
       if ((tG -= dt) > 0) return; tG = .3; for (const k of g.CHECKS) k.cd = 1e9;
-      const L = S.inside ? [] : api.montados(); for (const id of L) { const q = SITIOS.find((s) => s[0] === id); if (!M.has(id) && Math.hypot(q[2] - p.x, q[3] - p.z) < 260) { levanta(id); break; } } for (const [id, ck] of M) if (Math.hypot(ck.x - p.x, ck.z - p.z) > (L.includes(id) ? 340 : 170)) quita(id);
-      const c = p.car; if (!X) for (const ck of M.values()) { const d = Math.hypot(ck.x - p.x, ck.z - p.z); if (ck.dec === 'pasa' && d > 40) ck.dec = null; if (!aplica(c) || S.wanted > 0 || ck.cd > 0 || ck.dec || S.mission || g.uiOpen() || d > MEDIDAS.manda || !vivo(ck.L[0])) continue; const s = c.vx * ck.dx + c.vz * ck.dz >= 0 ? 1 : -1, q = carril(ck, c.x, c.z, s); if (q.l < -14 && q.l > -MEDIDAS.manda && Math.abs(q.a) < ck.w && v(c) > 2) { manda(ck, s); break; } }
+      const L = S.inside ? [] : api.montados(); if (S.mission?.control && !L.includes(S.mission.control)) L.push(S.mission.control); for (const id of L) { const q = SITIOS.find((s) => s[0] === id); if (!M.has(id) && Math.hypot(q[2] - p.x, q[3] - p.z) < 260) { levanta(id); break; } } for (const [id, ck] of M) if (Math.hypot(ck.x - p.x, ck.z - p.z) > (L.includes(id) ? 340 : 170)) quita(id);
+      const c = p.car; if (!X) for (const ck of M.values()) { const d = Math.hypot(ck.x - p.x, ck.z - p.z); if (ck.dec === 'pasa' && d > 40) ck.dec = null; if (!aplica(c) || S.wanted > 0 || ck.cd > 0 || ck.dec || S.mission && !S.mission.control || g.uiOpen() || d > MEDIDAS.manda || !vivo(ck.L[0])) continue; const s = c.vx * ck.dx + c.vz * ck.dz >= 0 ? 1 : -1, q = carril(ck, c.x, c.z, s); if (q.l < -14 && q.l > -MEDIDAS.manda && Math.abs(q.a) < ck.w && v(c) > 2) { manda(ck, s); break; } }
       if (c && (tA -= .3) <= 0) { tA = 25; if (!S.mission) chiva(); }
     },
   };

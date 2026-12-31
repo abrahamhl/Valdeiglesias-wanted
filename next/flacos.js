@@ -8,7 +8,7 @@ export function creaFlacos(g, op, { guerrilla: G, prog, botin, delantera }) {
   const p = g.player, S = g.S; let L = null, malla = null, t = 0, cerca = null, vAnt = 0, ref = null, cd = 0; const est = () => { const n = prog.nx(); return n.fla && typeof n.fla === 'object' ? n.fla : (n.fla = {}); };
   const roto = (q) => { const d = est()[q.id]; return d !== undefined && (S.dayN || 0) - d < DIAS && (S.dayN || 0) >= d; };
   function pinta() {
-    if (malla) { malla.geometry.dispose(); g.scene.remove(malla); } const m = new Molde(), F = op.directo ? 6 : 11, C = op.directo ? 2 : 4;
+    if (malla) { malla.geometry.dispose(); g.scene.remove(malla); } const m = new Molde(), F = op.recorta ? 6 : 11, C = op.recorta ? 2 : 4; /* a calidad baja, ladrillos más grandes */
     for (const q of L) {
       const a = Math.atan2(q.nx, q.nz), h = Math.max(2.1, Math.min(3.4, q.y1 - q.y0)); m.base(q.x + q.nx * .05, q.y0, q.z + q.nz * .05, a); m.caja(0, 0, -.03, 1.2, h, .05, '#14110e');
       if (roto(q)) { for (const [x, w, c, r] of [[-.62, .3, '#8f8272', .3], [.55, .36, '#a06a4c', -.4], [.1, .24, '#b9ad98', .8], [-.3, .2, '#7d4a33', 1.1]]) m.caja(x, 0, .22, w, .14, .24, c, r); if (q.nivel < 2) m.caja(.45, .1, .05, .16, 1.5, .04, '#6b4a2c', 0, 0, .35); }
