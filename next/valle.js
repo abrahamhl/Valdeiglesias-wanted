@@ -114,8 +114,9 @@ export function creaValle(g, op, comarca, O, prog, guion) {
   const vistas = () => Object.keys(guarda().templos).length;
   function visita(e) { const n = guarda(); if (n.templos[e.id]) return false; n.templos[e.id] = 1; g.S.money += 300; g.updMoney(); prog.da(40, e.n); const k = vistas(); if (k === TEMPLOS.length) { g.S.money += 7000; g.updMoney(); g.banner('LAS SIETE IGLESIAS', 'El valle entero visto · +7.000 €', 4); api.todas?.(); } else g.banner('EL VALLE DE LAS IGLESIAS', `${k} de ${TEMPLOS.length} · +300 €`, 2.6); g.save(); return true; }
   function vela() { const e = en; if (!e) return; g.openDialog({ name: e.n, text: e.t[0], opts: [['¿Y qué más?', () => g.dlgText(e.n, e.t[1])], ['Encender la vela', () => { g.closeDlg(); if (!visita(e)) g.hint('Ya encendiste una aquí. Otra más no hace daño.', 2.2); S.hp = Math.min(100, S.hp + 40); g.uiSnd('success'); }]] }); }
+  api.velaDe = (id) => { en = TEMPLOS.find((e) => e.id === id); vela(); };
   for (const e of TEMPLOS) {
-    const entra = () => { en = e; g.enterRoom('ermita'); if (S.inside === 'ermita') g.banner(e.n.toUpperCase(), '', 2); };
+    const entra = () => { if (e.id === 'martin' && api.sanMartin) return api.sanMartin(); en = e; g.enterRoom('ermita'); if (S.inside === 'ermita') g.banner(e.n.toUpperCase(), '', 2); };
     if (e.haz) { poi('er_' + e.id, e.n, e.x, e.z); const s = O.pon({ id: 'er_' + e.id, n: e.n, x: e.x, z: e.z, yaw: e.yaw, r: 9, lejos: 700, haz(k) { cuadrada(k); k.puerta(0, 4.6, 2, 'Entrar en la ' + e.n, 'ENTRAR', entra); } }); e.s = s; } else e.entra = entra;
   }
   // las que ya levanta el juego solo necesitan puerta: se pone en el borde despejado que mira a la calle
