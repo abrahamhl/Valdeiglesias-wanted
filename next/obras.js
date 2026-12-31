@@ -18,7 +18,7 @@ export function creaObras(g, op) {
     for (let k = 0; k < n; k++) for (let y = 0; y < l; y++) a.set(d.subarray((k * l + l - 1 - y) * f, (k * l + l - y) * f), (k * l + y) * f);
     const t = new T.DataArrayTexture(a, l, l, n); t.wrapS = t.wrapT = T.RepeatWrapping; t.colorSpace = T.SRGBColorSpace; t.minFilter = T.LinearMipmapLinearFilter; t.magFilter = T.LinearFilter; t.generateMipmaps = true; t.anisotropy = l === LADO ? 4 : 2; t.needsUpdate = true; U.value = t; return t; });
   function material(luz) {
-    const m = new T.MeshLambertMaterial({ vertexColors: false }); m.onBeforeCompile = (s) => {
+    const m = new T.MeshLambertMaterial({ vertexColors: false}); m.onBeforeCompile = (s) => {
       s.uniforms.oCapas = U; s.uniforms.oNoche = noche; s.uniforms.oLuz = { value: luz };
       s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute vec4 oCol; attribute vec2 oUv; attribute float oCapa; attribute vec2 oL; varying vec4 vC; varying vec3 vU; varying vec2 vL;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvC = vec4(pow(oCol.rgb, vec3(2.2)), step(.78, oCol.a)); vU = vec3(oUv * 32., oCapa); vL = oL;');
       s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nprecision highp sampler2DArray; uniform sampler2DArray oCapas; uniform sampler2D oLuz; uniform float oNoche; varying vec4 vC; varying vec3 vU; varying vec2 vL;')

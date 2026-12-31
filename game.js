@@ -968,7 +968,7 @@ function buildWorld(data) {
   const crowns = [], pines = [], trunks = [];
   const m = new THREE.Matrix4(), Q = new THREE.Quaternion(), V = (a, b, c) => new THREE.Vector3(a, b, c), E = new THREE.Euler();
   spots.forEach(([x, z, k, rc, H, extra]) => {
-    const y = hgt(x, z), az = extra ? (a, b, q = Math.sin(x * 12.9 + z * 78.2 + a * 3.1) * 43758.5) => a + (b - a) * (q - Math.floor(q)) : rr; // los añadidos no gastan números del reparto: todo lo demás sigue en su sitio
+    const y = hgt(x, z) - (Math.hypot(x - POI.toros.x - 3, z - POI.toros.z - .8) < 33.5 ? 90 : 0), /* los de dentro de la plaza de toros, bajo tierra: quitarlos movería todo el reparto */ az = extra ? (a, b, q = Math.sin(x * 12.9 + z * 78.2 + a * 3.1) * 43758.5) => a + (b - a) * (q - Math.floor(q)) : rr; // los añadidos no gastan números del reparto: todo lo demás sigue en su sitio
     if (k === 2) { // pino piñonero: copa ancha y plana
       const s = H ? clamp(Math.max(rc, H * .24), 1.5, Math.max(1.5, H * .36)) : rc ? clamp(rc, 2, 6) : rr(2.6, 4.2), th = H ? Math.max(1.1, H * .95 - s * .9) : rc ? clamp(rc * 1.5, 3, 8) : rr(4, 7), gr = clamp(.45 + th * .11, .7, 2.4);
       m.compose(V(x, y + th / 2, z), Q, V(gr, th, gr)); trunks.push([m.clone(), null]);

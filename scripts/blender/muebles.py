@@ -122,13 +122,82 @@ def macetas():
         p.torno(x, 0, z, [(0, 0), (.075 * e, 0), (.115 * e, .19 * e), (.13 * e, .19 * e), (.13 * e, .23 * e), (.11 * e, .23 * e), (.1 * e, .2 * e), (0, .2 * e)], c, 10)
     p.hojas(-.26, .36, 0, .16, 44, ['#4a7034', '#6d8f48'], .06); p.hojas(-.26, .42, .02, .15, 14, ['#d1263a'], .045); p.hojas(.02, .27, .1, .12, 30, ['#4f7b3c'], .05); p.hojas(.02, .32, .11, .11, 10, ['#f0c23a'], .04); p.hojas(.27, .44, -.02, .2, 50, ['#3f642f', '#5b7f3f'], .075, 1.2); p.hojas(.27, .52, 0, .18, 12, ['#d868a8'], .05); return p
 
-PIEZAS = [maceton, jardinera, poyete, enea, barril, fuente, lena, farolillo, tejadillo, macetas]
+def balcon():
+    """Balcón de forja: losa, barrotes con panza y macetas colgadas."""
+    p = Pieza(); random.seed(12); H = '#1c2020'; p.caja(0, -.1, .27, 1.7, .1, .54, '#d8cdb8', bisel=.02); p.caja(0, -.17, .22, 1.5, .07, .4, '#c5b89f', bisel=.02)
+    for y in (.06, .94): p.caja(0, y, .5, 1.62, .025, .03, H, bisel=0); [p.caja(x, y, .26, .025, .025, .5, H, bisel=0) for x in (-.8, .8)]
+    for i in range(13): x = -.8 + i * 1.6 / 12; p.barra((x, .06, .5), (x, .34, .56), .009, H, 4); p.barra((x, .34, .56), (x, .95, .5), .009, H, 4)
+    for x in (-.8, .8): [p.barra((x, .06, z), (x, .95, z), .009, H, 4) for z in (.1, .22, .34)]; p.torno(x, .95, .5, [(0, 0), (.03, .02), (.03, .05), (0, .08)], '#b08a3a', 6)
+    for x, c in ((-.56, '#d1263a'), (-.18, '#e8638a'), (.2, '#d1263a'), (.58, '#f0eee6')):
+        p.torno(x, .58, .63, [(0, 0), (.06, 0), (.09, .15), (.1, .15), (.1, .18), (0, .17)], '#a9582f', 8); p.hojas(x, .8, .65, .13, 14, ['#4a7034', '#5d8442'], .06, .7); p.hojas(x, .84, .68, .13, 10, [c], .045, .7); p.hojas(x, .58, .72, .1, 7, ['#5d8442', c], .05, 1.6)
+    return p
+def patio():
+    """Pared de patio: macetas azules colgadas, como en Córdoba."""
+    p = Pieza(); random.seed(21); C = ['#d1263a', '#e86a9a', '#f3efe4', '#e8862a', '#c81e7a']
+    for f in range(3):
+        for i in range(4 - f % 2):
+            x = -.72 + i * .48 + (f % 2) * .24; y = .95 + f * .5; p.torno(x, y, .1, [(0, 0), (.05, 0), (.085, .14), (.095, .14), (.095, .17), (0, .165)], '#1f5fa8', 8); p.barra((x, y + .15, 0), (x, y + .15, .1), .012, '#1c2020', 4); p.hojas(x, y + .24, .12, .13, 13, ['#3f6b2f', '#5b8a3f'], .065, .8); p.hojas(x, y + .27, .15, .13, 9, [C[(i + f * 2) % 5]], .05, .8); p.hojas(x, y + .05, .18, .1, 5, ['#5b8a3f'], .06, 1.5)
+    return p
+def retablo():
+    """Cuadro de azulejo con su tejadillo y su farol."""
+    p = Pieza(); p.caja(0, 0, .015, .92, 1.16, .03, '#e9e2d0', bisel=.01); A = ['#1f5fa8', '#e3b23c']
+    for i in range(8): [p.caja(-.4 + i * .1143, y, .035, .1, .1, .012, A[i % 2], bisel=0) for y in (.03, 1.03)]
+    for i in range(8): [p.caja(x, .145 + i * .11, .035, .1, .1, .012, A[(i + 1) % 2], bisel=0) for x in (-.4, .4)]
+    p.caja(0, .15, .032, .66, .86, .012, '#f4efdf', bisel=0); p.caja(0, .15, .04, .66, .24, .012, '#5f7f41', bisel=0); p.caja(0, .39, .04, .66, .2, .012, '#7f9fb8', bisel=0); p.torno(.2, .82, .042, [(0, .006), (.075, .004), (.08, 0)], '#e3b23c', 12, rx=math.pi / 2)
+    for x, h in ((-.16, .46), (-.06, .56), (.05, .43)): p.caja(x, .34, .048, .1, h - .1, .014, '#c08a55', bisel=0); [p.caja(x - .035 + j * .035, .24 + h, .048, .02, .03, .014, '#c08a55', bisel=0) for j in range(3)]
+    for x, z in ((-.24, .19), (0, .21), (.23, .18)): p.torno(x, z, .05, [(0, .008), (.05, .004), (.055, 0)], '#7c2f55', 7, rx=math.pi / 2)
+    for i in range(7): p.torno(-.45 + i * .15, 1.2, .02, [(.07, 0), (.082, .26)], random.choice(['#b0593a', '#a34d32', '#bd6a47']), 7, rx=math.pi / 2 + .4)
+    p.caja(0, 1.15, .1, 1.04, .03, .22, '#7a5230', rx=.3); p.torno(0, -.1, .2, [(0, 0), (.05, 0), (.07, .12), (.09, .13), (.03, .19), (0, .2)], '#1c2020', 6, False); p.torno(0, -.08, .2, [(.052, 0), (.072, .1)], '#ffd48a', 6, False); p.barra((0, .05, .03), (0, .1, .2), .009, '#1c2020', 4); return p
+def bancal():
+    """Banco de obra con azulejo, de plaza andaluza."""
+    p = Pieza(); C = ['#1f5fa8', '#f2ecdb', '#e3b23c', '#2f7f5b']; p.caja(0, 0, 0, 2.0, .42, .5, '#efe6d2', bisel=.03); p.caja(0, .42, .01, 2.06, .06, .56, '#b8683f', bisel=.02); p.caja(0, .42, -.25, 2.0, .52, .14, '#efe6d2', bisel=.03); p.caja(0, .94, -.25, 2.06, .05, .2, '#b8683f', bisel=.015)
+    for i in range(12):
+        x = -.88 + i * .16; p.caja(x, .06, .251, .15, .15, .012, C[i % 4], bisel=0); p.caja(x, .22, .251, .15, .15, .012, C[(i + 2) % 4], bisel=0); p.caja(x, .54, -.18, .15, .15, .012, C[(i + 1) % 4], bisel=0); p.caja(x, .7, -.18, .15, .15, .012, C[(i + 3) % 4], bisel=0); p.torno(x, .295, .262, [(0, .006), (.045, 0)], C[(i + 1) % 4], 6, rx=math.pi / 2); p.torno(x, .775, -.17, [(0, .006), (.045, 0)], C[i % 4], 6, rx=math.pi / 2)
+    for x in (-1.02, 1.02): p.caja(x, 0, -.02, .16, .7, .56, '#e6dbc4', bisel=.03); p.torno(x, .7, .1, [(.09, 0), (.12, .06), (.1, .16), (0, .2)], '#1f5fa8', 9)
+    return p
+def tinajas():
+    p = Pieza(); random.seed(31)
+    for x, z, e, c in ((-.24, 0, 1, '#b8683f'), (.42, .1, .66, '#a9582f')): p.torno(x, 0, z, [(r * e, h * e) for r, h in ((0, 0), (.17, 0), (.34, .28), (.41, .6), (.36, .9), (.22, 1.08), (.27, 1.15), (.24, 1.17), (.18, 1.08), (0, 1.0))], c, 14); p.torno(x, 0, z, [(r * e, h * e) for r, h in ((.395, .66), (.418, .69), (.392, .72))], '#8f4523', 14)
+    p.hojas(-.24, 1.28, 0, .3, 46, ['#4a7034', '#6d8f48'], .085, .8); p.hojas(-.24, 1.36, 0, .32, 16, ['#e8862a', '#f0c23a'], .06, .7); p.hojas(.42, .84, .1, .18, 26, ['#5d7f42'], .06, .8); p.hojas(.42, .88, .1, .19, 10, ['#c81e7a'], .05, .8); return p
+def pozo():
+    p = Pieza(); C = ['#1f5fa8', '#f2ecdb', '#e3b23c']; H = '#1c2020'; p.torno(0, 0, 0, [(0, 0), (.82, 0), (.82, .1), (.68, .12), (.66, .8), (.74, .82), (.74, .92), (.54, .92), (.54, .3), (0, .3)], '#efe6d2', 16, False)
+    for i in range(16): a = (i + .5) / 16 * math.tau; x, z = math.cos(a) * .662, math.sin(a) * .662; [p.caja(x, y, z, .2, .2, .03, C[(i + j) % 3], ry=math.pi / 2 - a, bisel=0) for j, y in enumerate((.2, .42))]
+    for s in (-1, 1): p.barra((s * .62, .9, 0), (s * .58, 1.75, 0), .022, H, 6); p.barra((s * .58, 1.75, 0), (0, 2.12, 0), .02, H, 6); p.barra((s * .6, 1.3, 0), (s * .3, 1.95, 0), .012, H, 5)
+    p.torno(-.03, 1.86, 0, [(0, 0), (.12, 0), (.09, .03), (.12, .06), (0, .06)], '#6b4526', 10, rz=math.pi / 2); p.barra((.0, 1.8, .1), (0, 1.12, .1), .012, '#c9a765', 5); p.torno(0, .94, .1, [(0, 0), (.1, 0), (.13, .2), (.11, .2), (0, .04)], '#8d9296', 10); p.torno(0, 2.1, 0, [(.04, 0), (.05, .05), (0, .16)], '#b08a3a', 6)
+    for a in (.7, 2.4, 4.3, 5.4): x, z = math.cos(a) * .92, math.sin(a) * .92; p.torno(x, 0, z, [(0, 0), (.09, 0), (.13, .2), (.14, .22), (0, .21)], '#a9582f', 8); p.hojas(x, .33, z, .16, 16, ['#4a7034', '#d1263a'], .065, .8)
+    return p
+def farolillos():
+    """Tramo de 2 m de cadeneta de feria."""
+    p = Pieza(); p.caja(0, -.006, 0, 2, .012, .012, '#e9e6dc', bisel=0)
+    for x, c, d in ((-.72, '#d0202e', '#f4efe2'), (-.24, '#f4efe2', '#2f8a52'), (.24, '#2f8a52', '#f0c23a'), (.72, '#f0c23a', '#d0202e')): p.torno(x, -.36, 0, [(.06, 0), (.14, .06), (.17, .15), (.17, .19)], c, 9, False); p.torno(x, -.17, 0, [(.17, 0), (.14, .09), (.06, .15)], d, 9, False); p.caja(x, -.03, 0, .012, .04, .012, '#4a4a4a', bisel=0); p.caja(x, -.46, 0, .05, .1, .004, d, bisel=0)
+    return p
+def carro():
+    """Carro de vendimia con toneles y flores."""
+    p = Pieza(); random.seed(44); M = '#7a5230'; O = '#5d3c22'; p.caja(0, .72, 0, 1.15, .07, 2.0, M)
+    for i in range(5): p.caja(-.46 + i * .23, .79, 0, .2, .02, 1.96, random.choice(['#8a6239', '#7a5230', '#6d4828']), bisel=.004)
+    for s in (-1, 1):
+        for i in range(6): p.barra((s * .55, .78, -.9 + i * .36), (s * .66, 1.2, -.9 + i * .36), .02, O, 5)
+        p.barra((s * .66, 1.2, -.98), (s * .66, 1.2, .98), .025, O, 5); p.barra((s * .4, .75, .9), (s * .32, .42, 2.3), .035, O, 6)
+        for i in range(14): a, b = i / 14 * math.tau, (i + 1) / 14 * math.tau; p.barra((s * .74, .62 + math.sin(a) * .58, math.cos(a) * .58 - .1), (s * .74, .62 + math.sin(b) * .58, math.cos(b) * .58 - .1), .04, '#4d3a2a', 5)
+        for i in range(10): a = i / 10 * math.tau; p.barra((s * .74, .62, -.1), (s * .74, .62 + math.sin(a) * .56, math.cos(a) * .56 - .1), .018, '#a83a2a', 4)
+        p.torno(s * .66, .62, -.1, [(0, 0), (.1, 0), (.1, .16), (0, .18)], '#4d3a2a', 9, rz=-s * math.pi / 2)
+    for z in (-.55, .1): p.torno(-.36, 1.08, z, [(0, 0), (.2, 0), (.26, .2), (.27, .36), (.26, .52), (.2, .72), (0, .72)], '#80532e', 12, False, rz=-math.pi / 2, ruido=.3)
+    p.hojas(0, 1.0, .72, .34, 60, ['#4a7034', '#6d8f48'], .09, .6); p.hojas(0, 1.12, .74, .36, 26, ['#7c2f7a', '#d1263a', '#f0c23a'], .065, .5); return p
+def manton():
+    """Mantón bordado colgado de la baranda, con su fleco."""
+    p = Pieza(); random.seed(6); n = 9
+    for i in range(n):
+        u = (i + .5) / n * 2 - 1; h = .78 * (1 - abs(u) * .62); z = .6 + .035 * math.sin(i * 1.9); p.caja(u * .56, .96 - h, z, .13, h, .012, '#14161c', bisel=0, ry=.25 * math.cos(i * 1.9)); [p.caja(u * .56 + (j - 1) * .042, .96 - h - .2, z, .012, .2, .006, '#d8c9a0', bisel=0) for j in range(3)]
+    for i in range(13): u = random.uniform(-.8, .8); y = .9 - random.random() * .56 * (1 - abs(u) * .7); p.torno(u * .56, y, .63, [(0, .012), (.05, .006), (.055, 0)], random.choice(['#d1263a', '#e8638a', '#f3efe4', '#e8862a']), 6, rx=math.pi / 2); p.caja(u * .56 + .06, y - .02, .632, .06, .03, .006, '#4f8a4a', bisel=0, rz=random.random() * 3)
+    return p
+
+PIEZAS = [maceton, jardinera, poyete, enea, barril, fuente, lena, farolillo, tejadillo, macetas, balcon, patio, retablo, bancal, tinajas, pozo, farolillos, carro, manton]
 def main(sal):
     out = []; hoja = []
     for f in PIEZAS:
         bpy.ops.wm.read_factory_settings(use_empty=True); sc = bpy.context.scene; sc.render.engine = 'CYCLES'; sc.cycles.samples = 48; w = bpy.data.worlds.new('w'); sc.world = w; w.light_settings.distance = .7
         random.seed(7); o = f().malla(); me = o.data
-        if f not in (farolillo, tejadillo):  # el suelo también tapa
+        if f not in (farolillo, tejadillo, balcon, patio, retablo, farolillos, manton):  # el suelo también tapa
             bpy.ops.mesh.primitive_plane_add(size=8, location=(0, 0, -.002)); bpy.ops.object.select_all(action='DESELECT'); o.select_set(True); bpy.context.view_layer.objects.active = o
         mt = bpy.data.materials.new('m'); me.materials.clear(); me.materials.append(mt)
         a = me.color_attributes.new('ao', 'FLOAT_COLOR', 'CORNER'); me.color_attributes.active_color = a; me.color_attributes.render_color_index = list(me.color_attributes).index(a)

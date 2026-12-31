@@ -13,8 +13,8 @@ function creaOro() {
 }
 export const ORO = creaOro();
 /** uv por material: metros que mide la foto. */
-const PISO = { hierba: 2, tierra: 2, acera: 2, empedrado: 2, asfalto: 4, raya: 7 }, matDe = (m) => material(MIDE[m] ? m : '', PISO[m] ? { polygonOffset: true, polygonOffsetFactor: -PISO[m], polygonOffsetUnits: -PISO[m] * 4 } : {});
-const MIDE = { ladrillo: 2.4, revoco: 4, tejado: 3, asfalto: 5, acera: 3, hierba: 4, tierra: 4, granito: 4, empedrado: 3 };
+const PISO = { hierba: 2, tierra: 2, acera: 2, empedrado: 2, asfalto: 4, raya: 7 }, matDe = (m) => m === 'losa' ? material('acera') : /* sin adelantar: deja verse lo que va encima */ material(MIDE[m] ? m : '', PISO[m] ? { polygonOffset: true, polygonOffsetFactor: -PISO[m], polygonOffsetUnits: -PISO[m] * 4 } : {});
+const MIDE = { losa: 3, ladrillo: 2.4, revoco: 4, tejado: 3, asfalto: 5, acera: 3, hierba: 4, tierra: 4, granito: 4, empedrado: 3 };
 export function creaObrador(g, op, comarca) {
   const obras = creaObras(g, op);
   const lista = [], salas = [], focos = [], rot = []; let t = 0; /** La lámpara de los interiores: una sola que va a la sala donde estés (lampara: [x, y, z, color, fuerza, alcance]), para no sumar luces a la escena. */ const lampara = new T.PointLight('#fff', 0, 20, 1.8); g.scene.add(lampara);
