@@ -33,6 +33,7 @@ npm run -s mapa -- libre            siguiente número de bloque y de interior
 | Cantera y material suelto, escalar, misiles, misiones de sitios, primer día, enemigos en corro, choques | `docs/next.md`, «Con peso, con vida y con sitio» |
 | Monte, iglesia y castillo, muebles de Blender, armas por piezas, cámara de cine, partida sola o con amigos | `docs/next.md`, «Mapa fiel, calle viva y armas» |
 | Leyendas y Gredos, botín por rarezas, casas hechas de piezas, coches de clan | `docs/next.md`, «Leyendas, botín, casas de piezas y coches de clan» |
+| Niveles de pared, máquinas, La Ladera, acampar, monumentos por dentro, pueblos de al lado y comercio | `docs/next.md`, «Comarca, monumentos por dentro y vida en el monte» |
 | Rincones, planos de edificios, cochera municipal, La Caja, choques, lo especial de cada día | `docs/next.md`, «Reformar el pueblo» |
 | Next: coches, taller, casas, amigos, app de Android | `.agents/skills/next/SKILL.md` y `docs/next.md` |
 | Potencial, licencias y colaborar con otros juegos | `docs/estrategia.md` |

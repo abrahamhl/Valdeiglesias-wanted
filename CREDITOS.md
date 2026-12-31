@@ -187,3 +187,16 @@ Hechos y leyendas leídos y contados con palabras propias; no se han copiado tex
 - San Martín (castillo, revuelta de 1430, Virgen de la Nueva): https://es.wikipedia.org/wiki/San_Mart%C3%ADn_de_Valdeiglesias y https://www.amiaire.net/espana/comunidaddemadrid/sierraoeste/sanmartin/
 - Relieve de Gredos y del oeste: MDT, y árboles y colores del suelo: MDS y PNOA, © Instituto Geográfico Nacional, CC BY 4.0. Huellas de casas y caminos: © colaboradores de OpenStreetMap, ODbL.
 - Coches de clan (`next/yermo.js`): diseño propio, sin piezas de ninguna película ni juego.
+
+## Monumentos por dentro y pueblos de al lado (0.17.0)
+Datos leídos y contados con palabras propias; modelos propios, sin copiar planos ni fotos.
+- Iglesia de San Martín: https://todosobremadrid.com/que-hacer/iglesia-de-san-martin-obispo-de-san-martin-de-valdeiglesias/ y https://www.visitmadrid.es/donde-ir-comunidad-madrid/villas-madrid/san-martin-valdeiglesias (las fechas de las obras no coinciden entre fuentes).
+- Castillo: https://www.sanmartindevaldeiglesias.es/wp-content/uploads/noticias-anteriores/411_obras_castillo.pdf y https://www.sanmartindevaldeiglesias.es/wp-content/uploads/noticias-anteriores/429_castillo_coracera.pdf
+- Monasterio y refectorio: las fichas de la Comunidad de Madrid citadas arriba.
+- Ayuntamiento, uso del edificio: https://www.vozpopuli.com/branded-content/san-martin-de-valdeiglesias-playa-madrid.html . El interior es inventado.
+- Cadalso: https://todosobremadrid.com/municipios/cadalso-de-los-vidrios/ , https://todosobremadrid.com/que-hacer/palacio-de-villena/ y https://en.wikipedia.org/wiki/Palacio_de_Villena_(Cadalso_de_los_Vidrios)
+- Navas del Rey: https://todosobremadrid.com/municipios/navas-del-rey/ , https://todosobremadrid.com/que-hacer/iglesia-de-san-eugenio-obispo/ y https://es.hispanopedia.com/wiki/Navas_del_Rey
+- Aldea del Fresno: https://todosobremadrid.com/municipios/aldea-del-fresno/ y https://www.timeout.es/madrid/es/que-hacer/arenal-del-rio-alberche
+- El Tiemblo: https://www.terranostrum.es/turismo/un-paseo-por-el-tiemblo , https://www.hola.com/viajes/20240425253090/el-tiemblo-pueblos-avila-valle-iruelas/ y https://en.wikipedia.com/wiki/El_Tiemblo
+- Los personajes, los encargos, los precios y la Estrella de Valdeiglesias son inventados. La colocación de los pueblos en el mapa, también.
+- Sonido del turbo y del corte de encendido: https://spiral.imperial.ac.uk/handle/10044/1/99659 , https://saemobilus.sae.org/content/2013-01-1886 y https://hpacademy.com/q-and-a/what-is-a-soft-and-hard-rev-limiter-how-do-they-work

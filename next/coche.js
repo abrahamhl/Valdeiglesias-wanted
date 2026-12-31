@@ -95,7 +95,7 @@ export function creaCoche(g, op, { prog, extra }) {
     /** Lo has metido en un garaje tuyo. */
     guarda(id) { carga(); Object.assign(ficha(id), { st: 'g' }); },
     antes(dt) {
-      if (!(dt > 0) || g.running === false) return; carga(); D.t += dt; if (!puertas && puesto()) { puertas = true; const q = puesto(); g.DOORS.push({ x: q.x + 5, z: q.z + 5, r: 2.4, label: 'Depósito municipal de coches', short: 'DEPÓSITO', act: deposito }); g.POI.deposito = { id: 'deposito', name: 'Depósito municipal', x: q.x + 5, z: q.z + 5, kind: 'q', rp: q }; }
+      if (!(dt > 0) || g.running === false) return; carga(); D.t += dt; if (!puertas && puesto()) { puertas = true; const q = puesto(); let x = q.x + 5, z = q.z + 5; /* el primer sitio junto al puesto donde se cabe de pie: a cinco metros justos podía caer dentro de una casa */ for (let i = 0; i < 90; i++) { const r = 5 + (i / 15 | 0) * 1.5, a = .785 + (i % 15) * .419, o = { x: q.x + Math.sin(a) * r, z: q.z + Math.cos(a) * r }, X = o.x, Z = o.z; g.collideCircle(o, .6, 0, g.hgt(X, Z) + .6); if (Math.hypot(o.x - X, o.z - Z) < .02 && !g.roadHitEx?.(X, Z, .6)) { x = X; z = Z; break; } } g.DOORS.push({ x, z, r: 2.4, label: 'Depósito municipal de coches', short: 'DEPÓSITO', act: deposito }); g.POI.deposito = { id: 'deposito', name: 'Depósito municipal', x, z, kind: 'q', rp: q }; }
       if (tG > 0 && (tG -= dt) <= 0 && ladrones.length) g.clearEvtFoes(ladrones); if (ladrones.length && D.L[de]?.st === 'r' && lejos(D.L[de]) > 260) { g.clearEvtFoes(ladrones); quita(de); }
       if ((t -= dt) <= 0) { t = 1.5; mira(); }
       if ((tR -= dt) > 0) return; tR = TIEMPO.mira; if (D.t - D.ult < TIEMPO.tregua || S.mission) return;

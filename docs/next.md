@@ -333,3 +333,16 @@ Recoger → construir → cuidar → defender, y que cada sitio sirva para algo.
 - **Coches de clan:** `next/yermo.js`, pestaña «Yermo» del taller y «Montar un coche de guerra» en la chatarrería. `coraza` divide el daño y `ariete` multiplica lo que rompe. Campos nuevos siempre al final de `CAMPOS` en `salas.js`.
 - **Último en pie:** `escenario(sem)` elige San Martín o Guisando con la semilla. El reparto no puede mirar qué tiene cargado cada móvil: tiene que salir igual en todos.
 - **Fallo arreglado en la sala:** casas, rincones y zonas se firmaban con el código del aparato (`uid_m`, `uid_o`) y las reglas piden la cuenta, así que el servidor los rechazaba. Ahora usan `cuenta()`. `test:aparatos` lo comprueba.
+
+## Comarca, monumentos por dentro y vida en el monte (31-12, app 0.17.0)
+- **Romper con estrategia:** `next/recio.js` (puro) dice qué aguanta cada pared y con qué se rompe: nivel de pico, delantera del coche o explosivos. `next/flacos.js` marca los puntos débiles. Los negocios y lo más importante del casco están protegidos. Las barricadas se pegan a la fachada más cercana.
+- **Máquinas:** `next/maquinas.js`, con las cuentas del brazo en `next/brazo.js`. Rocas con mineral en `next/filones.js`. Teclas: B brazo, WASD, R/F, espacio y X.
+- **La Ladera:** `next/bancal.js` (finca, sigilo, compra y búnker) y `next/bici.js`. El sitio es inventado sobre terreno real, hacia (20, −3535). En modo limpio es un huerto de pimientos.
+- **Acampar:** `next/acampada.js`. Se guarda en `S.nx.aca`. Gente: Candela (armas), Poleas (mecánica) y Rastro (exploración).
+- **Monumentos por dentro:** `next/historico.js`: iglesia, Ayuntamiento, castillo, refectorio y manantial, con cuatro misiones (`his1`–`his4`) y tres finales. Estado en `S.nx.his`. El interior del Ayuntamiento es una recreación: no hay fuente.
+- **Salas que se levantan al entrar:** `obrador.sala({ tarde: true, … })`. Hasta la primera visita no hay ni mallas ni paredes: no leas `s.k` ni `s.g` desde fuera sin haber entrado.
+- **Pueblos de al lado:** `next/pueblos.js`. Cadalso, El Tiemblo, Navas del Rey y Aldea del Fresno en resumen: plaza, iglesia, unas catorce casas y lo propio de cada uno. **No están en su sitio exacto:** van junto a una carretera real, cerca del borde. Su explanada y su entrada están en `comarca-previa.js` (`EXPL`, `VIAS`).
+  Comercio (`GENERO`, `precio`, `rompe`, `cabe`), un encargo y una contrarreloj por pueblo. Estado en `S.nx.pue`. La carga no se guarda: al volver a abrir se devuelve lo pagado.
+- **Hasta dónde se puede ir:** `next/campo.js` frena en x −5150 a 8850 y, al oeste de x −1790, en z −2550. Más allá no hay suelo detallado: no pongas nada fuera.
+- **Para probar choques:** la altura es el **cuarto** dato de `collideCircle(o, r, rebote, y)`. Sin ella, un atrio bajo cuenta como muro.
+- **Sonido de motor:** corte a 13 por segundo y aleteo del turbo a 17 Hz. Son ajustes nuestros a oído; ninguna fuente da una cifra.

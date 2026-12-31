@@ -5,9 +5,9 @@
 const T = globalThis.window?.THREE, R = Math.random, TAU = Math.PI * 2;
 /** [nombre, x, z, giro, lo que vende, dos datos] */
 export const PUEBLOS = {
-  cadalso: ['Cadalso de los Vidrios', -3680, 2010, -Math.PI / 2, 'vidrio', 'El vidrio, el granito y el vino hicieron este pueblo.', 'El palacio de Villena es del Renacimiento. En 1917 ardió, y con él la biblioteca entera.'],
-  tiemblo: ['El Tiemblo', -4055, -1325, Math.PI, 'castana', 'Detrás está el castañar. Al árbol más viejo lo llaman El Abuelo y pasa de los quinientos años.', 'La iglesia de la Asunción se levantó casi toda en el siglo XVI. El Ayuntamiento es del XVIII.'],
-  navas: ['Navas del Rey', 8455, -1215, -Math.PI / 2, 'pinon', 'Fue villa en 1819. Se lo concedió Fernando VII.', 'Quedan los restos de un torreón que se cree de época musulmana, y hay un centro que cura aves.'],
+  cadalso: ['Cadalso de los Vidrios', -3680, 2010, -Math.PI / 2, 'vidrio', 'El vidrio, el granito y el vino hicieron este pueblo.', 'El palacio de Villena es del Renacimiento. En 1917 ardió, y aun así ahí sigue, con su estanque de piedra.'],
+  tiemblo: ['El Tiemblo', -4055, -1325, Math.PI, 'castana', 'Detrás está el castañar. Al árbol más viejo lo llaman El Abuelo y pasa de los quinientos años.', 'La iglesia de la Asunción es gótica, con la torre del siglo XV. El Ayuntamiento es del XVIII.'],
+  navas: ['Navas del Rey', 8455, -1215, -Math.PI / 2, 'pinon', 'Fue villa en 1819. Se lo concedió Fernando VII.', 'Quedan los restos de un torreón, y hay un centro que cura aves.'],
   aldea: ['Aldea del Fresno', 6800, 650, 0, 'sandia', 'Aquí se juntan el Alberche y el Perales, y en verano hay playa.', 'Junto a la iglesia quedan las ruinas de una noria antigua.'],
 };
 /** Lo que se compra: [nombre, lo que cuesta, lo que vale fuera, cuánto se rompe con los golpes (0-1)] */

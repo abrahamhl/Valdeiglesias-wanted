@@ -31,7 +31,7 @@ export function creaOscuro(g, { prog, obrador }) {
     get on() { return !L?.on; }, puerta, sale: () => cambia(false),
     pon(x, z, yaw) {
       obrador.pon({ id: 'puertaOscura', n: '', x, z, yaw, r: 2, lejos: 60, haz(k) { k.caja('', 0, 0, -1.6, 4.4, 2.6, 3.2, '#8d8374', { ry: 0 }); k.caja('', 0, 2.6, -1.6, 4.9, .16, 3.8, '#5a4a3f', { ch: false }); k.caja('', 0, 0, .02, 1.25, 2.2, .06, '#4a4038', { ch: false }); k.caja('', 0, 0, .06, 1, 2.05, .06, '#23272b', { ch: false }); k.caja('', 0, 1.6, .1, .32, .08, .04, '#0a0b0d', { ch: false }); k.caja('', 1.55, 1.3, .02, .5, .4, .05, '#1a1c1f', { ch: false }); k.caja('', -1.7, 0, .5, .55, .85, .55, '#5d6b4a', { ch: false }); } });
-      g.DOORS.push({ x: x + Math.sin(yaw) * 1.1, z: z + Math.cos(yaw) * 1.1, r: 1.7, label: 'Llamar a una puerta sin rótulo', short: 'LLAMAR', act: puerta });
+      g.DOORS.push({ x: x + Math.sin(yaw) * 1.1, z: z + Math.cos(yaw) * 1.1, r: 2.8, label: 'Llamar a una puerta sin rótulo', short: 'LLAMAR', act: puerta });
     },
     /** Cada dos segundos: lo que haya llegado a la mochila por otro lado (una partida vieja, un regalo) se guarda aparte; al activar, vuelve. */
     antes(dt) { if (!(dt > 0) || g.running === false) return; if (!hecho) tapa(); if ((t -= dt) > 0) return; t = 2; const n = prog.nx(); if (mueve(S.inv, n.aparte ??= {}, oculto) + (L?.on ? 0 : mueve(n.aparte, S.inv, (k) => !oculto(k)))) g.save(); },
