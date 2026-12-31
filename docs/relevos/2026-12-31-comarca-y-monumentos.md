@@ -8,6 +8,8 @@ Que romper tenga estrategia sin destrozar el casco, una finca en la ladera, acam
 ## Qué está hecho y comprobado
 - Las cuatro misiones de la Estrella y las cuatro de los pueblos, jugadas enteras con guion. La compraventa, la rotura del cristal y la contrarreloj, también.
 - 379 puertas exteriores revisadas. No se llegaba al depósito municipal ni a la puerta sin rótulo: arregladas.
+- Los tres finales y la multa en la puerta del Ayuntamiento.
+- APK (código 21) y ZIP de PC abiertos desde el paquete ya extraído, sin errores.
 - Lint, tipos y 393 pruebas. Humo del juego normal y de Next, en ordenador y móvil. `test:aparatos`: todo bien.
 - `coste -- minimo` dentro. `-- bajo`: tres de cuatro medidas dentro; la otra, 322 dibujos de 320. `-- medio` se pasa en texturas (867 MB de 700), como en versiones anteriores.
 
@@ -28,4 +30,4 @@ Que romper tenga estrategia sin destrozar el casco, una finca en la ladera, acam
 
 ## Cuidado con
 - Lo avisado en `docs/next.md`: límites del mapa, salas con `tarde` y el cuarto dato de `collideCircle`.
-- Sin comprobar en pantalla: finales «devolver» y «vender», la multa en la puerta del Ayuntamiento y la dificultad de las peleas.
+- Sin comprobar jugando a mano: la dificultad de las peleas y los trayectos enteros entre pueblos.
