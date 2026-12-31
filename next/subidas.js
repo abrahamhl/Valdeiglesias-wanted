@@ -23,6 +23,8 @@ export function adelanta(cola, S) { let k = 0; for (let i = 0; i < cola.length; 
 
 /** Lado máximo de una foto según la calidad: en una pantalla de móvil, 512 píxeles por foto ya sobran. */
 export const ladoMax = (nivel, tactil) => !tactil ? Infinity : nivel === 'minimo' ? 512 : nivel === 'bajo' ? 1024 : Infinity;
+/** Las fotos de los modelos (.glb) llegan ya abiertas. En calidad media y para abajo, 512 bastan: hay casi sesenta y ocupaban 300 MB. */
+export const ladoModelo = (nivel, tactil) => /^(minimo|bajo|medio)$/.test(nivel) ? 512 : tactil ? 1024 : Infinity;
 /** Radio (m) de lo que se deja subido en la portada del móvil. Lo de más allá, y los interiores, suben al verlos. */
 const CERCA = 260;
 
@@ -37,7 +39,7 @@ export function creaSubidas(g, pinta, op = {}) {
   } });
 
   // descomprimir cada foto fuera del hilo del juego: si no, lo hace la subida y son 10 o 20 ms parados. De 24 en 24, que ocupan
-  let abriendo = 0; const abre = () => { while (crudas.length && fotos.length + abriendo < 24) { const q = crudas.shift(), i = q.t.image; if (!i?.decode) { encola(fotos, q); continue; } abriendo++; const ya = () => { abriendo--; encola(fotos, q); }; i.decode().then(() => encoge(q)).then(ya, ya); } };
+  let abriendo = 0; const abre = () => { while (crudas.length && fotos.length + abriendo < 24) { const q = crudas.shift(), i = q.t.image; if (!i?.decode) { const max = q.nueva && globalThis.ImageBitmap && i instanceof ImageBitmap && !q.t.isCanvasTexture ? ladoModelo(op.nivel, tactil) / (q.t.colorSpace ? 1 : 2) : Infinity; if (!(Math.min(i.width, i.height) > max)) { encola(fotos, q); continue; } abriendo++; const ya = () => { abriendo--; encola(fotos, q); }, k = max / Math.min(i.width, i.height); createImageBitmap(i, { resizeWidth: Math.round(i.width * k), resizeHeight: Math.round(i.height * k), resizeQuality: 'medium', premultiplyAlpha: 'none' }).then((b) => { if (q.t.image !== i) return b.close(); q.t.image = b; q.mb = pesa(b.width, b.height); }).then(ya, ya); continue; } abriendo++; const ya = () => { abriendo--; encola(fotos, q); }; i.decode().then(() => encoge(q)).then(ya, ya); } };
   /** Cambia la foto por una reducida (el mapa de colores de lejos no lo nota y ocupa la cuarta parte). */
   async function encoge(q) {
     const t = q.t, i = t.image, max = ladoMax(op.nivel, tactil), w = i.naturalWidth, h = i.naturalHeight, lado = Math.min(w, h); if (!q.nueva || !globalThis.createImageBitmap) return;

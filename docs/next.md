@@ -346,3 +346,15 @@ Recoger → construir → cuidar → defender, y que cada sitio sirva para algo.
 - **Hasta dónde se puede ir:** `next/campo.js` frena en x −5150 a 8850 y, al oeste de x −1790, en z −2550. Más allá no hay suelo detallado: no pongas nada fuera.
 - **Para probar choques:** la altura es el **cuarto** dato de `collideCircle(o, r, rebote, y)`. Sin ella, un atrio bajo cuenta como muro.
 - **Sonido de motor:** corte a 13 por segundo y aleteo del turbo a 17 Hz. Son ajustes nuestros a oído; ninguna fuente da una cifra.
+
+## El pantano vivo (31-12, app 0.18.0)
+Todo se abre hablando con alguien o acercándose. En la guía y en el mapa salen con su nombre. Datos de la partida en `S.nx`: `oso`, `est`, `luz`, `ret`, `mil`, `can2`.
+- **Camino del Oso y Cabreras** (`cabreras.js`): osa que avisa antes de cargar (`animo`), se calma con miel, cabras, buitres y carroña. Misión `oso1` con Quiteria.
+- **Miradores y estrellas** (`valle.js`, `estrellas.js`): diez miradores con catalejo; `HITOS` son los sitios que se buscan y `safari` la fauna (la da `cabreras.fauna()`). Observatorio con siete constelaciones de verdad (`CIELO`, J2000) que se unen con el dedo.
+- **La luz** (`ovni.js`): misiones `luz1` y `luz2`; al acabar, el platillo se pilota.
+- **Retén** (`reten.js`): avisos al azar (fuego con `incendio.empieza` o rescate), ensayo con bidones y cuatro categorías (`RANGOS`). La autobomba (`isTruck`, `reten`) riega con `incendio.canon`; el helicóptero (`bambi`) carga y suelta agua desde `aereo.js`.
+- **Maniobras** (`maniobras.js`): once aros sobre siete obstáculos (`AROS`), medallas (`MEDALLAS`), tirolina y noche con focos (`foco`, `vistoEn`). Un corredor automático sin fallos la hace en 34,7 s de juego; de ahí salen los tiempos. Con el oro se saca el tanque.
+- **Segunda cantera** (`cantera.js`): `creaCantera(g, op, deps, sitio)` con `CADALSO` y `PANTANO`. `junta()` da una fachada que contesta la más cercana. En la del pantano hay voladura diaria: cuatro cargas y detonador.
+- **Batida** (en `reten.js`): `caza.empieza({ solo: { jabali: 6, … } })` limita las especies; matar protegidos resta.
+- **Memoria**: de calidad media para abajo las fotos de los modelos se quedan en 512 (`subidas.js`, `ladoModelo`) y los relieves en 256. Media pasó de 877 a 679 MB y ya cumple el tope.
+- **Ojo**: lo pintado en el suelo encima de `tierra` va en `asfalto` o `raya`; con el material normal la tierra lo tapa. El suelo de un sitio nuevo se aplana en `EXPL` (`comarca-previa.js`).

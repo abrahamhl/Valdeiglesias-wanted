@@ -200,3 +200,11 @@ Datos leídos y contados con palabras propias; modelos propios, sin copiar plano
 - El Tiemblo: https://www.terranostrum.es/turismo/un-paseo-por-el-tiemblo , https://www.hola.com/viajes/20240425253090/el-tiemblo-pueblos-avila-valle-iruelas/ y https://en.wikipedia.com/wiki/El_Tiemblo
 - Los personajes, los encargos, los precios y la Estrella de Valdeiglesias son inventados. La colocación de los pueblos en el mapa, también.
 - Sonido del turbo y del corte de encendido: https://spiral.imperial.ac.uk/handle/10044/1/99659 , https://saemobilus.sae.org/content/2013-01-1886 y https://hpacademy.com/q-and-a/what-is-a-soft-and-hard-rev-limiter-how-do-they-work
+
+## El pantano (0.18.0)
+Datos leídos y contados con palabras propias; modelos propios.
+- Las Cabreras, sus buitreras y el Camino del Oso: https://www.hikingiberia.com/resources/routes/es/sierra-oeste-madrid-cabreras.pdf , https://es.wikiloc.com/rutas-senderismo/pelayos-de-la-presa-las-buitreras-142394565 y https://www.wikiloc.com/mountain-biking-trails/embalse-de-san-juan-circunvalacion-de-las-cabreras-por-caminos-legales-camino-del-oso-16717850
+- Zona de protección de aves y pantano: https://www.comunidad.madrid/sites/default/files/doc/medio-ambiente/cam-vp_guia3_n.pdf y https://www.ifema.es/visita-madrid/guias/pantano-de-san-juan
+- Osos y monteros medievales en la zona (Libro de la Montería): https://dialnet.unirioja.es/descarga/articulo/670765.pdf . No hay prueba de que el nombre del camino venga de ahí.
+- Trazado de caminos y nombres de dos miradores: © colaboradores de OpenStreetMap, ODbL. Los demás nombres son nuestros.
+- Inventado para el juego: la osa y las cabras montesas de hoy, el platillo, las maniobras militares, el retén, la cantera del pantano, el observatorio y todos los personajes.

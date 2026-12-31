@@ -70,7 +70,7 @@ export function creaCampo(g, op, pueblo) {
     for (const t of [1, 0]) { x.strokeStyle = t ? 'rgba(196,164,112,.55)' : 'rgba(214,176,112,.95)'; x.lineWidth = t ? 1 : 2; x.setLineDash(t ? [3, 3] : []); x.beginPath(); for (const c of C) if (c.t === t) c.p.forEach(([a, b], i) => x[i ? 'lineTo' : 'moveTo'](X(a), Z(b))); x.stroke(); } x.restore();
   }
   function monta() {
-    hecho = true; N = op.directo ? 1024 : tactil ? 2048 : 4096; D = plano(C, N); const t = new T.DataTexture(D, N, N, T.RedFormat); t.magFilter = T.LinearFilter; t.minFilter = T.LinearMipmapLinearFilter; t.generateMipmaps = true; t.needsUpdate = true; uP.tPis.value.dispose(); uP.tPis.value = t; uP.kPis.value = 1; mapa(); troncos(); matorral();
+    hecho = true; N = op.directo ? 1024 : tactil || op.nivel === 'medio' ? 2048 : 4096; D = plano(C, N); const t = new T.DataTexture(D, N, N, T.RedFormat); t.magFilter = T.LinearFilter; t.minFilter = T.LinearMipmapLinearFilter; t.generateMipmaps = true; t.needsUpdate = true; uP.tPis.value.dispose(); uP.tPis.value = t; uP.kPis.value = 1; mapa(); troncos(); matorral();
     polvo = creaPuntos(g, 70, [.5, .43, .32], 1.7, .24);
   }
   const mide = (x, z) => { if (!D) return 99; const u = Math.floor((x - O[0]) / O[2] * N), v = Math.floor((z - O[1]) / O[2] * N); return u < 0 || v < 0 || u >= N || v >= N ? g.COM?.pista?.(x, z) ?? 99 : (D[v * N + u] - 128) / 16; };

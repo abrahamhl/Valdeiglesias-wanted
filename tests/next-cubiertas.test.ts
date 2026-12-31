@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 // @ts-expect-error módulo de JavaScript sin tipos
 import { cubierta, deLado } from '../next/cubiertas.js';
 // @ts-expect-error módulo de JavaScript sin tipos
-import { ladoMax } from '../next/subidas.js';
+import { ladoMax, ladoModelo } from '../next/subidas.js';
 
 describe('tejados que se ven y chocan', () => {
   it('conoce el de la iglesia y no inventa nada fuera', () => {
@@ -12,5 +12,6 @@ describe('tejados que se ven y chocan', () => {
   it('de lado choca y por arriba se posa', () => { expect(deLado(20, 12)).toBe(true); expect(deLado(20, 20.1)).toBe(false); expect(deLado(20, 19.5)).toBe(false); });
 });
 describe('fotos a medida del móvil', () => {
+  it('las fotos de los modelos se encogen de la calidad media para abajo', () => { expect(ladoModelo('medio', false)).toBe(512); expect(ladoModelo('alto', false)).toBe(Infinity); expect(ladoModelo('alto', true)).toBe(1024); });
   it('en ordenador no se recorta nada', () => { expect(ladoMax('minimo', false)).toBe(Infinity); expect(ladoMax('minimo', true)).toBe(512); expect(ladoMax('bajo', true)).toBe(1024); });
 });
