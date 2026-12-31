@@ -208,3 +208,11 @@ Datos leídos y contados con palabras propias; modelos propios.
 - Osos y monteros medievales en la zona (Libro de la Montería): https://dialnet.unirioja.es/descarga/articulo/670765.pdf . No hay prueba de que el nombre del camino venga de ahí.
 - Trazado de caminos y nombres de dos miradores: © colaboradores de OpenStreetMap, ODbL. Los demás nombres son nuestros.
 - Inventado para el juego: la osa y las cabras montesas de hoy, el platillo, las maniobras militares, el retén, la cantera del pantano, el observatorio y todos los personajes.
+
+## Dos pueblos y una central (0.19.0)
+Datos leídos y contados con palabras propias; modelos propios.
+- Canto el Guarro, Barberillo, Canto las Brujas, Cantarranas y los controles sobre carreteras: situación de © colaboradores de OpenStreetMap, ODbL. Canto el Guarro sale también en https://elmiradordemadrid.es/pueblos-magicos-navidad-destinos-rurales-madrid-espana/
+- Peces y normas del embalse: https://www.comunidad.madrid/medio-ambiente/especies-normas-pesca y https://www.comunidad.madrid/sites/default/files/doc/medio-ambiente/o_199_2023_ax_viii.pdf . No hay una lista publicada de puestos: los seis los elegimos nosotros.
+- Cómo es un control de carretera: https://www.race.es/senales-guardia-civil-banderas , https://www.autofacil.es/como-actuar-en-un-control-policial/ y https://telecinco.es/noticias/como-hacer/20240427/actuar-control-carretera-be5m_18_012184687.html
+- Fiestas y feria: https://www.festivalesdeespana.com/festival/fiestas-patronales-virgen-nueva-san-martin-valdeiglesias/2025
+- Inventado para el juego: Villa Zoraida y su historia, La Contable, la trama de la central, los guardas y todos los personajes. No encontramos nada publicado sobre una mansión morisca real, y no se señala ninguna.

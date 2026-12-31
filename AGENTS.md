@@ -35,6 +35,7 @@ npm run -s mapa -- libre            siguiente número de bloque y de interior
 | Leyendas y Gredos, botín por rarezas, casas hechas de piezas, coches de clan | `docs/next.md`, «Leyendas, botín, casas de piezas y coches de clan» |
 | Niveles de pared, máquinas, La Ladera, acampar, monumentos por dentro, pueblos de al lado y comercio | `docs/next.md`, «Comarca, monumentos por dentro y vida en el monte» |
 | Pantano: osa, miradores, estrellas, platillo, retén de bomberos, maniobras, segunda cantera, batida | `docs/next.md`, «El pantano vivo» |
+| Guerra de barrios con IA, controles, guardas, animales, plaza de toros, pesca, villa y tercera parte de la historia | `docs/next.md`, «Dos pueblos y una central» |
 | Rincones, planos de edificios, cochera municipal, La Caja, choques, lo especial de cada día | `docs/next.md`, «Reformar el pueblo» |
 | Next: coches, taller, casas, amigos, app de Android | `.agents/skills/next/SKILL.md` y `docs/next.md` |
 | Potencial, licencias y colaborar con otros juegos | `docs/estrategia.md` |

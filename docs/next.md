@@ -358,3 +358,16 @@ Todo se abre hablando con alguien o acercándose. En la guía y en el mapa salen
 - **Batida** (en `reten.js`): `caza.empieza({ solo: { jabali: 6, … } })` limita las especies; matar protegidos resta.
 - **Memoria**: de calidad media para abajo las fotos de los modelos se quedan en 512 (`subidas.js`, `ladoModelo`) y los relieves en 256. Media pasó de 877 a 679 MB y ya cumple el tope.
 - **Ojo**: lo pintado en el suelo encima de `tierra` va en `asfalto` o `raya`; con el material normal la tierra lo tapa. El suelo de un sitio nuevo se aplana en `EXPL` (`comarca-previa.js`).
+
+## Dos pueblos y una central (31-12, app 0.19.0)
+Une lo que había suelto. Datos de la partida en `S.nx`: `frente`, `ctl`, `gua`, `ani`, `pla`, `cam`, `paz`.
+- **Guerra de barrios** (`frente.js`, con la cabeza de `tropa.js`): aviso de reunión, convoy y toma con barra. Tres tácticas (`TACTICAS`), recuerdan la que les falló en cada barrio, se cubren, flanquean y huyen si quedan tres de cada diez. En la sala lanza el ataque quien la lleva; viaja como mensaje normal (`parte`, `leeParte`) y `test:aparatos` lo comprueba.
+- **Controles** (`control.js`): `SITIOS` y `montados(dia, hora)`. Señal de alto, papeles, alcoholímetro (`sopla`), registro del maletero, multa, coche inmovilizado o detención. Escapar es posible y caro: pinchos y patrulla. Una misión lo permite con `control: 'pelayos'`; en las demás no paran.
+- **Guardas** (`guardas.js`): `RECINTOS` cerrados (central y base) y de paso libre (Costa de Madrid, San Ramón, Pelayos). Sospechan, avisan, alarma, refuerzo propio y llamada a la Guardia Civil (`PLAZOS`): si caen antes de llamar, no hay sirenas. Las cámaras se cortan (`corte`).
+- **Animales** (`animales.js`): perro o gato de la protectora, que acompaña y ayuda; gatos por la calle que huyen si corres.
+- **Plaza y deporte** (`plaza.js`): la plaza de toros se puede pisar (`g.PLAZA`; `hgt` deja llano el ruedo). Recorte sin daño al toro, penaltis en el campo de fútbol, velada en el pabellón y tres puestos de vigía de tres niveles que dan más aviso y se pueden volar. `BU` se rellena al montar: antes de eso la plaza no existe.
+- **Campo** (`campestre.js`): Barberillo, corro de velas, molino, seis puestos de pesca con pez y hora, y Villa Zoraida. **La villa es inventada** y no señala ninguna casa real.
+- **Tercera parte** (`contable.js`): capítulos 18 a 22. «La Contable» paga a los dos pueblos para que se peleen y nadie mire a la central. Al acabar, `S.nx.paz` y los ataques tardan más.
+- **Rumores nuevos** (`rumores.js`): `senda` y `corro`.
+- **Coste**: los semáforos van en una sola malla con color por luz; matrículas y tubos de escape solo de cerca; los puestos de vigía no se pintan desde el otro lado del pueblo. Mínimo: 226 a 230 dibujos en la Corredera (tope 240).
+- **Ojo**: `Molde.pon` necesita color siempre; sin él la malla revienta al cerrarse.

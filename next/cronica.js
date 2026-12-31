@@ -56,7 +56,7 @@ export function creaCronica(g, op, K) {
 
   // ---------- base aérea: guardias y aparatos aparcados ----------
   let falsa = 0, base = null, tG = 0; extra.alarma = () => falsa > 0; extra.base = (s) => { base = s; };
-  function guardias(n) { const L = g.spawnFoes(E.base[0] + 30, E.base[1] - 34, n, 'Centinela', null, 40); arsenal.arma(L, .3, 'fusil'); }
+  function guardias(n) { if (window.__next?.guardas?.V.get('base')?.L.length > 2) n = Math.ceil(n / 2); /* ya están los de la ronda */ const L = g.spawnFoes(E.base[0] + 30, E.base[1] - 34, n, 'Centinela', null, 40); arsenal.arma(L, .3, 'fusil'); }
   function aparca() { if (base.puesto) return; base.puesto = true; const z = E.pista[1] + 28; for (const [t, x, y] of [['caza', -120, Math.PI / 2], ['caza', -95, Math.PI / 2], ['avioneta', -40, Math.PI / 2], ['biplano', -24, Math.PI / 2], ['ultra', -8, Math.PI / 2], ['jet', 20, Math.PI / 2], ['heli', 60, 0], ['guerra', 82, 0], ['guerra', 98, 0], ['guerra', 114, 0]]) aereo.saca(t, E.pista[0] + x, z, y); }
   // ---------- helicóptero por piezas ----------
   let maq = null, listo = false; const total = () => Object.keys(nx().piezas).length; extra.todasPiezas = () => { for (const k in PIEZAS) nx().piezas[k] = 1; nx().heli = 1; nx().mansion = 1; g.save(); };
