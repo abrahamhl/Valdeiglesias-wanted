@@ -17,11 +17,11 @@ export function creaIman(g, op, { vista, arsenal, choca }) {
   const vivo = (q, c) => c === 'coche' || c === 'quieto' ? !q.burnt && !q.hidden && q.hp > 0 && g.cars.includes(q) : c === 'cosa' ? !q.fuera : q.st !== 'down' && !!q.g?.visible && (q.room || null) === (S.inside || null) && !q.moto;
   /** ¿Hay pared entre tus ojos y eso? */
   function seVe(b) { if (S.inside) return true; O.set(p.x, p.y + 1.6, p.z); D.set(b.x - O.x, b.y - O.y, b.z - O.z); const d = D.length(); D.divideScalar(d || 1); return choca(O, D, d) > d - 1.2; }
-  function busca(desdeYaw, no = null, lado = 0) {
+  function busca(desdeYaw, no = null, lado = 0, coche = false) {
     const A = arsenal.W[S.eq], R = Math.min(120, (A?.range ?? 40) * 1.15), k = fuerza(), L = []; if (!A?.gun || !k) return null;
     const mira = (q, c) => { if (q === no || !vivo(q, c)) return; const dx = q.x - p.x, dz = q.z - p.z; if (Math.abs(dx) > R || Math.abs(dz) > R) return; const a = gira(Math.atan2(dx, dz) - desdeYaw); if (lado && Math.sign(a) !== lado) return; const n = nota(c, a, Math.hypot(dx, dz), R, lado ? 1.2 : k); if (n < Infinity) L.push([n, q, c]); };
-    for (const q of g.brawlers) mira(q, hostil(q) ? 'malo' : 'gente'); for (const q of g.peds) mira(q, hostil(q) ? 'malo' : 'gente'); for (const f of fuentes) for (const q of f()) mira(q, 'cosa');
-    if (!S.inside) for (const c of g.cars) if (c !== p.car) mira(c, c.driver || c.police ? 'coche' : 'quieto');
+    for (const q of g.brawlers) mira(q, hostil(q) ? 'malo' : 'gente'); for (const q of g.peds) mira(q, hostil(q) ? 'malo' : 'gente'); if (!coche) for (const f of fuentes) for (const q of f()) mira(q, 'cosa');
+    if (!S.inside) for (const c of g.cars) if (c !== p.car && !(coche && !c.driver && !c.police && !(c.agua && c.noSteal))) mira(c, c.driver || c.police || coche ? 'coche' : 'quieto');
     L.sort((a, b) => a[0] - b[0]); for (let i = 0; i < Math.min(5, L.length); i++) if (seVe(centro(L[i][1], L[i][2]))) return L[i]; return null;
   }
   function coge(q) { o = q?.[1] ?? null; que = q?.[2] ?? ''; dura = 0; veo = 0; tiron = tironP = 0; if (o) { yP = g.camS.yaw; pP = g.camS.pitch; } }
@@ -31,6 +31,8 @@ export function creaIman(g, op, { vista, arsenal, choca }) {
     get o() { return o; }, get que() { return que; }, /** Más cosas a las que apuntar: f() devuelve [{ x, y, z, fuera }]. */ mas(f) { fuentes.push(f); },
     /** Justo antes de cada tiro: si no hay nadie cogido, se coge ya. En el móvil la vista salta al blanco para que el primer tiro no se pierda. */
     ya() { if (p.car || !arsenal.W[S.eq]?.gun || S.eq === 'precision' && !vista.activa) return; if (!o && libre <= 0) coge(busca(g.camS.yaw)); if (o && tac && dura < .12) { const [a, b] = rumbo(); g.camS.yaw = yP = a; g.camS.pitch = pP = lim(b, -.15, 1.1); p.yaw = a; dura = .12; } },
+    /** Desde un vehículo: a quién se dispara. Los que te atacan entran en un cono ancho; nadie a través de una pared, ni un coche aparcado. */
+    auto() { const q = busca(g.camS.yaw, null, 0, true); return q && [q[1], q[2] === 'coche' ? 'c' : 'p', Math.hypot(q[1].x - p.x, q[1].z - p.z)]; }, get puesto() { return !!fuerza(); },
     /** Endereza el tiro (O + F) hacia el blanco cogido, si la cruz ya va casi encima. */
     endereza(O2, F) { if (!o) return false; const b = centro(o, que); D.set(b.x - O2.x, b.y - O2.y, b.z - O2.z); const d = D.length(); D.divideScalar(d || 1); if (D.dot(F) < Math.cos((tac ? .16 : .035) + .35 / Math.max(1, d))) return false; F.copy(D); return true; },
     antes(dt) {

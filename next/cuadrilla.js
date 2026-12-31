@@ -21,8 +21,8 @@ export function creaCuadrilla(g, op) {
     const o = new T.Group(), a = new T.Mesh(m.hecho(), g.matCar), f = new T.Mesh(l.hecho(), new T.MeshBasicMaterial({ vertexColors: true, transparent: true, opacity: .9 })); a.castShadow = !op.directo; a.userData.nxP = f.userData.nxP = true; o.add(a, f); o.position.set(x, g.hgt(x, z), z); g.scene.add(o); return { o, f, x, z };
   }
   /** Los que esperan: sentados a su aire alrededor de la lumbre, mirando al centro. */
-  function corro(L, x, z) {
-    if (!L.length || S.inside) return L; const tmp = { x, z }; g.collideCircle(tmp, 3, 0); x = tmp.x; z = tmp.z; L.forEach((b, i) => { const a = i / L.length * 6.283 + .3, r = 1.7 + (i % 2) * .35; b.x = b.hx = x + Math.sin(a) * r; b.z = b.hz = z + Math.cos(a) * r; b.yaw = a + Math.PI; b.st = 'idle'; b.corro = true; b.g.userData.accion = { n: GESTO[i % GESTO.length], bucle: true, t: R() * 3, v: .85 + R() * .3 }; }); const q = lumbre(x, z); q.L = L; q.de = [...L]; lumbres.push(q); return L;
+  function corro(L, x, z, tipo) {
+    if (!L.length || S.inside) return L; const tmp = { x, z }; g.collideCircle(tmp, 3, 0); x = tmp.x; z = tmp.z; L.forEach((b, i) => { const a = i / L.length * 6.283 + .3, r = 1.7 + (i % 2) * .35; b.x = b.hx = x + Math.sin(a) * r; b.z = b.hz = z + Math.cos(a) * r; b.yaw = a + Math.PI; b.st = 'idle'; b.corro = true; b.g.userData.accion = { n: GESTO[i % GESTO.length], bucle: true, t: R() * 3, v: .85 + R() * .3 }; }); const q = lumbre(x, z); q.L = L; q.de = [...L]; lumbres.push(q); const at = window.__next?.atrezo; at?.levanta(tipo ?? at.segun(x, z, L.length), x, z, { de: q.de, calidad: L.length > 4 ? 2 : 1 }); return L;
   }
   const ant = g.spawnFoes; g.spawnFoes = (x, z, n, label, room, r) => {
     const L = ant(x, z, n, label, room, r); for (const b of L) viste(b); if (room || S.inside || p.car?.aire) return L; const yaw = g.camS.yaw, d = Math.hypot(x - p.x, z - p.z);

@@ -62,7 +62,7 @@ export function creaFrente(g, op, { conquista: C, tropa, bandas, salas, prog, ex
   // ---------- la gente ----------
   const arm = () => Math.min(3, Math.floor((est().seg ?? 0) / 2) + (X.n0 > 7 ? 1 : 0));
   function saca(n, c) { const L = g.spawnFoes(c.x, c.z, n, PUEBLOS[X.p].m, null, 3); for (const b of L) b.evt = true; return L; }
-  function junta() { X.L = saca(Math.round(X.n), X.reu); arsenal.arma(X.L.slice(0, arm()), .25); cuadrilla.corro(X.L, X.reu.x, X.reu.z); }
+  function junta() { X.L = saca(Math.round(X.n), X.reu); arsenal.arma(X.L.slice(0, arm()), .25); cuadrilla.corro(X.L, X.reu.x, X.reu.z, 'mando'); }
   const fuera = (L) => { for (const b of L) { const i = g.brawlers.indexOf(b); if (i >= 0) { g.brawlers.splice(i, 1); g.scene.remove(b.g); } } };
   function guardaGente() { for (const T of X.T) tropa.quita(T); X.T = []; fuera(X.L); X.L = []; for (const c of X.coches) if (g.cars.includes(c) && c !== p.car) g.removeCar(c); X.coches = []; quitaMil(); }
   // los coches van por la carretera de verdad; si les cierras el paso o los revientas, se bajan

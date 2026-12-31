@@ -6,6 +6,11 @@ const ARRIBA = T && new T.Vector3(0, 1, 0), V = [0, 0, 0, 0, 0, 0], plantillas =
 const tono = (c) => { let q = tonos.get(c); if (!q) { const k = new T.Color(c); q = [k.r, k.g, k.b]; if (typeof c === 'string') tonos.set(c, q); } return q; };
 /** Pieza de medida 1, ya desplegada en triángulos: { p, q (normales), n }. */
 const molde = (k, f) => { let t = plantillas.get(k); if (!t) { const G = f().toNonIndexed(); plantillas.set(k, t = { p: G.attributes.position.array, q: G.attributes.normal.array, n: G.attributes.position.count }); } return t; };
+/** Lo mismo ocupando un 40 % menos en la gráfica: normales de un byte y colores de dos. Para mallas grandes que ya no se van a tocar. */
+export function aprieta(G) {
+  const q = G.attributes.normal, c = G.attributes.color, n = q.count; if (!(q.array instanceof Float32Array) || n < 600) return G; const N = new Int8Array(n * 4); for (let i = 0; i < n; i++) for (let k = 0; k < 3; k++) N[i * 4 + k] = Math.round(q.array[i * 3 + k] * 127); G.setAttribute('normal', new T.BufferAttribute(N, 4, true));
+  if (c?.array instanceof Float32Array && c.itemSize === 3 && c.array.every((v) => v <= 1)) { const C = new Uint16Array(n * 3); for (let i = 0; i < C.length; i++) C[i] = Math.round(c.array[i] * 65535); G.setAttribute('color', new T.BufferAttribute(C, 3, true)); } return G;
+}
 export class Molde {
   constructor() { this.L = []; this.origen = null; }
   /** Todo lo que se ponga después va movido y girado con esta base (o null para quitarla). */

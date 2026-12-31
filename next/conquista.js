@@ -52,12 +52,13 @@ export function creaConquista(g, op, { bandas, salas, prog, extra }) {
   /** Tres calles alrededor del barrio, separadas entre sí. */
   function cortes(e) { if (e.cortes) return e.cortes; const c = centro(e), L = []; for (const s of g.segs) { if (!s.drive || s.w < 4.5 || s.w > 13 || s.len < 9) continue; const x = s.ax + s.dx * s.len / 2, z = s.az + s.dz * s.len / 2, d = Math.hypot(x - c.x, z - c.z); if (d > 16 && d < 95) L.push({ s, x, z, d }); } L.sort((a, b) => Math.abs(a.d - 42) - Math.abs(b.d - 42)); const R = []; for (const q of L) { if (R.length === TOPE) break; if (R.every((r) => Math.hypot(r.x - q.x, r.z - q.z) > 34)) R.push(q); } return e.cortes = R; }
   function libra(L) { for (const c of L.splice(0)) { c.r = 0; window.__next?.solidos?.quitaCirc?.(c); } }
-  function limpia(e) { if (e.g) { e.g.traverse((o) => o.geometry?.dispose()); g.scene.remove(e.g); e.g = null; } for (const q of e.pared.splice(0)) libra(q.cir); libra(e.cir); if (g.CORTES) for (let i = g.CORTES.length; i--;) if (g.CORTES[i].b === e.id) g.CORTES.splice(i, 1); }
+  function limpia(e) { e.dec?.fuera(); e.dec = null; if (e.g) { e.g.traverse((o) => o.geometry?.dispose()); g.scene.remove(e.g); e.g = null; } for (const q of e.pared.splice(0)) libra(q.cir); libra(e.cir); if (g.CORTES) for (let i = g.CORTES.length; i--;) if (g.CORTES[i].b === e.id) g.CORTES.splice(i, 1); }
   function levanta(e) {
     const q = de(e.id), f = q.p + q.o; if (f === e.firma) return; e.firma = f; limpia(e); if (q.o === '0' && q.p === 'sanmartin') return; const c = centro(e), G = e.g = new T.Group(), y = (x, z) => g.hgt(x, z); g.scene.add(G);
     const pon = (o, dx, dz, r, ry = 0) => { const x = c.x + dx, z = c.z + dz; o.position.set(x, y(x, z), z); o.rotation.y = ry; G.add(o); if (r) e.cir.push(g.addCirc(x, z, r, y(x, z) + 6)); };
     if (q.o.includes('f')) pon(figura(q.p), 0, 0, 1.2); else { const m = new Molde(); m.tubo(0, 0, 0, .06, .05, 5.6, '#cfd3d6'); const o = pieza(m); o.add(tela(q.p, 2.1, 1.1, 1.1, 4.9, 0)); pon(o, 0, 0, .15); }
     if (q.o.includes('t')) pon(torre(q.p), -4.4, -1.5, 1.3); if (q.o.includes('s')) pon(altavoces(), 4, -2.2, 1.1);
+    if (q.o !== '0') e.dec = window.__next?.atrezo?.levanta('puesto', c.x, c.z, { yaw: .4, sin: 'cajon', fijo: true });
     cortes(e).slice(0, barricadas(q.o)).forEach((k) => { const o = barricada(q.p, k.s.w), ry = Math.atan2(k.s.dx, k.s.dz), h = y(k.x, k.z), { x0, w } = o.userData, cir = []; o.position.set(k.x, h, k.z); o.rotation.y = ry; G.add(o); for (let u = x0 + .45; u < x0 + w; u += .85) cir.push(g.addCirc(k.x + u * Math.cos(ry), k.z - u * Math.sin(ry), .45, h + 1.1)); e.pared.push({ x: k.x, z: k.z, ry, x0, w, cir, o }); if (g.CORTES) for (const u of [-k.s.w / 4, k.s.w / 4]) g.CORTES.push({ x: k.x + u * Math.cos(ry), z: k.z - u * Math.sin(ry), b: e.id }); });
   }
   const fuera = (e) => { for (const m of e.gente.splice(0)) g.scene.remove(m); };

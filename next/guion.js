@@ -1,5 +1,6 @@
 // Herramientas para escribir misiones: ir a un sitio con charla por el camino, peleas, perseguidores en coche, actores para las escenas.
 import { Molde } from './molde.js';
+import { mete } from './atrezo.js';
 const T = window.THREE, R = Math.random;
 export function creaGuion(g, op, { arsenal, extra }) {
   const S = g.S, faro = new T.Mesh(new T.CylinderGeometry(2.6, 2.6, 46, 22, 1, true), new T.MeshBasicMaterial({ color: '#ffb400', transparent: true, opacity: .28, side: 2, depthWrite: false })); faro.visible = false; g.scene.add(faro);
@@ -14,7 +15,7 @@ export function creaGuion(g, op, { arsenal, extra }) {
   const end = (v) => { faro.visible = false; return v; };
   /** Tumbar a n enemigos junto a un sitio. o: { armas: cuántos van armados, arma, sala, mas: segunda oleada } */
   const tumba = (id, n, quien, txt, o = {}) => ({ txt, custom: { begin(st) { st.L = []; st.ola = 0; st.p = P(id); echa(st); }, upd(dt, st) { const v = st.L.filter((b) => b.st !== 'down' && g.brawlers.includes(b)).length; if (!v) { if (o.mas && !st.ola) { st.ola = 1; g.banner('¡VIENEN MÁS!', quien, 1.8); st.n = o.mas; echa(st); return false; } if (o.sala) g.clearEvtFoes(st.L); return true; } if (!o.sala && dist(st.p) > 170) return 'fail'; st.txt = `${txt} · quedan ${v}`; return false; } }, failTxt: 'Has dejado tirados a los tuyos' }), echa = (st) => { const n = st.n ?? st.custom.n0, m = P(st.p), L = g.spawnFoes(m.x, m.z, n, st.custom.quien, st.custom.sala, st.custom.r); if (st.custom.armas) arsenal.arma(L.slice(0, st.custom.armas), .3, st.custom.arma ?? 'pistola'); for (const b of L) { b.evt = true; } st.L.push(...L); };
-  const pelea = (...a) => { const s = tumba(...a), o = a[4] ?? {}; Object.assign(s.custom, { n0: a[1], quien: a[2], sala: o.sala, armas: o.armas, arma: o.arma, r: o.r ?? 8 }); return s; };
+  const pelea = (...a) => { const s = tumba(...a), o = a[4] ?? {}; Object.assign(s.custom, { n0: a[1], quien: a[2], sala: o.sala, armas: o.armas, arma: o.arma, r: o.r ?? 8, donde: () => P(a[0]) }); return s; };
   /** Escena corta en medio de una misión. */
   const escena = (f) => ({ txt: '…', custom: { begin(st) { st.ok = false; g.playCine(f(), () => { suelta(); st.ok = true; }); }, upd: (dt, st) => st.ok } });
   const haz = (txt, begin, upd, failTxt) => ({ txt, custom: { begin(st) { begin?.(st); }, upd(dt, st) { return upd ? upd(dt, st) : true; } }, failTxt });
@@ -39,7 +40,7 @@ export function creaGuion(g, op, { arsenal, extra }) {
     }
   }
   // cajas que se recogen
-  const cosas = []; function caja(x, z, color = '#8a6440', al, y) { const m = new Molde(); m.caja(0, 0, 0, 1.1, .8, .8, color); m.caja(0, .8, 0, 1.16, .06, .86, '#2b2f34'); m.caja(0, .3, .41, .5, .2, .02, '#efede6'); const o = new T.Mesh(m.hecho(), g.matCar); o.position.set(x, y ?? g.hgt(x, z), z); o.castShadow = true; o.userData.nxP = true; g.scene.add(o); const q = { o, x, z, al }; cosas.push(q); return q; }
+  const cosas = []; function caja(x, z, color = '#8a6440', al, y) { const m = new Molde(); if (!mete(m, 'cajon')) { m.caja(0, 0, 0, 1.1, .8, .8, color); m.caja(0, .8, 0, 1.16, .06, .86, '#2b2f34'); m.caja(0, .3, .41, .5, .2, .02, '#efede6'); } const o = new T.Mesh(m.hecho(), g.matCar); o.position.set(x, y ?? g.hgt(x, z), z); o.castShadow = true; o.userData.nxP = true; g.scene.add(o); const q = { o, x, z, al }; cosas.push(q); return q; }
   const recoge = (txt, f) => ({ txt, custom: { begin(st) { st.L = f().map(([x, z, c, y]) => caja(x, z, c, null, y)); st.n = st.L.length; }, upd(dt, st) { for (const q of [...st.L]) if (dist(q) < (g.player.car ? 5 : 2.4) && !S.inside) { g.scene.remove(q.o); st.L.splice(st.L.indexOf(q), 1); cosas.splice(cosas.indexOf(q), 1); g.uiSnd('click'); g.beep(880, .08, 'triangle', .2); } st.txt = `${txt} · ${st.n - st.L.length}/${st.n}`; if (st.L[0]) { faro.position.set(st.L[0].x, st.L[0].o.position.y + 20, st.L[0].z); faro.visible = true; } return st.L.length ? false : end(true); } } });
   return {
     ve, pelea, escena, haz, huye, recoge, actor, suelta, persiguen, habla, perros, faro, guia, P, dist, fin: end,

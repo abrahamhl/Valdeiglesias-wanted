@@ -1,6 +1,7 @@
 // Cosas que pasan yendo por ahí, sobre todo por el campo. Cada suceso es una ficha suelta: si una falla, se quita sola y el juego sigue.
 // Para añadir otro: una función en SUCESOS que devuelva { sigue(dt) → true al acabar, fin() }. No hace falta tocar nada más.
 import { Molde } from './molde.js';
+import { mete } from './atrezo.js';
 const T = globalThis.window?.THREE, R = Math.random;
 /** [mínimo, añadido] en segundos hasta el siguiente. En el campo pasan más cosas que en el pueblo. */
 export const PAUSA = { campo: [70, 80], pueblo: [200, 200] };
@@ -27,7 +28,7 @@ export function creaSucesos(g, op, { prog, extra, comercio }) {
     },
     /** Se le ha caído una caja a un camión. Lo que lleva dentro puede ir firmado por un patrocinador. */
     caja(s, x, z) {
-      const m = new Molde(); m.caja(0, 0, 0, 1.1, .8, .8, '#a97b4c').caja(0, .8, 0, 1.14, .06, .84, '#8a6239').caja(0, .25, .41, .7, .3, .01, '#efe6cf').caja(1.1, 0, .5, .6, .5, .5, '#b78a58', .5); const o = pieza(m), l = s.w / 2 - .8; const X = x + s.dz * l, Z = z - s.dx * l; o.position.set(X, g.hgt(X, Z), Z); let t = 0, ya = false; const f = comercio?.de?.('caja'); g.hint('Se ha caído algo de un camión', 2.6);
+      const m = new Molde(); if (!mete(m, 'palet')) m.caja(0, 0, 0, 1.1, .8, .8, '#a97b4c').caja(0, .8, 0, 1.14, .06, .84, '#8a6239').caja(0, .25, .41, .7, .3, .01, '#efe6cf').caja(1.1, 0, .5, .6, .5, .5, '#b78a58', .5); const o = pieza(m), l = s.w / 2 - .8; const X = x + s.dz * l, Z = z - s.dx * l; o.position.set(X, g.hgt(X, Z), Z); let t = 0, ya = false; const f = comercio?.de?.('caja'); g.hint('Se ha caído algo de un camión', 2.6);
       ofrece(X, Z, 'Abrir la caja', 'ABRIR', () => { nada(); ya = true; const n = 80 + Math.round(R() * 24) * 10; paga(n, 'hallazgo'); g.banner('CAJA ABIERTA', f ? `${f.nombre}${f.lema ? ': ' + f.lema : ''} (Publicidad) · +${n} €` : `Dentro había ${euros(n)} en vino y embutido`, 3); });
       return { x: X, z: Z, sigue: (dt) => (t += dt) > 160 || ya, fin() { nada(); fuera(o); } };
     },

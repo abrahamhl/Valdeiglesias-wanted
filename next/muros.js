@@ -1,6 +1,7 @@
 // Cómo se ven las piezas de una base: una sola malla por base (una orden de dibujo), con los tablones, bloques y chapas de cada una.
 import { Molde } from './molde.js';
 import { LADO as L, PIEZAS } from './fortin.js';
+import { mete } from './atrezo.js';
 const T = globalThis.window?.THREE;
 const COL = [['#a9793f', '#8f6434', '#b98a4c', '#5f4122'], ['#a29b8d', '#8e887c', '#b5ad9d', '#6d685e'], ['#7f8b92', '#6c777e', '#94a0a6', '#3c4246'], ['#ece4d2', '#e4dac4', '#f1ebdd', '#a3947d']];
 const quema = (c, v) => v > .66 ? c : '#' + new T.Color(c).multiplyScalar(v > .33 ? .72 : .48).getHexString();
@@ -44,6 +45,8 @@ Object.assign(HAZ, {
   j(m, q, s) { m.caja(0, 0, 0, 2.3, .5, .85, quema('#a9793f', q.v)).caja(0, .5, 0, 2.36, .06, .92, '#5f4122').caja(0, .5, 0, 2.1, .1, .7, '#3d2a1b'); for (let i = 0; i < 9; i++) { const x = -.92 + i * .23, z = (i % 3 - 1) * .2, h = .3 + (i * 7 + s) % 4 * .08; if (q.v < .5 && i % 2) continue; m.bola(x, .6 + h * .4, z, .2, i % 2 ? '#4d8a3c' : '#5f9c48', 1, 6).bola(x + .04, .72 + h * .6, z + .05, .1, ['#d8344f', '#f2c230', '#8d5fc4', '#ffffff', '#ef7fa4'][(i + s) % 5], 1, 5); } },
   l(m, q) { m.tubo(0, 0, 0, .2, .13, .25, '#2a2d31', 0, 0, 0, 8).tubo(0, .25, 0, .06, .05, q.v < .5 ? 1.6 : 2.5, '#2a2d31', 0, 0, 0, 8); const y = q.v < .5 ? 1.85 : 2.75; m.caja(0, y, 0, .34, .42, .34, q.v < .5 ? '#55503f' : '#ffe6a0').caja(0, y - .05, 0, .42, .06, .42, '#2a2d31').tubo(0, y + .42, 0, .3, .04, .22, '#2a2d31', 0, 0, 0, 4); for (const a of [-1, 1]) for (const b of [-1, 1]) m.caja(a * .17, y, b * .17, .03, .42, .03, '#2a2d31'); },
 });
+// las que tienen modelo de Blender lo usan mientras estén enteras; rotas (o sin cargar todavía), las de cajas
+for (const [k, n] of [['k', 'taller'], ['a', 'almacen'], ['b', 'barriles'], ['v', 'alambrada']]) { const de = HAZ[k]; HAZ[k] = (m, q, s, b) => { if (q.v < .5 || !mete(m, n)) de(m, q, s, b); }; }
 /** Medio giro de cada lado: 0 = z+, 1 = x+, 2 = z−, 3 = x−. */
 export const GIRO = [0, Math.PI / 2, Math.PI, -Math.PI / 2];
 /** Pone una pieza en el molde, en coordenadas de la base. alza(q): lo que sube o baja el suelo ahí. */

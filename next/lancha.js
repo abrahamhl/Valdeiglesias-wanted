@@ -4,9 +4,9 @@ import { Molde } from './molde.js';
 import { creaPuntos } from './humo.js';
 const T = window.THREE, lim = (v, a, b) => Math.max(a, Math.min(b, v)), gira = (a) => Math.atan2(Math.sin(a), Math.cos(a));
 export const TIPOS = {
-  sport: { n: 'Lancha deportiva', acc: 7.5, max: 25, giro: 1, motor: 'v8', hp: 150, pilota: [-.42, .62, .15] },
-  rib: { n: 'Neumática', acc: 9, max: 22, giro: 1.25, motor: 'turbo4', hp: 110, pilota: [0, .75, -.25] },
-  policia: { n: 'Lancha de la Policía Local', acc: 9.5, max: 24.5, giro: 1.15, motor: 'v8', hp: 160, pilota: [0, .75, -.25] },
+  sport: { n: 'Lancha deportiva', acc: 7.5, max: 25, giro: 1, motor: 'v8', hp: 150, pilota: [-.45, .68, -.1] },
+  rib: { n: 'Neumática', acc: 9, max: 22, giro: 1.25, motor: 'turbo4', hp: 110, pilota: [0, .78, -.4] },
+  policia: { n: 'Lancha de la Policía Local', acc: 9.5, max: 24.5, giro: 1.15, motor: 'v8', hp: 160, pilota: [0, .78, -.4] },
   pesca: { n: 'Barca de pesca', acc: 3.2, max: 9, giro: .8, motor: 'diesel', hp: 120, pilota: [.35, .5, -1.5] },
 };
 function deportiva(c = '#b3161b', c2 = '#f1efe9') {

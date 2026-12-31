@@ -1,6 +1,7 @@
 // Cofres por rarezas repartidos por todo el mapa: se ven con su color, los buenos echan un haz de luz, y dentro de las casas de piezas
 // también los hay. Lo que sale se nota jugando (armas con más pegada y objetos que se llevan puestos). Las cuentas, en rareza.js.
 import { recogido } from './icono.js';
+import { listo, pieza } from './atrezo.js';
 import { PEGA, RANURAS, RAREZAS, azar, contenido, efecto, equipa, nombre, parte, puesto, rareza, sana, valor } from './rareza.js';
 import { Molde } from './molde.js';
 const T = globalThis.window?.THREE, LADO = 110, MAX = 48, EUR = (n) => Math.round(n).toLocaleString('es-ES') + ' €';
@@ -28,13 +29,13 @@ export function creaBotin(g, op, { arsenal, armeria, guerrilla: G, suelto, prog,
 
   // ---------- verlos ----------
   function hazMalla() {
-    const c = new Molde(), f = new Molde(), l = new Molde(); c.caja(0, 0, 0, 1, .46, .62, '#5a3c22'); for (let i = -2; i < 3; i++) c.caja(i * .2, .02, 0, .012, .42, .635, '#3a2513'); c.caja(0, .455, 0, .9, .01, .52, '#1d120a'); for (const s of [-1, 1]) f.caja(0, .4, s * .3, 1.04, .07, .06, '#ffffff').caja(s * .49, .4, 0, .06, .07, .6, '#ffffff'); f.caja(0, .2, .32, .18, .2, .05, '#ffffff'); for (const s of [-1, 1]) f.caja(s * .42, -.01, 0, .09, .5, .65, '#ffffff'); l.caja(0, .0, .31, 1, .1, .62, '#6b4a2c').caja(0, .1, .31, .92, .08, .5, '#75512f').caja(0, .17, .31, .7, .05, .32, '#6b4a2c');
+    const c = new Molde(), f = new Molde(), l = new Molde(), B = listo() && !op.recorta; if (B) for (const [m, k] of [[c, 'cofrec'], [f, 'cofref'], [l, 'cofret']]) m.pon(pieza(k)); else { c.caja(0, 0, 0, 1, .46, .62, '#5a3c22'); for (let i = -2; i < 3; i++) c.caja(i * .2, .02, 0, .012, .42, .635, '#3a2513'); c.caja(0, .455, 0, .9, .01, .52, '#1d120a'); for (const s of [-1, 1]) f.caja(0, .4, s * .3, 1.04, .07, .06, '#ffffff').caja(s * .49, .4, 0, .06, .07, .6, '#ffffff'); f.caja(0, .2, .32, .18, .2, .05, '#ffffff'); for (const s of [-1, 1]) f.caja(s * .42, -.01, 0, .09, .5, .65, '#ffffff'); l.caja(0, .0, .31, 1, .1, .62, '#6b4a2c').caja(0, .1, .31, .92, .08, .5, '#75512f').caja(0, .17, .31, .7, .05, .32, '#6b4a2c'); }
     const mk = (G_, m) => { const o = new T.InstancedMesh(G_, m, MAX); o.count = 0; o.frustumCulled = false; o.userData.nxP = true; o.visible = false; g.scene.add(o); return o; };
     malla = { c: mk(c.hecho(), g.matCar), f: mk(f.hecho(), g.matCar), l: mk(l.hecho(), g.matCar), h: mk(new T.CylinderGeometry(.16, .34, 16, 9, 1, true).translate(0, 8, 0), new T.MeshBasicMaterial({ transparent: true, opacity: .26, blending: T.AdditiveBlending, depthWrite: false, side: 2, fog: false })) }; malla.c.name = 'cofres'; malla.c.castShadow = !op.directo;
   }
-  const O = T && new T.Object3D(), K = T && new T.Color();
+  const O = T && new T.Object3D(), K = T && new T.Color(); let tarda = 0;
   function pinta(L) {
-    if (!malla) hazMalla(); let n = 0, h = 0; for (const c of L) { if (n >= MAX) break; const q = calidad(c), a = c === ab?.c ? Math.min(1, ab.t / .35) : 0; O.rotation.set(0, c.a, 0); O.position.set(c.x, c.y, c.z); O.scale.setScalar(1 + q * .06); O.updateMatrix(); malla.c.setMatrixAt(n, O.matrix); malla.f.setMatrixAt(n, O.matrix); malla.f.setColorAt(n, K.set(RAREZAS[q][1])); O.translateY(.46 * (1 + q * .06)); O.translateZ(-.31); O.rotateX(-a * 1.9); O.updateMatrix(); malla.l.setMatrixAt(n, O.matrix); n++; if (q > 1 && !a) { O.rotation.set(0, 0, 0); O.position.set(c.x, c.y + .4, c.z); O.scale.set(1, q > 3 ? 1.7 : q > 2 ? 1.25 : .8, 1); O.updateMatrix(); malla.h.setMatrixAt(h, O.matrix); malla.h.setColorAt(h++, K.set(RAREZAS[q][1])); } }
+    if (!malla) { if (!op.recorta && !listo() && ++tarda < 40) return; hazMalla(); } let n = 0, h = 0; for (const c of L) { if (n >= MAX) break; const q = calidad(c), a = c === ab?.c ? Math.min(1, ab.t / .35) : 0; O.rotation.set(0, c.a, 0); O.position.set(c.x, c.y, c.z); O.scale.setScalar(1 + q * .06); O.updateMatrix(); malla.c.setMatrixAt(n, O.matrix); malla.f.setMatrixAt(n, O.matrix); malla.f.setColorAt(n, K.set(RAREZAS[q][1])); O.translateY(.46 * (1 + q * .06)); O.translateZ(-.31); O.rotateX(-a * 1.9); O.updateMatrix(); malla.l.setMatrixAt(n, O.matrix); n++; if (q > 1 && !a) { O.rotation.set(0, 0, 0); O.position.set(c.x, c.y + .4, c.z); O.scale.set(1, q > 3 ? 1.7 : q > 2 ? 1.25 : .8, 1); O.updateMatrix(); malla.h.setMatrixAt(h, O.matrix); malla.h.setColorAt(h++, K.set(RAREZAS[q][1])); } }
     for (const [o, k] of [[malla.c, n], [malla.f, n], [malla.l, n], [malla.h, h]]) { o.count = k; o.visible = k > 0; o.instanceMatrix.needsUpdate = true; if (o.instanceColor) o.instanceColor.needsUpdate = true; }
   }
 

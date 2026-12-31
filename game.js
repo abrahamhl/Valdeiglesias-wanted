@@ -1596,6 +1596,13 @@ const personGeoCache = {};
 const CYL = (rt, rb, h, seg = 8) => new THREE.CylinderGeometry(rt, rb, h, seg);
 const G_TORSO = CYL(.2, .165, .5, 10), G_HIP = CYL(.165, .16, .16, 10), G_NECK = CYL(.055, .06, .1, 8), G_HEAD = new THREE.SphereGeometry(.13, 12, 10), G_HAIR = new THREE.SphereGeometry(.138, 12, 8, 0, Math.PI * 2, 0, Math.PI * .52), G_SPH = new THREE.SphereGeometry(1, 8, 6);
 const G_UARM = CYL(.058, .05, .32), G_FARM = CYL(.048, .042, .28), G_THIGH = CYL(.088, .07, .44), G_SHIN = CYL(.066, .052, .4), G_CAP = new THREE.SphereGeometry(.142, 12, 8, 0, Math.PI * 2, 0, Math.PI * .5);
+// normales de un byte y colores de dos (leídos de 3 en 3, como en pack): los muñecos eran 50 MB de la gráfica
+function aligera(G) {
+  const q = G.attributes.normal, c = G.attributes.color, n = q.count, N = new Int8Array(n * 4), C = new Uint16Array(n * 4);
+  for (let i = 0; i < n; i++) for (let k = 0; k < 3; k++) { N[i * 4 + k] = Math.round(q.array[i * 3 + k] * 127); C[i * 4 + k] = Math.min(1, c.array[i * 3 + k]) * 65535; }
+  G.setAttribute('normal', new THREE.InterleavedBufferAttribute(new THREE.InterleavedBuffer(N, 4), 3, 0, true)); G.setAttribute('color', new THREE.InterleavedBufferAttribute(new THREE.InterleavedBuffer(C, 4), 3, 0, true));
+  return G;
+}
 function personMesh(shirt, skin, pant, hair, opt = {}) {
   const g = new THREE.Group();
   const key = [shirt, skin, pant, hair, opt.cap || '', opt.belt || '', opt.mouth ? 1 : 0].join('|');
@@ -1621,7 +1628,7 @@ function personMesh(shirt, skin, pant, hair, opt = {}) {
     const arm = merge([[G_UARM, M4(0, -.16, 0, 0, 0, 0, 1, 1, 1), S_], [G_FARM, M4(0, -.44, .015, .08, 0, 0, 1, 1, 1), K], [G_SPH, M4(0, -.61, .025, 0, 0, 0, .048, .06, .042), K]]);
     const thigh = merge([[G_THIGH, M4(0, -.22, 0, 0, 0, 0, 1, 1, 1), Pn]]);
     const shin = merge([[G_SHIN, M4(0, -.2, 0, 0, 0, 0, 1, 1, 1), Pn], [BOX, M4(0, -.42, .05, 0, 0, 0, .11, .08, .27), shoe], [BOX, M4(0, -.455, .05, 0, 0, 0, .115, .02, .28), col('#e9e9e9')]]);
-    pg = personGeoCache[key] = { body: merge(body), arm, thigh, shin };
+    pg = personGeoCache[key] = { body: aligera(merge(body)), arm: aligera(arm), thigh: aligera(thigh), shin: aligera(shin) };
   }
   const bodyM = new THREE.Mesh(pg.body, matV); bodyM.castShadow = true; g.add(bodyM);
   const a1 = new THREE.Mesh(pg.arm, matV), a2 = new THREE.Mesh(pg.arm, matV); a1.castShadow = a2.castShadow = !TOUCH;
