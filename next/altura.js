@@ -97,7 +97,7 @@ export function creaAltura(g, op, { obrador: O, aereo, extra, prog }) {
   }
   P.parkour = { id: 'parkour', name: 'La Obra (parkour)', x: 122, z: 452, kind: 'nx', rp: { x: 104, z: 474 } }; 
   return {
-    lanza, salta, obra, get carrera() { return carrera; }, AR,
+    lanza, salta, obra, TER, get carrera() { return carrera; }, AR,
     antes(dt) {
       if (!(dt > 0)) return; const c = p.car?.tipo === 'delta' ? p.car : null; if (c || ter?.visible) termicas(dt, c); if (c && V) V.t += dt;
       if (V && !c && !p.car && !aereo.cayendo) { const m = Math.hypot(p.x - V.x, p.z - V.z), n = prog.nx(), d = vuelo(m, n.delta ?? 0); if (V.t > 3) { if (d) { S.money += d; g.updMoney(); prog.da(30, 'vuelo'); } const r = m > (n.delta ?? 0); if (r) n.delta = Math.round(m); g.save(); g.banner(r ? '¡RÉCORD DE VUELO!' : 'TIERRA', `${lejos(m)} en ${Math.round(V.t)} s${d ? ` · +${d} €` : ''}`, 3.4); } V = null; }
