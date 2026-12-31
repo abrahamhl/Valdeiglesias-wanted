@@ -1,8 +1,12 @@
 // Lo que se nota de un choque: el parabrisas se astilla, el cuerpo se va hacia delante y, sin cinturón (moto) o a mucha velocidad, sales por delante.
 // Mide cuánta velocidad se pierde de un fotograma a otro, así que vale para muros, coches, árboles y piezas construidas, también en el móvil.
 // A pie, embestir corriendo a alguien lo tira.
-/** Qué pasa al perder dv m/s de golpe: { vida, cristal (0-1), sale }. moto: sin carrocería alrededor; peso: camiones y tanque aguantan más. */
-export function golpe(dv, moto = false, peso = 1) { const v = dv / peso; return v < 5 ? null : { vida: Math.round(Math.max(0, v - (moto ? 6 : 11)) * (moto ? 3 : 2.2)), cristal: moto ? 0 : Math.max(0, Math.min(1, (v - 7) / 11)), sale: v > (moto ? 9.5 : 21) }; }
+/**
+ * Qué pasa al perder dv m/s de golpe: { vida, cristal (0-1), sale }. moto: sin carrocería alrededor; peso: camiones y tanque aguantan más.
+ * El que se lleva el golpe es el coche (dano, en fisica.js): dentro duele a partir de 32 km/h y crece con el cuadrado. entero: cómo está el
+ * coche (0-1); una chapa ya destrozada protege menos.
+ */
+export function golpe(dv, moto = false, peso = 1, entero = 1) { const v = dv / peso; return v < 5 ? null : { vida: Math.round((moto ? .11 * Math.max(0, v - 5) ** 2 : .045 * Math.max(0, v - 9) ** 2) * (1.6 - .6 * Math.max(0, Math.min(1, entero)))), cristal: moto ? 0 : Math.max(0, Math.min(1, (v - 8) / 14)), sale: v > (moto ? 12 : 27) }; }
 
 export function creaChoques(g, op, { hoy, prog, cuerpos }) {
   const S = g.S, p = g.player, D = document, C = D.createElement('canvas'); C.id = 'nxCristal'; C.style.cssText = 'position:fixed;inset:0;width:100%;height:100%;z-index:3;pointer-events:none;opacity:0;transition:opacity .5s'; C.setAttribute('aria-hidden', 'true'); D.body.append(C); let con = null, vx = 0, vz = 0, cd = 0, vuelo = null, roto = 0, tE = 0, quieto = false; try { quieto = matchMedia('(prefers-reduced-motion:reduce)').matches; } catch { /* sin consulta de medios */ }
@@ -39,7 +43,7 @@ export function creaChoques(g, op, { hoy, prog, cuerpos }) {
       if (!(dt > 0) || g.running === false) return; cd -= dt; const c = p.car;
       if (vuelo) vuela(dt);
       if (c && c === con && !c.aire && !c.agua && !c.tren && !S.inside) {
-        const ax = vx, az = vz, a = Math.hypot(ax, az), b = Math.hypot(c.vx, c.vz), dv = a > b ? Math.hypot(ax - c.vx, az - c.vz) : 0, r = cd <= 0 && a > 5 ? golpe(dv, !!c.bike, c.tanque || c.pala ? 6 : (c.camion || c.isTruck ? 1.7 : 1) * (1 + ((window.__next?.coraza?.(c) ?? 1) - 1) * .5)) : null;
+        const ax = vx, az = vz, a = Math.hypot(ax, az), b = Math.hypot(c.vx, c.vz), dv = a > b ? Math.hypot(ax - c.vx, az - c.vz) : 0, r = cd <= 0 && a > 5 ? golpe(dv, !!c.bike, c.tanque || c.pala ? 6 : (c.camion || c.isTruck ? 1.7 : 1) * (1 + ((window.__next?.coraza?.(c) ?? 1) - 1) * .5), c.hp / 100) : null;
         if (dv > 3 && a > 3.5 && cd <= 0) { const pe = c.tanque || c.pala ? 6 : c.camion || c.isTruck ? 2.6 : c.bike ? .5 : 1.2, k = Math.min(1, dv / 20); suena(k, pe); if (dv > 6) trozos(c, ax, az, a, k); if (!r) { cd = .35; g.sacude(.08 + dv / 60); } }
         if (r) { cd = .7; if (r.vida) S.hp -= Math.min(r.vida, S.hp > 25 ? S.hp - 5 : r.vida); if (r.cristal > .05) { if (!quieto) astilla(r.cristal); g.puff(g.sparkMat, c.x + ax / a * 1.8, g.hgt(c.x, c.z) + 1, c.z + az / a * 1.8, op.directo ? 4 : 10, { s0: .04, s1: .13, vy0: .8, vy1: 3.4, life: .6, spread: 3.4 }); } g.sacude(Math.min(1, .15 + dv / 24)); if (r.sale && !p.ocupado) sale(c, ax, az, dv); }
       }

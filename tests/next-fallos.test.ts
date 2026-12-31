@@ -20,6 +20,6 @@ describe('Motor preparado', () => {
   });
 });
 describe('Choques y botín', () => {
-  it('solo se sale despedido de un golpe fuerte', () => { expect(golpe(12).sale).toBe(false); expect(golpe(24).sale).toBe(true); expect(golpe(12, true).sale).toBe(true); });
+  it('solo se sale despedido de un golpe fuerte', () => { expect(golpe(12).sale).toBe(false); expect(golpe(24).sale).toBe(false); expect(golpe(28).sale).toBe(true); expect(golpe(13, true).sale).toBe(true); });
   it('todos los dibujos son de 12 por 12 y con colores que existen', () => { for (const [k, d] of Object.entries(DIBUJOS as Record<string, string>)) { const f = d.split('|'); expect(f.length, k).toBe(12); for (const l of f) { expect(l.length, k).toBe(12); for (const c of l) expect(c === '.' || c in COLORES, k + c).toBe(true); } } expect(cual('zurron3')).toBe('zurron'); expect(cual('fusil')).toBe('largo'); expect(cual('loquesea')).toBe('carta'); });
 });

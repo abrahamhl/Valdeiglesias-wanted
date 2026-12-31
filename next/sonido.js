@@ -54,7 +54,7 @@ export function creaSonido(g, op) {
   function empieza() {
     A = g.AC; if (!A) return; bus = A.createGain(); bus.gain.value = 2.3; const co = A.createDynamicsCompressor(); co.threshold.value = -14; co.ratio.value = 6; co.attack.value = .004; co.release.value = .18; bus.connect(co); co.connect(g.master); motorBus(); DI = creaDisparos(A, g.master, { recorta: op.recorta, agacha: (k) => { const t = A.currentTime; for (const [n, v] of [[bus, 2.3], [cuerpo.busM, op.recorta ? 3.2 : 2.6]]) { n.gain.setTargetAtTime(v * (1 - k), t, .004); n.gain.setTargetAtTime(v, t + .09, .12); } } }); lee('g-armas').then(() => B['g-armas'] && DI.pon(B['g-armas'])); // que se oiga en el altavoz de un móvil sin saturar
     Promise.all([...CORTOS, 'g-coche', 'm-coche'].map(lee)).then(() => { fase = 2; const e = g.SND.loops.engine; if (e) e.g.disconnect(); return AMBIENTE.reduce((p, n) => p.then(() => lee(n)), Promise.resolve()); });
-    document.addEventListener('visibilitychange', () => { if (document.hidden) { A.suspend(); musica.pause(); } else A.resume(); });
+    if (!window.__ausente) document.addEventListener('visibilitychange', () => { if (document.hidden) { A.suspend(); musica.pause(); } else A.resume(); }); // con Next lo calla todo ausente-previa.js
   }
   /** Ruedas: chirrían en asfalto cuando el coche va de lado o clava los frenos. */
   function patina(c, dt, son, tie) {

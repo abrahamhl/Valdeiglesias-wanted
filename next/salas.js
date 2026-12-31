@@ -89,6 +89,7 @@ export function creaSalas(g, op, prog, flota, carreras, lugares) {
       for (const id in g.ONL?.others || {}) { const o = g.ONL.others[id], j = D.j?.[id]; if (!o.car || o.car.userData.nxNom || !j) continue; const s = g.textSprite(j.n, .24, '#ffd23f', ''); s.position.y = 2.1; o.car.add(s); o.car.userData.nxNom = 1; }
     },
     /** Vuelve a la sala de la última vez (o a la del enlace ?sala=). */
+    /** Vuelves de otra app: la ficha entera otra vez y a escuchar de nuevo, que la conexión puede haberse quedado dormida. */ despierta() { if (S.estado !== 'dentro') return; entero = true; ult = 0; fallos = 0; escucha(); late(); },
     retoma() { const q = leeCodigo(new URLSearchParams(location.search).get('sala')); let c = q; try { c ??= leeCodigo(localStorage.getItem(CLAVE)); } catch { /* modo privado */ } if (c && N()?.rt) entra(c); else if (q) { S.error = 'Entra en tu cuenta y pulsa «Unirme».'; S.pendiente = q; } },
   }));
 }

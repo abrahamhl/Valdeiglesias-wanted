@@ -34,7 +34,7 @@ export const punta = (max) => max <= 20 ? max : 20 + (max - 20) * 0.62;
  * Lo que duele un golpe, de 0 a 100, según los m/s que se pierden de golpe. Crece con la energía (el cuadrado): aparcar rozando no
  * hace nada, a 50 km/h se nota y a 120 contra un muro deja el coche tocado, pero no muerto. `peso`: 1 turismo, más = aguanta más.
  */
-export const dano = (dv, peso = 1) => dv <= 5 ? 0 : Math.min(95, 0.04 * (dv - 5) ** 2 / peso);
+export const dano = (dv, peso = 1) => dv <= 5 ? 0 : Math.min(95, 0.045 * (dv - 5) ** 2 / peso);
 /** Del eje de atrás al centro del coche, en metros: un coche gira alrededor de sus ruedas traseras, no de su ombligo. */
 const EJE = 1.25;
 /**

@@ -50,13 +50,26 @@ export function creaPorte(g, op, { arsenal, gente, vista, alza }) {
       const t = a.clone().addScaledVector(ARRIBA, (l1 + l2) * .86).addScaledVector(de, .1).addScaledVector(EJE.set(Math.sin(yaw), 0, Math.cos(yaw)), .1), c = codo(a, t, l1, l2, de, new T.Vector3()); apuntaA(U, L, c); apuntaA(L, H, t);
     }
   }
+  /** Dispara con una sola mano (z: 'r' o 'l'): por la ventanilla en X, o delante del hombro si no se dice dónde (en moto). Devuelve la punta del cañón. */
+  function unaMano(gr, k, z, X, yaw, pit, w) {
+    const sk = gr.userData.sk; if (!sk?.on || !sk.root || !sk.nxN) return null; const mod = gente.M[sk.nxN], G = arsenal.forma(k); if (!mod || !G) return null; const B = sk.bones, ag = AG[sk.nxN + 'corta'] ??= agarre(mod.root, GESTOS.corta), e = estado(gr), c = COZ[k] ?? COZ.pistola;
+    if (!suelta1) { suelta1 = new T.Mesh(G, g.matCar); suelta1.castShadow = true; suelta1.frustumCulled = false; g.scene.add(suelta1); } e.coz = e.coz < .002 ? 0 : e.coz * Math.exp(-c[2] * dt); gr.updateWorldMatrix(true, false); sk.root.updateMatrixWorld(true);
+    Qm.setFromEuler(E.set(-pit - e.coz * c[1] * .6, yaw, 0)); const f = v().set(0, 0, 1).applyQuaternion(Qm).clone(), de = v().set(-Math.cos(yaw), 0, Math.sin(yaw)).clone(), O = X ? X.clone() : B['upperarm_' + z].getWorldPosition(v()).clone().addScaledVector(f, .5).addScaledVector(ARRIBA, vista.primera ? -.06 : .06).addScaledVector(de, vista.primera ? .1 : 0); O.addScaledVector(f, -e.coz * c[0]);
+    const polo = v().set(0, -1, 0).addScaledVector(de, z === 'r' ? .5 : -.5).clone(); const a = B['upperarm_' + z].getWorldPosition(v()).clone(), l = a.distanceTo(B['lowerarm_' + z].getWorldPosition(v())) + B['lowerarm_' + z].getWorldPosition(v()).distanceTo(B['hand_' + z].getWorldPosition(v())), t = v().copy(ag[z].m).applyQuaternion(Qm).add(O).clone(), falta = t.distanceTo(a) - l * .98; if (falta > 0) O.addScaledVector(t.sub(a).normalize(), -falta); // si no llega, el arma viene a la mano
+    brazo(B, z, ag[z], O, Qm, polo, w); for (const [n, q] of ag[z].dedos) { guarda(B[n]); B[n].quaternion.copy(q); } suelta1.geometry = G; suelta1.position.copy(O); suelta1.quaternion.copy(Qm); suelta1.visible = w > .6; suelta1.updateMatrixWorld(true);
+    return PUNTA.set(0, .025, /fusil|escopeta|precision/.test(k) ? .64 : .17).applyMatrix4(suelta1.matrixWorld);
+  }
+  /** Coge algo con una mano (z: 'r' o 'l') según un gesto de manos.js: el punto X, con el giro q de lo que se coge. polo: hacia dónde cae el codo. */
+  function coge(gr, z, gesto, X, q, polo) { const sk = gr.userData.sk, mod = sk?.on && sk.nxN && gente.M[sk.nxN]; if (!mod) return; const ag = (AG[sk.nxN + gesto] ??= agarre(mod.root, GESTOS[gesto]))[z]; brazo(sk.bones, z, ag, X, q, polo); for (const [n, d] of ag.dedos) { const b = sk.bones[n]; if (b) { guarda(b); b.quaternion.copy(d); } } }
+  let suelta1 = null; const PUNTA = new T.Vector3();
   const quita = (gr) => { const r = gr.userData.sk?.root, a = r && armas.get(r); if (a) a.visible = false; };
   return {
+    unaMano, coge,
     /** Punta del cañón del arma que llevas, en el mundo. */
     get boca() { return mia?.visible && mia.parent ? new T.Vector3(0, .025, /fusil|escopeta|precision/.test(g.S.eq) ? .64 : .17).applyMatrix4(mia.matrixWorld) : null; },
     antes(cam) {
       const ya = performance.now(); dt = Math.min(.05, Math.max(0, (ya - ult) / 1000)); ult = ya; if (g.S.eq === eq0 && g.S.ammo < balas) estado(p.g).coz = 1; eq0 = g.S.eq; balas = g.S.ammo;
-      const S = g.S, W = arsenal.W[S.eq], lucha = p.g.userData.accion && !p.g.userData.accion.salto; mia = null;
+      if (suelta1) suelta1.visible = false; const S = g.S, W = arsenal.W[S.eq], lucha = p.g.userData.accion && !p.g.userData.accion.salto; mia = null;
       if (p.g.visible && S.eq !== 'puno' && W && !p.car && !p.ocupado && !p.cl && !p.nada && S.over <= 0 && !(vista.on && vista.modo === 'primera') && !document.body.classList.contains('nxTiro')) lleva(p.g, S.eq, !!W.gun && !lucha && (vista.apunta || vista.modo === 'hombro'), p.yaw, alza(g.camS.pitch), true); else quita(p.g); if (p.ocupado && p.g.visible && window.__next?.salto?.L?.m === 'para') cuelga(p.g, p.yaw);
       for (const b of g.brawlers) { if (!b.tira) continue; const e = b.g; if (!b.g.visible || b.st === 'down' || b.arma?.visible === false || (e.position.x - cam.position.x) ** 2 + (e.position.z - cam.position.z) ** 2 > (op.directo ? 900 : 2500)) { quita(e); continue; } { const s = estado(e), ti = b.punchT > .2; if (ti && !s.ti) s.coz = 1; s.ti = ti; } lleva(e, b.tira.k, b.st === 'fight', b.yaw ?? e.rotation.y, 0); }
     },

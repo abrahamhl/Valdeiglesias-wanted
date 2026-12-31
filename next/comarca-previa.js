@@ -3,6 +3,7 @@
 // En el móvil el juego borra los vértices al subirlos. Si Next llegaba tarde ya no podía trocear el pueblo y se pintaban 650.000 triángulos
 // en cada fotograma: hasta que tijera.js termina, se apuntan aquí en vez de borrarse.
 window.__guardaMallas = [];
+window.NX_OBRAS = 1; // la plaza de toros la pone next/obras.js: game.js solo deja los choques
 setTimeout(() => { const q = window.__guardaMallas; window.__guardaMallas = null; if (q) for (const a of q) a.array = null; }, 120000); // si Next no llega a cargar, no se quedan ocupando memoria
 (function () {
   if (/[?&]comarca=0/.test(location.search)) return;

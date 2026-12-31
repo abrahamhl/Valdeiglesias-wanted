@@ -1,5 +1,6 @@
 // Los coches de la calle: 27 modelos (CC BY, ver CREDITOS.md) con ruedas que giran, volante, luces, interior y dos puertas.
 // El juego fabrica y mueve sus coches como siempre; aquí se les cambia la carrocería, y se mueven sus piezas (subir y bajar está en robo.js).
+import { VOLANTE, arrima } from './volante.js';
 import { ACABADOS, DE_SERIE } from './taller.js';
 import { viste as yermo } from './yermo.js';
 const T = window.THREE, DIR = 'next/coches/', ESC = 3.2, PI2 = Math.PI * 2;
@@ -175,7 +176,7 @@ float nxVinilo(vec3 p,float t){ float x=abs(p.x),z=p.z/nxDi.z,y=p.y/nxDi.y;
 
   function anima(c, F, cam, dt, noche, bollo) {
     const me = c.mesh, u = F.mat.userData.u, d = me.visible ? L.copy(me.position).distanceTo(cam.position) : 1e9; if (d > 260) return;
-    const dentro1 = c === g.player.car && window.__next?.vista?.primera; if (dentro1) interior(F.n); const q = dentro1 && F.e.geos.cerca ? 'cerca' : tactil ? (d < (op.directo ? 13 : 32) ? 'medio' : 'lejos') : op.nivel === 'alto' || op.ultra ? (d < (F.nivel === 'cerca' ? 30 : 26) ? 'cerca' : d < 75 ? 'medio' : 'lejos') : d < (c === g.player.car ? 34 : F.nivel === 'cerca' ? 15 : 13) ? 'cerca' : d < 45 ? 'medio' : 'lejos';
+    const dentro1 = c === g.player.car && window.__next?.vista?.primera; if (dentro1) interior(F.n); else if (tactil && !op.directo && window.__next?.robo?.sub?.c === c && c.nxF === F) interior(F.n); const q = dentro1 && F.e.geos.cerca ? 'cerca' : tactil ? (d < (op.directo ? 13 : 32) ? 'medio' : 'lejos') : op.nivel === 'alto' || op.ultra ? (d < (F.nivel === 'cerca' ? 30 : 26) ? 'cerca' : d < 75 ? 'medio' : 'lejos') : d < (c === g.player.car ? 34 : F.nivel === 'cerca' ? 15 : 13) ? 'cerca' : d < 45 ? 'medio' : 'lejos';
     if (!bollo && F.nivel !== q) { F.nivel = q; me.geometry = F.e.geos[q]; }
     const cerca = me.geometry === F.e.geos.cerca || (bollo && F.nivel === 'cerca');
     if (cerca && !F.vid) { F.vid = new T.Mesh(F.e.geos.cristal, material(F.e, F.look[1], true)); F.vid.material.userData.u.nxMov = u.nxMov; F.vid.material.userData.u.nxLuz = u.nxLuz; F.vid.material.userData.u.nxRu = u.nxRu; F.vid.material.userData.u.nxRo = u.nxRo; F.vid.material.opacity = F.tinte ?? .5; F.vid.renderOrder = 2; me.add(F.vid); }
@@ -190,17 +191,19 @@ float nxVinilo(vec3 p,float t){ float x=abs(p.x),z=p.z/nxDi.z,y=p.y/nxDi.y;
   }
 
   // ---- gente dentro: el protagonista en su coche y los conductores que se ven de cerca ----
-  const RES = { ace: [.36, .27, -.18], furgon: [.45, .75, .95], lct: [.5, .98, 1.75] };
+  const SE = [], RES = { ace: [.36, .27, .1], furgon: [.45, .75, .95], lct: [.5, .98, 1.75] };
+  /** El asiento de quien conduce, arrimado al volante: [x, y, z]. Se calcula una vez por modelo. */
+  const sitios = {}, sitio = (c) => sitios[c.nxF.n] ??= (() => { const e = c.nxF.e, n = c.nxF.n, R = RES[n], v = VOLANTE[n], z = R?.[2] ?? (e.puerta ? e.puerta[1] - .95 : -.25); return [v ? v[0] : R?.[0] ?? e.ancho * .205, R?.[1] ?? Math.max(-.02, e.alto - 1.27), v ? arrima(z, v[2]) : z, !!v]; })();
   function sienta(p, c, plaza = 0) { // 0 conductor, 1 copiloto, 2 detrás
-    const e = c.nxF.e, z = RES[c.nxF.n]?.[2] ?? (e.puerta ? e.puerta[1] - .95 : -.25), x = RES[c.nxF.n]?.[0] ?? e.ancho * .205, y = RES[c.nxF.n]?.[1] ?? Math.max(-.02, e.alto - 1.27);
+    const [x, y, z] = sitio(c);
     if (p.parent !== c.mesh) c.mesh.add(p); c.mesh.userData.conGente = true; p.position.set(plaza ? -x : x, y, plaza > 1 ? z - .85 : z); p.rotation.set(0, 0, 0); p.scale.setScalar(p.userData.sk && !p.userData.sk.on ? .001 : .94); p.userData.seatHip = .34; p.userData.pose = 'Drive'; p.visible = true;
     const b = p.userData.sk?.bones, k = y < .1 ? .001 : 1; for (const h of [b?.calf_l, b?.calf_r]) if (h && h.scale.x !== k) h.scale.setScalar(k); // en un deportivo no caben las piernas y asomaban por debajo del suelo
   }
   const persona = (l) => { const p = g.personMesh(l[0], l[1], l[2], l[3], { ...(l[4] || {}) }); p.userData.pose = 'Drive'; return p; };
   function dentro(cam) {
-    const pc = g.player.car, hay = pc?.nxF && !tactil && pc.nxF.vid?.visible;
+    const pc = g.player.car, hay = pc?.nxF && (window.__next?.volante?.visto || !tactil && pc.nxF.vid?.visible);
     if (hay && op.vecinos) { if (!yo) { yo = persona(g.player.g.userData.look); yo.userData.heroe = true; } sienta(yo, pc); } else if (yo) yo.visible = false;
-    g.allies.forEach((a, i) => { const k = a.c.id; if (hay && !amigos[k]) { const l = a.c.look || ['#888', '#e0ac83', '#333', '#222']; amigos[k] = persona([l[0], l[1], l[2], l[3], a.c.opt]); } if (hay) sienta(amigos[k], pc, i + 1); }); for (const k in amigos) if (!hay || !g.allies.some((a) => a.c.id === k)) amigos[k].visible = false;
+    g.allies.forEach((a, i) => { const k = a.c.id; if (hay && !amigos[k]) { const l = a.c.look || ['#888', '#e0ac83', '#333', '#222']; amigos[k] = persona([l[0], l[1], l[2], l[3], a.c.opt]); } if (hay && !tactil) sienta(amigos[k], pc, i + 1); }); for (const k in amigos) if (!hay || !g.allies.some((a) => a.c.id === k)) amigos[k].visible = false;
     if (tactil) return;
     const L2 = []; for (const [c, F] of vivos) if (c !== pc && c.driver && c.mode !== 'parked' && F.vid?.visible && F.nivel === 'cerca') L2.push(c); L2.sort((a, b) => Math.hypot(a.x - cam.position.x, a.z - cam.position.z) - Math.hypot(b.x - cam.position.x, b.z - cam.position.z)); L2.length = Math.min(3, L2.length);
     for (const o of otros) if (!L2.includes(o.c)) { o.c = null; o.p.visible = false; }
@@ -208,7 +211,7 @@ float nxVinilo(vec3 p,float t){ float x=abs(p.x),z=p.z/nxDi.z,y=p.y/nxDi.y;
   }
 
   const api = {
-    M, monta, NOMBRE, vistela: (c) => { if (c && !c.nxF) viste(c); }, /** Quién conduce una malla suelta (los amigos de la sala). Lo pone salas.js. */ quien: null,
+    M, monta, NOMBRE, sitio, get yo() { return yo; }, /** Quién va al volante de los coches de alrededor: [persona, coche]. */ sentados() { SE.length = 0; for (const o of otros) if (o.c && o.p.visible) SE.push(o.par ??= [o.p, o.c]) && (o.par[1] = o.c); return SE; }, vistela: (c) => { if (c && !c.nxF) viste(c); }, /** Quién conduce una malla suelta (los amigos de la sala). Lo pone salas.js. */ quien: null,
     /** Al cambiar de calidad cambian los materiales: se vuelven a vestir todos. */
     rehace() { for (const [c, F] of [...vivos]) { c.mesh.geometry = F.geo0; c.mesh.material = F.mat0; suelta(c); } expo.clear(); },
     /** Un coche suelto para mirarlo: escaparate, fotos y pruebas. */

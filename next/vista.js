@@ -19,8 +19,8 @@ export function rayoCaja(O, D, c, w, h, a) {
   return t0;
 }
 export function creaVista(g, op, { arsenal, prog, choca, tapa, gatillo, gente }) {
-  const p = g.player, S = g.S, D = document, tac = D.body.classList.contains('touch'), O = new T.Vector3(), F = new T.Vector3(), P0 = new T.Vector3(), Q0 = new T.Quaternion(), V = new T.Vector3(), V0 = new T.Vector3(), Q = new T.Quaternion(), E = new T.Euler(0, 0, 0, 'YXZ');
-  let modo = '', k = 0, desde = 9, golpe = 0, paso = 0, near0 = 0, repon = [], arma = null, manos = null, puesto = false, dist = 1.55, baja = 0;
+  const p = g.player, S = g.S, D = document, tac = D.body.classList.contains('touch'), O = new T.Vector3(), F = new T.Vector3(), P0 = new T.Vector3(), Q0 = new T.Quaternion(), V = new T.Vector3(), V0 = new T.Vector3(), VF = new T.Vector3(), Q = new T.Quaternion(), E = new T.Euler(0, 0, 0, 'YXZ');
+  let modo = '', pitch0 = null, k = 0, desde = 9, golpe = 0, paso = 0, near0 = 0, repon = [], arma = null, manos = null, puesto = false, dist = 1.55, baja = 0;
   const st = D.createElement('style'); st.textContent = `#nxOj{position:fixed;right:max(12px,env(safe-area-inset-right));top:50%;width:46px;height:46px;border-radius:50%;border:2px solid #fff8;background:#0009;color:#fff;z-index:6;display:none;padding:9px;touch-action:none}#nxOj svg{width:100%;height:100%;display:block}#nxOj.on{background:#ffd23f;color:#000;border-color:#ffd23f}body.touch #nxOj.ve{display:block}
 body.nxMi #mira49,body.nxMi #nxOj,body.nxMi #radarw,body.nxMi #nxQue,body.nxMi #vida,body.nxMi #aviso{opacity:0!important}body.nxP1 #mira49{opacity:0!important}#nxMira.z{z-index:0}body #aim49{right:max(14px,env(safe-area-inset-right));bottom:calc(max(16px,env(safe-area-inset-bottom)) + 222px)}@media(orientation:landscape){body #aim49{right:calc(max(12px,env(safe-area-inset-right)) + 150px);bottom:calc(max(16px,env(safe-area-inset-bottom)) + 74px)}#nxOj{top:auto;right:calc(max(12px,env(safe-area-inset-right)) + 156px);bottom:calc(max(16px,env(safe-area-inset-bottom)) + 6px)}body.incar #nxOj{right:max(12px,env(safe-area-inset-right));bottom:auto;top:27%}}#nxCab{position:fixed;left:50%;top:calc(50% - 64px);transform:translate(-50%,0) scale(.7);font:400 24px/1 Anton,"Arial Narrow",sans-serif;color:#ff4a2b;text-shadow:0 2px 0 #000,0 0 6px #000;opacity:0;pointer-events:none;z-index:7}#nxCab.on{opacity:1;transform:translate(-50%,-6px) scale(1);transition:transform .1s}`; D.head.append(st);
   const ojo = D.createElement('button'); ojo.id = 'nxOj'; ojo.setAttribute('aria-label', 'Primera persona'); ojo.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M1.5 12S5.500 5 12 5s10.500 7 10.500 7-4 7-10.500 7S1.500 12 1.500 12Z"/><circle cx="12" cy="12" r="3.200" fill="currentColor"/></svg>'; D.body.append(ojo);
@@ -31,7 +31,7 @@ body.nxMi #mira49,body.nxMi #nxOj,body.nxMi #radarw,body.nxMi #nxQue,body.nxMi #
   const pistola = () => { const A = arsenal.W[S.eq]; return A?.gun ? A : null; }, apuntaBoton = () => !!g.AIM49?.on;
   /** Oculta algo solo mientras se pinta este fotograma. */
   const oculta = (o) => { if (o?.visible) { o.visible = false; repon.push(() => { o.visible = true; }); } };
-  function sinCabeza() { const b = p.g.userData.sk?.on && p.g.userData.sk.bones?.head; if (b) { const e = b.scale.x; b.scale.setScalar(.001); repon.push(() => b.scale.setScalar(e)); } else oculta(p.g); }
+  function sinCabeza(gr = p.g) { const b = gr.userData.sk?.on && (gr.userData.sk.bones?.neck_01 ?? gr.userData.sk.bones?.head); if (b) { const e = b.scale.x; b.scale.setScalar(.001); repon.push(() => b.scale.setScalar(e)); } else oculta(gr); }
   function cerca(cam, n = .08) { near0 ||= cam.near; cam.near = n; }
   /** Las manos y el arma que llevas, pegadas a la vista. */
   // con el ojo en la mira, la culata queda pegada a la cara y fuera de la vista: se quita para no verla cortada por dentro
@@ -55,16 +55,16 @@ body.nxMi #mira49,body.nxMi #nxOj,body.nxMi #radarw,body.nxMi #nxQue,body.nxMi #
   const cajas = new WeakMap();
   /** Dónde van los ojos en cada vehículo, en sus propias medidas. */
   function asiento(c) {
-    const e = c.nxF?.e, n = c.nxF?.n; if (e) { const A = { ace: [.36, 1.12, -.1], furgon: [.45, 1.75, 1.05], lct: [.5, 1.98, 1.85] }[n]; return A ?? [e.ancho * .205, e.alto - .21, (e.puerta ? e.puerta[1] - .95 : -.25) + .12]; }
-    if (c.bike) return [0, 1.52, -.16];
+    const e = c.nxF?.e, n = c.nxF?.n; if (e) { const A = { ace: [.36, 1.12, -.1], furgon: [.45, 1.75, 1.05], lct: [.5, 1.98, 1.85] }[n]; if (A) return A; const q = window.__next?.flota.sitio(c); return [q[0], e.alto - .21, q[2] - (q[3] ? .27 : -.05)]; }
+    if (c.bike) return c.bike === 'scooter' ? [0, 1.64, -.03] : [0, c.bike === 'cross' ? 1.7 : 1.62, -.1];
     let b = cajas.get(c.mesh); if (!b) { c.mesh.updateWorldMatrix(true, true); const M = new T.Matrix4().copy(c.mesh.matrixWorld).invert(), X = new T.Box3(), q = new T.Box3(); c.mesh.traverse((o) => { if (!o.isMesh || o.isSprite || !o.geometry?.attributes.position) return; o.geometry.computeBoundingBox(); X.union(q.copy(o.geometry.boundingBox).applyMatrix4(V4.multiplyMatrices(M, o.matrixWorld))); }); b = X; cajas.set(c.mesh, b); }
     if (c.aire) return [0, b.min.y + (b.max.y - b.min.y) * .5, b.max.z + .25]; if (c.agua) return [0, 1.75, .3]; return [0, b.max.y * .82, b.max.z + .1];
   }
   const V4 = new T.Matrix4(), NADA = new T.BufferGeometry();
   function alVolante(cam) {
     const c = p.car, m = c.mesh, [x, y, z] = asiento(c); m.updateWorldMatrix(true, false); V.set(x, y, z).applyMatrix4(m.matrixWorld); const v = Math.hypot(c.vx ?? 0, c.vz ?? 0), atras = (c.fw ?? 0) < -2;
-    m.getWorldQuaternion(Q0); const lado = lim(gira(g.camS.yaw - c.yaw - (atras && (g.camS.revT ?? 0) > 1.6 ? Math.PI : 0)), -2.5, 2.5); Q0.multiply(Q.setFromEuler(E.set(lim(-(g.camS.pitch - .19) * .9 - .05, -.8, .7), lado + Math.PI, 0)));
-    cam.position.copy(V); cam.quaternion.copy(Q0); const a = innerWidth / innerHeight; cam.fov = (a >= 1 ? 64 : 84) + lim(v * .18, 0, 8); cerca(cam, .06); cam.updateProjectionMatrix(); cam.updateMatrixWorld(); fija(cam); for (const o of m.children) if (o.userData.heroe || o === c.nxF?.vid) oculta(o); if (c.bike) sinCabeza();
+    m.getWorldQuaternion(Q0); const lado = lim(gira(g.camS.yaw - c.yaw - (atras && (g.camS.revT ?? 0) > 1.6 ? Math.PI : 0)), -2.5, 2.5); Q0.multiply(Q.setFromEuler(E.set(lim(-(g.camS.pitch - .19) * .9 - (c.bike ? .24 : .15), -.9, .7), lado + Math.PI, 0)));
+    cam.position.copy(V); cam.quaternion.copy(Q0); const a = innerWidth / innerHeight; cam.fov = (a >= 1 ? 64 : 84) + (c.bike ? 9 : 0) + lim(v * .18, 0, 8); cerca(cam, .06); cam.updateProjectionMatrix(); cam.updateMatrixWorld(); fija(cam); for (const o of m.children) if (o === c.nxF?.vid) oculta(o); if (c.bike) sinCabeza(); else if (window.__next?.flota.yo?.visible) sinCabeza(window.__next.flota.yo);
   }
   function alHombro(cam, dt) {
     const a = g.camS.yaw, b = lim(alza(g.camS.pitch), -1, .8), s = Math.sin(a), c = Math.cos(a), cb = Math.cos(b), sb = Math.sin(b), vert = innerWidth < innerHeight, quiere = apuntaBoton() ? 1.5 : 2.1; F.set(s * cb, sb, c * cb);
@@ -79,13 +79,13 @@ body.nxMi #mira49,body.nxMi #nxOj,body.nxMi #radarw,body.nxMi #nxQue,body.nxMi #
     /** ¿La cruz va en el centro de la pantalla? */
     get centro() { return api.activa || !!window.__next?.grupo?.mira; },
     /** Primera persona elegida (también la usan los minijuegos). */
-    get primera() { return p1(); }, get modo() { return modo; }, get activa() { return !p.car && (modo === 'hombro' ? k > .6 : !!modo); }, get apunta() { return modo === 'hombro' || modo === 'mira'; }, get sens() { return sens(modo, apuntaBoton() && !!pistola()); },
+    get primera() { return p1(); }, get modo() { return modo; }, get activa() { return !p.car && (modo === 'hombro' ? k > .6 : !!modo); }, get apunta() { return modo === 'hombro' || modo === 'mira'; }, /** ¿Acabas de disparar? */ get tirando() { return desde < 1.5 || gatillo.on; }, get sens() { return sens(modo, apuntaBoton() && !!pistola()); },
     tira(k2) { desde = 0; golpe = Math.min(1.5, golpe + ({ precision: 1.5, escopeta: 1.4, revolver: 1.1, pistola: .7 }[k2] ?? .4)); },
     /** Punta del cañón cuando el arma va pegada a la vista. */
     get boca() { return modo === 'primera' && arma?.visible ? V.set(0, .02, /fusil|escopeta|precision/.test(S.eq) ? .72 : .24).applyMatrix4(arma.updateMatrixWorld() ?? arma.matrixWorld) : modo === 'mira' ? V.copy(O).addScaledVector(F, .9).setY(O.y - .12) : null; },
     /** ¿A qué daría ahora mismo? { o, cab, d } alguien, { c, d } un coche, o solo { fin } el sitio donde acaba la bala. Null si no se está apuntando con la cámara. */
     rayo(A, tiro = false) {
-      if (!api.activa) return null; if (tiro) { const w = window.__next, a = w?.cargador?.abre(S.eq, w.arsenal?.bloom ?? 0) ?? 0; if (a > 0) { const r = a * Math.sqrt(Math.random()), t = Math.random() * 6.283, F0 = V0.copy(F); F.x += Math.cos(t) * r * -F0.z; F.z += Math.cos(t) * r * F0.x; F.y += Math.sin(t) * r; F.normalize(); try { return api.rayo(A); } finally { F.copy(V0); } } } const R = (A?.range ?? 40) * (apuntaBoton() ? 1.25 : 1), min = modo === 'hombro' ? dist * .9 : 0, L = []; let hasta = S.inside ? 30 : choca(O, F, Math.min(R, 260));
+      if (!api.activa) return null; if (tiro) { const w = window.__next, F1 = VF.copy(F), recto = w?.iman?.endereza(O, F), a = (recto ? .45 : 1) * ( w?.cargador?.abre(S.eq, w.arsenal?.bloom ?? 0) ?? 0); if (a > 0 || recto) { const r = a * Math.sqrt(Math.random()), t = Math.random() * 6.283, F0 = V0.copy(F); F.x += Math.cos(t) * r * -F0.z; F.z += Math.cos(t) * r * F0.x; F.y += Math.sin(t) * r; F.normalize(); try { return api.rayo(A); } finally { F.copy(F1); } } } const R = (A?.range ?? 40) * (apuntaBoton() ? 1.25 : 1), min = modo === 'hombro' ? dist * .9 : 0, L = []; let hasta = S.inside ? 30 : choca(O, F, Math.min(R, 260));
       let car = null, dc = hasta; if (!S.inside) for (const c of g.cars) { if (c.burnt || c.hidden || !c.mesh || Math.hypot(c.x - O.x, c.z - O.z) > R + 4) continue; const l = rayoCaja(O, F, { x: c.x, y: c.mesh.position.y, z: c.z, yaw: c.yaw }, c.isTruck || c.camion ? 1.3 : c.bike ? .42 : .95, c.isTruck || c.camion ? 4 : c.bike ? 1.05 : 2.15, c.isTruck || c.camion ? 3 : c.bike ? 1.25 : 1.4); if (l > min && l < dc) { dc = l; car = c; } }
       for (const l of [g.brawlers, g.peds, g.CHARS]) for (const o of l) { if (o.st === 'down' || !o.g?.visible || o.moto || (o.room || null) !== (S.inside || null)) continue; const dx = o.x - O.x, dz = o.z - O.z; if (dx * dx + dz * dz > R * R || dx * F.x + dz * F.z < min) continue; const y = o.y0 ?? (S.inside ? p.y : g.groundAt?.(o.x, o.z, 1e9) ?? g.hgt(o.x, o.z)); L.push({ x: o.x, y: y + 1.62, z: o.z, r: .15, o, cab: 1 }, { x: o.x, y: y + 1.05, z: o.z, r: .42, o }, { x: o.x, y: y + .4, z: o.z, r: .3, o }); }
       const dc2 = Math.min(hasta, dc), q = alcanza(O, F, L, dc2 + .8, modo === 'mira' ? 1 : tac ? 1.9 : 1.15), fin = { x: O.x + F.x * dc2, y: O.y + F.y * dc2, z: O.z + F.z * dc2 };
@@ -109,6 +109,9 @@ body.nxMi #mira49,body.nxMi #nxOj,body.nxMi #radarw,body.nxMi #nxQue,body.nxMi #
       if (ap && S.eq === 'precision') m = 'mira'; else if (vale && p1() && !p.car?.dentro) m = 'primera'; else if (A && (ap || desde < 1.5 || gatillo.on)) m = 'hombro';
       // k: cuánto se ha acercado la cámara al hombro; de primera persona a hombro (o al revés) se corta en seco
       k = m === 'hombro' ? (modo && modo !== 'hombro' ? 1 : Math.min(1, k + dt * 7)) : m || modo && modo !== 'hombro' || p.car ? 0 : Math.max(0, k - dt * 5);
+      // la cámara de paseo va baja y mirando un poco hacia arriba: leída tal cual como puntería, el primer tiro salía al cielo. Al levantar el
+      // arma se mira al frente (o a quien coja iman.js) y al bajarla vuelve la cámara que llevabas
+      const levanta = (q) => q === 'hombro' || q === 'mira'; if (levanta(m) && !levanta(modo) && modo !== 'primera') { pitch0 = g.camS.pitch; g.camS.pitch = lim(g.camS.pitch, .27, .36); } else if (!levanta(m) && levanta(modo)) { if (pitch0 !== null && m !== 'primera') g.camS.pitch = pitch0; pitch0 = null; }
       if (modo !== m) { modo = m; D.body.classList.toggle('nxMi', m === 'mira'); D.body.classList.toggle('nxP1', m === 'primera' || m === 'hombro'); }
       if (api.apunta || m === 'primera' && !p.car && Math.hypot(p.vx, p.vz) < .5) p.yaw = g.camS.yaw; arsenal.zoom = m === 'mira'; ojo.classList.toggle('ve', !g.uiOpen() && !g.cine && S.over <= 0);
     },

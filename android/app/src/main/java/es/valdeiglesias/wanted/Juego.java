@@ -43,6 +43,7 @@ public class Juego extends Activity {
     private WebView web;
     private ValueCallback<Uri[]> espera;
     private long atras;
+    private boolean visible = true;
 
     @Override protected void onCreate(Bundle b) {
         super.onCreate(b);
@@ -137,7 +138,7 @@ public class Juego extends Activity {
             return true;
         }
         @Override public boolean onRenderProcessGone(WebView v, RenderProcessGoneDetail d) { // el móvil se ha quedado sin memoria: se vuelve a abrir en vez de cerrarse
-            web.destroy(); crea(); return true;
+            if (v == web) { web.destroy(); if (visible) crea(); else web = null; } return true; // escondida, se espera a que vuelvas: si no, la volvería a cerrar
         }
     }
 
@@ -166,7 +167,10 @@ public class Juego extends Activity {
     /** Atrás: primero cierra lo que haya abierto (como Escape); dos veces seguidas, sale. */
     @Override public void onBackPressed() {
         long t = SystemClock.elapsedRealtime();
-        if (t - atras < 2000) { finish(); return; }
+        if (t - atras < 2000) { // sales tú: la próxima vez, portada
+            if (web != null) web.evaluateJavascript("window.__next&&__next.sigue&&__next.sigue.olvida()", r -> finish()); else finish();
+            return;
+        }
         atras = t;
         web.evaluateJavascript("document.getElementById('phone')?.classList.contains('on')?document.getElementById('phClose').click():dispatchEvent(new KeyboardEvent('keydown',{code:'Escape',key:'Escape',bubbles:true}))", null);
         Toast.makeText(this, R.string.salir, Toast.LENGTH_SHORT).show();
@@ -175,13 +179,30 @@ public class Juego extends Activity {
     @SuppressWarnings("deprecation") // en Android 10 y anteriores no hay otra forma
     @Override public void onWindowFocusChanged(boolean f) {
         super.onWindowFocusChanged(f);
+        if (web != null) web.evaluateJavascript("window.__ausente&&__ausente.motivo('foco'," + !f + ")", null); // la cortina de notificaciones no pausa la app: solo le quita el foco
         if (!f) return;
         if (Build.VERSION.SDK_INT >= 30) {
             WindowInsetsController c = getWindow().getInsetsController();
             if (c != null) { c.setSystemBarsBehavior(WindowInsetsController.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE); c.hide(WindowInsets.Type.systemBars()); }
         } else getWindow().getDecorView().setSystemUiVisibility(View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY | View.SYSTEM_UI_FLAG_FULLSCREEN | View.SYSTEM_UI_FLAG_HIDE_NAVIGATION | View.SYSTEM_UI_FLAG_LAYOUT_STABLE | View.SYSTEM_UI_FLAG_LAYOUT_FULLSCREEN | View.SYSTEM_UI_FLAG_LAYOUT_HIDE_NAVIGATION);
     }
-    @Override protected void onPause() { super.onPause(); if (web != null) { web.onPause(); web.pauseTimers(); } }
-    @Override protected void onResume() { super.onResume(); if (web != null) { web.resumeTimers(); web.onResume(); } }
+    /** Primero se le dice al juego (que guarda y se calla) y después se congela la página. Al revés, se quedaba sonando y sin guardar. */
+    @Override protected void onPause() {
+        super.onPause();
+        visible = false;
+        if (web == null) return;
+        final WebView w = web;
+        final Runnable congela = () -> { if (!visible && w == web) { w.onPause(); w.pauseTimers(); } };
+        w.evaluateJavascript("window.__ausente&&__ausente.motivo('oculta',true)", r -> w.postDelayed(congela, 250));
+        w.postDelayed(congela, 1500); // por si la página no contesta
+    }
+    @Override protected void onResume() {
+        super.onResume();
+        visible = true;
+        if (web == null) { crea(); return; }
+        web.resumeTimers();
+        web.onResume();
+        web.evaluateJavascript("window.__ausente&&__ausente.motivo('oculta',false)", null);
+    }
     @Override protected void onDestroy() { if (web != null) web.destroy(); super.onDestroy(); }
 }

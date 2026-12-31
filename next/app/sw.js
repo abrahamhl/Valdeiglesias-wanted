@@ -1,7 +1,7 @@
 // Service worker de Valdeiglesias Next instalado como app: abre sin conexión y no vuelve a bajar lo que no ha cambiado.
 // Código y datos: primero la red y, si tarda o no hay, la copia. Texturas, modelos y sonidos: primero la copia.
 // La música va por trozos (Range) y no pasa por aquí. __VERSION__ lo pone scripts/next-navegador.mjs con la huella de los archivos.
-const CACHE = 'vnext-__VERSION__', CORE = ['./', 'game.js', 'errores.js', 'data.json', 'tema.css', 'next/interfaz.css', 'next/main.js', 'next/limpio-previa.js', 'next/comarca-previa.js', 'manifest.webmanifest'];
+const CACHE = 'vnext-__VERSION__', CORE = ['./', 'game.js', 'errores.js', 'data.json', 'tema.css', 'next/interfaz.css', 'next/main.js', 'next/ausente-previa.js', 'next/limpio-previa.js', 'next/comarca-previa.js', 'manifest.webmanifest'];
 self.addEventListener('install', (e) => e.waitUntil(caches.open(CACHE).then((c) => Promise.all(CORE.map((u) => c.add(new Request(u, { cache: 'reload' })).catch(() => { })))).then(() => self.skipWaiting())));
 self.addEventListener('activate', (e) => e.waitUntil(caches.keys().then((k) => Promise.all(k.filter((n) => n.startsWith('vnext-') && n !== CACHE).map((n) => caches.delete(n)))).then(() => self.clients.claim())));
 const guarda = (q, r) => { if (r.status === 200 && r.type === 'basic') { const c = r.clone(); caches.open(CACHE).then((k) => k.put(q, c)).catch(() => { }); } return r; }, copia = (q) => caches.match(q, { ignoreSearch: true });

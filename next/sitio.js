@@ -1,6 +1,7 @@
 // Los sitios construidos aquí: piezas de Molde agrupadas por material, con sus choques, sus suelos pisables y su gente. Se levantan
 // al acercarse y se esconden de lejos.
 import { Molde, material } from './molde.js';
+import { creaObras } from './obras.js';
 const T = window.THREE;
 const LUZ = new T.MeshBasicMaterial({ vertexColors: true }), NEON = new T.MeshBasicMaterial({ vertexColors: true }), HALO = new T.MeshBasicMaterial({ vertexColors: true, transparent: true, depthWrite: false, blending: T.AdditiveBlending, polygonOffset: true, polygonOffsetFactor: -8, polygonOffsetUnits: -32 }), CRISTAL = new T.MeshLambertMaterial({ vertexColors: true, transparent: true, opacity: .42, depthWrite: false, side: 2 });
 /** Oro: un reflejo pintado (matcap). Cuesta menos que un material normal y brilla igual en un móvil flojo. */
@@ -15,6 +16,7 @@ export const ORO = creaOro();
 const PISO = { hierba: 2, tierra: 2, acera: 2, empedrado: 2, asfalto: 4, raya: 7 }, matDe = (m) => material(MIDE[m] ? m : '', PISO[m] ? { polygonOffset: true, polygonOffsetFactor: -PISO[m], polygonOffsetUnits: -PISO[m] * 4 } : {});
 const MIDE = { ladrillo: 2.4, revoco: 4, tejado: 3, asfalto: 5, acera: 3, hierba: 4, tierra: 4, granito: 4, empedrado: 3 };
 export function creaObrador(g, op, comarca) {
+  const obras = creaObras(g, op);
   const lista = [], salas = [], focos = [], rot = []; let t = 0; /** La lámpara de los interiores: una sola que va a la sala donde estés (lampara: [x, y, z, color, fuerza, alcance]), para no sumar luces a la escena. */ const lampara = new T.PointLight('#fff', 0, 20, 1.8); g.scene.add(lampara);
   /** solo: vuelve a dibujarlo sin repetir choques, suelos, puertas ni gente (para reformas). */
   function levanta(s, solo = false) {
@@ -46,6 +48,8 @@ export function creaObrador(g, op, comarca) {
       rotulo(txt, x, y, z, ancho, col, ry = 0) { const q = document.createElement('canvas'); q.width = 512; q.height = 128; const C = q.getContext('2d'); let f = 96; C.textAlign = 'center'; C.textBaseline = 'middle'; do C.font = `400 ${f}px Anton,"Arial Narrow",sans-serif`; while (C.measureText(txt).width > 450 && (f -= 4) > 18); C.lineJoin = 'round'; for (const [w, a, c] of [[26, .16, col], [15, .3, col], [7, 1, col], [2.4, 1, '#fff']]) { C.lineWidth = w; C.globalAlpha = a; C.strokeStyle = c; C.strokeText(txt, 256, 68); } const X = new T.CanvasTexture(q); X.colorSpace = T.SRGBColorSpace; X.anisotropy = 4; const o = new T.Mesh(new T.PlaneGeometry(ancho, ancho / 4), new T.MeshBasicMaterial({ map: X, transparent: true, depthWrite: false })); rot.push(o.material); o.position.set(x, y, z); o.rotation.y = ry; G.add(o); return k; },
       puerta(x, z, r, label, short, act, y) { if (seco) return null; const [X, Z] = W(x, z), d = { x: X, z: Z, r, label, short, act }; if (y !== undefined) d.y = Y0 + y; g.DOORS.push(d); return d; },
       persona(x, z, yaw, accion, look, y = 0, opt = {}) { if (seco) return null; const p = g.personMesh(look?.[0] ?? g.pickM(g.SHIRTS), look?.[1] ?? g.pickM(g.SKINS), look?.[2] ?? g.pickM(g.PANTS), look?.[3] ?? '#1d1613', opt), [X, Z] = W(x, z); p.position.set(X, Y0 + y + .05, Z); p.rotation.y = s.yaw + yaw; if (accion) p.userData.accion = { n: accion, bucle: true, t: Math.random() * 3, v: .85 + Math.random() * .3 }; g.scene.add(p); s.gente.push(p); return p; },
+      /** Obra de Blender (next/obras.js) con sus choques y suelos: nombre, sitio dentro del grupo y paleta. Llega cuando se descarga. */
+      obra(n, { x = 0, y = 0, z = 0, ry = 0, paleta, choca = true, alLlegar } = {}) { const ya = seco || !choca; obras.pon(n, paleta).then(({ o, cab }) => { if (s.g !== G) return o.geometry.dispose(); o.position.set(x, y, z); o.rotation.y = ry; G.add(o); (s.obras ??= []).push(o); if (!ya) { const ant = seco, C = Math.cos(ry), N = Math.sin(ry), X = (a, b) => [x + a * C + b * N, z - a * N + b * C]; seco = false; for (const [a, b, w, d, al, r, de] of cab.muros) k.muro(...X(a, b), w, d, y + al, r + ry, y + de); for (const [a, h, b, w, d, r] of cab.plantas) k.planta(...X(a, b).toSpliced(1, 0, y + h), w, d, r + ry); seco = ant; } alLlegar?.(o); }).catch((e) => console.error('obra', n, e)); return k; },
       /** Algo que se mueve aparte: devuelve el objeto, y f(o, dt, t) se llama cuando está a la vista. */
       suelto(mo, m, x, y, z, f) { const o = new T.Mesh(mo.hecho(MIDE[m] || 0), m === 'luz' ? LUZ : m === 'oro' ? ORO : matDe(m)); o.position.set(x, y, z); G.add(o); if (f) k.movil.push([o, f]); return o; } };
     s.arb = []; /** Árbol de verdad (el mismo del monte, con sus hojas de cerca y su copa de lejos): alto h; pino o encina. */
@@ -92,7 +96,7 @@ export function creaObrador(g, op, comarca) {
     G.position.set(Rm.ox, g.IY, Rm.oz); G.visible = false; G.name = 'deco-' + id; g.scene.add(G); deco.set(id, G); return G;
   }
   return {
-    lista, LUZ, NEON, HALO, focos,
+    lista, obras, LUZ, NEON, HALO, focos,
     /** { id, n, x, z, yaw, r (radio), lejos (hasta dónde se ve), haz(k), cada(s, dt, d) } */
     pon(s) { s.yaw ??= 0; s.r ??= 60; s.lejos ??= 900; lista.push(s); return s; }, busca: (id) => lista.find((s) => s.id === id), levanta(s) { if (!s.hecho) levanta(s); return s; },
     /** En la portada: levanta el siguiente, los que se ven de más lejos primero (en el móvil solo los de alrededor: el resto, al llegar). Devuelve false cuando ya están todos. */
@@ -109,8 +113,8 @@ export function creaObrador(g, op, comarca) {
     antes(dt, noche) {
       CRISTAL.emissive.setRGB(1, .72, .38); CRISTAL.emissiveIntensity = .4 * noche; for (const s of salas) { const ve = g.S.inside === s.id; if (ve !== s.ve) { s.ve = ve; if (!s.hecho) s.pared(); s.g.visible = ve; for (const q of s.gente) q.visible = ve; if (ve && s.lampara) { const [x, y, z, col, i, d] = s.lampara, [X, Z] = s.k.W(x, z); lampara.position.set(X, s.k.Y0 + y, Z); lampara.color.set(col); lampara.intensity = i; lampara.distance = d; } else if (s.lampara) lampara.intensity = 0; if (ve) s.entra?.(s); else s.sale?.(s); } if (ve) { for (const [o, f] of s.k.movil) f(o, dt, t); s.cada?.(s, dt); } }
       if (g.S.inside) visteSala(g.S.inside); for (const [id, G] of deco) if (G) G.visible = g.S.inside === id;
-      t += dt; LUZ.color.setScalar(.35 + .75 * noche); { const v = .8 + noche * (op.directo ? .3 : 1.9) * (1 + .05 * Math.sin(t * 9) * Math.sin(t * 2.3)); NEON.color.setScalar(v); HALO.color.setScalar(noche * (op.directo ? .3 : .12)); for (const m of rot) m.color.setScalar(.9 + (v - .8) * .3); } ORO.color.setScalar(1 - .62 * noche); const p = g.cine ? g.camera.position : g.player, V = op.directo ? .75 : 1; let una = null, cer = 1e9;
-      for (const s of lista) { const d = Math.hypot(s.x - p.x, s.z - p.z) - s.r; if (!s.hecho) { if (d < cer && d < s.lejos * V && !g.S.inside) { una = s; cer = d; } continue; } const ve = d < s.lejos * V * 1.05 && !g.S.inside; s.g.visible = ve; const cerca = d < (op.directo ? 70 : 130); for (const q of s.gente) q.visible = ve && cerca && !s.vacio; if (ve) { if (d < 300) for (const [o, f] of s.k.movil) f(o, dt, t); s.cada?.(s, dt, d + s.r, noche); } }
+      t += dt; obras.noche.value = noche; LUZ.color.setScalar(.35 + .75 * noche); { const v = .8 + noche * (op.directo ? .3 : 1.9) * (1 + .05 * Math.sin(t * 9) * Math.sin(t * 2.3)); NEON.color.setScalar(v); HALO.color.setScalar(noche * (op.directo ? .3 : .12)); for (const m of rot) m.color.setScalar(.9 + (v - .8) * .3); } ORO.color.setScalar(1 - .62 * noche); const p = g.cine ? g.camera.position : g.player, V = op.directo ? .75 : 1; let una = null, cer = 1e9;
+      for (const s of lista) { const d = Math.hypot(s.x - p.x, s.z - p.z) - s.r; if (!s.hecho) { if (d < cer && d < s.lejos * V && !g.S.inside) { una = s; cer = d; } continue; } const ve = d < s.lejos * V * 1.05 && !g.S.inside; s.g.visible = ve; const cerca = d < (op.directo ? 70 : 130); for (const q of s.gente) q.visible = ve && cerca && !s.vacio; if (ve) { if (d < 300) for (const [o, f] of s.k.movil) f(o, dt, t); s.cada?.(s, dt, d + s.r, noche); if (s.obras) for (const o of s.obras) obras.lejos(o, d); } }
       if (una) levanta(una); // uno por fotograma, el más cercano primero
     },
   };

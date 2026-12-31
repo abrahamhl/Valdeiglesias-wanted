@@ -44,5 +44,5 @@ describe('La Caja', () => {
 describe('motivos para ir y choques', () => {
   it('cada día uno, y salen todos', () => { expect(new Set(Array.from({ length: H.DIAS.length }, (_, i) => H.deHoy(i)[0])).size).toBe(H.DIAS.length); expect(H.deHoy(-3)).toBeTruthy(); });
   it('el motor se cansa, pero nunca deja tirado; vender nunca da más que comprar', () => { expect(H.motor(0)).toBeGreaterThan(1); expect(H.motor(1e6)).toBe(.9); expect(H.tasacion(10000, 100)).toBeLessThan(10000 * .8 * .9); });
-  it('aparcar rozando no hace nada; en moto se sale antes', () => { expect(golpe(3)).toBeNull(); expect(golpe(8).vida).toBe(0); expect(golpe(12, true).sale).toBe(true); expect(golpe(12).sale).toBe(false); expect(golpe(26).sale).toBe(true); expect(golpe(26, false, 6)).toBeNull(); });
+  it('aparcar rozando no hace nada; en moto se sale antes', () => { expect(golpe(3)).toBeNull(); expect(golpe(8).vida).toBe(0); expect(golpe(13, true).sale).toBe(true); expect(golpe(12).sale).toBe(false); expect(golpe(28).sale).toBe(true); expect(golpe(26, false, 6)).toBeNull(); });
 });
