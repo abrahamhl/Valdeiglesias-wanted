@@ -71,7 +71,7 @@ export function creaMaquinas(g, op, { guerrilla, cantera, filones, municipal, pr
     const E = est(); if (ref !== E) { ref = E; propias = []; } for (const o of E) { if (!MAQUINAS[o?.k] || !Number.isFinite(o.x + o.z)) continue; let q = propias.find((e) => e[0] === o); if (!q) propias.push(q = [o, null]); const c = q[1]; if (c && g.cars.includes(c)) { if (Math.hypot(c.vx, c.vz) < .3) { o.x = Math.round(c.x * 10) / 10; o.z = Math.round(c.z * 10) / 10; o.a = +c.yaw.toFixed(2); } } else if (Math.hypot(o.x - p.x, o.z - p.z) < 180) q[1] = saca(o.k, o.x, o.z, o.a || 0); }
   }
   let deCantera = [], diaC = -1;
-  function enCantera() { const s = cantera?.sitio; if (!s?.hecho || Math.hypot(s.x - p.x, s.z - p.z) > 115) return; if (diaC !== (S.dayN || 0) || deCantera.some((c) => !g.cars.includes(c) && c !== p.car)) { diaC = S.dayN || 0; for (const c of deCantera) if (g.cars.includes(c) && c !== p.car) g.removeCar?.(c); deCantera = [['gira', -5, 4.5], ['mini', 9.5, 3]].map(([k, x, z]) => saca(k, ...s.k.W(x, z), s.yaw + Math.PI)); } }
+  function enCantera() { const s = cantera?.sitio; if (!s?.hecho || Math.hypot(s.x - p.x, s.z - p.z) > 115) return; if (diaC !== (S.dayN || 0) + s.id || deCantera.some((c) => !g.cars.includes(c) && c !== p.car)) { diaC = (S.dayN || 0) + s.id; for (const c of deCantera) if (g.cars.includes(c) && c !== p.car) g.removeCar?.(c); deCantera = [['gira', -5, 4.5], ['mini', 9.5, 3]].map(([k, x, z]) => saca(k, ...s.k.W(x, z), s.yaw + Math.PI)); } }
   municipal.fabrica = (x, z, yaw) => saca('pala', x, z, yaw);
   return {
     saca, compra, tienda, punta, postura, cambia, brazo: ponBrazo, tecla, get on() { return on; }, lista, est,

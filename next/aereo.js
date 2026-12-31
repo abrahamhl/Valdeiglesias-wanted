@@ -123,7 +123,7 @@ export function creaAereo(g, op, comarca, arsenal) {
     const S2 = piso + D.alto; if (c.y < S2) { const v = Math.max(0, -c.vy) + Math.max(0, (S2 - c.y) / Math.max(dt, .008) - 6 - Math.abs(c.fw) * .5) * .3, ag = enAgua(c); c.y = S2; c.vy = 0; if (ag && c.tipo !== 'hidro') { c.hp -= dt * 45; if (t > avisado) { avisado = t + 3; g.hint('¡Esto no flota! Sube', 1.8); } if (c.hp <= 0) revienta(c); } else if (sinMotor) revienta(c); else if (v > 5 || (!rotor(c) && !ag && Math.abs(c.ala) > .5)) toca(c, v); }
     // muchos obstáculos del pueblo no llevan altura: por encima de 75 m sobre el suelo no hay nada con lo que chocar
     const q = { x: c.x, z: c.z, vx: c.vx, vz: c.vz }; if (c.y - g.hgt(c.x, c.z) < 75) g.collideCircle(q, D.r, .3, c.y + .4); const d = Math.hypot(q.x - c.x, q.z - c.z); if (d > .001) { const golpe = Math.hypot(c.vx - q.vx, c.vz - q.vz); c.x = q.x; c.z = q.z; c.vx = q.vx; c.vz = q.vz; if (!rotor(c)) c.vel = Math.max(0, c.vel - golpe); toca(c, golpe); }
-    if (c.tipo === 'hidro' && enAgua(c) && c.y < AG + D.alto + 1.6 && Math.abs(c.fw) > 8 && c.tanque < 1) { c.tanque = Math.min(1, c.tanque + dt * .42); if (c === g.player.car && c.tanque >= 1) g.hint('Depósito lleno: 6.000 litros. ¡Arriba!', 2.2); } void x0; void z0;
+    if ((c.tipo === 'hidro' && c.y < AG + D.alto + 1.6 && Math.abs(c.fw) > 8 || c.bambi && c.y < AG + 6) && enAgua(c) && c.tanque < 1) { c.tanque = Math.min(1, c.tanque + dt * .42); if (c === g.player.car && c.tanque >= 1) g.hint(c.bambi ? 'Cesto lleno: 1.200 litros. ¡Arriba!' : 'Depósito lleno: 6.000 litros. ¡Arriba!', 2.2); } void x0; void z0;
   }
   const api = {
     /** Caída con paracaídas (al saltar de un aparato o de una pared). */
@@ -137,8 +137,8 @@ export function creaAereo(g, op, comarca, arsenal) {
     monta(tipo, x, z, yaw = 0, y = null, color) { if (g.player.car) { g.player.car.vx = g.player.car.vz = 0; g.player.car.alto = false; g.enterExit(); } const c = saca(tipo, x, z, yaw, color, y); if (y !== null) { c.vel = TIPOS[tipo].max * (tipo === 'delta' ? .5 : .6); c.pot = .7; } g.player.ocupado = false; g.player.x = x; g.player.z = z; g.montar(c); g.player.y = c.y; return c; },
     /** Lo que hace el botón de disparar: true si se ha encargado. */
     dispara() {
-      const p = g.player, c = p.car; if (!c?.aire) return false; if (api.fijador?.armada(c)) return api.fijador.dispara(c);
-      if (c.tipo === 'hidro') { if (c.tanque <= .02) { g.hint('Depósito vacío: roza el agua del pantano para cargar', 2); p.punchCd = .6; return true; } c.suelta = Math.min(1.6, c.tanque * 1.6); p.punchCd = 1.7; return true; } return false;
+      const p = g.player, c = p.car; if (!c?.aire) return false; if (!c.bambi && api.fijador?.armada(c)) return api.fijador.dispara(c);
+      if (c.tipo === 'hidro' || c.bambi) { if (c.tanque <= .02) { g.hint(c.bambi ? 'Cesto vacío: baja a ras del pantano y espera' : 'Depósito vacío: roza el agua del pantano para cargar', 2); p.punchCd = .6; return true; } c.suelta = Math.min(1.6, c.tanque * 1.6); p.punchCd = 1.7; return true; } return false;
     },
     antes(dt) {
       if (!(dt > 0)) return; t += dt; const p = g.player, pc = p.car, yo = pc?.aire && !pc.tren ? pc : null; if ((yo ?? 0) !== (ant ?? 0)) { document.body.classList.toggle('nxVuela', !!yo); if (yo) g.hint(TIPOS[yo.tipo].n + (!tac ? ' · Espacio sube, Mayús baja' : manejo(yo) === 'rotor' ? ' · joystick: adelante, atrás y giro' : op.arribaSube ? ' · joystick arriba: subir' : ' · tira del joystick para subir') + (yo.tipo === 'delta' ? ' · picar da velocidad, frenar la cambia por altura' : api.fijador?.armada(yo) ? ' · disparar: cañón; con el rombo en rojo, misil que persigue' : yo.tipo === 'hidro' ? ' · roza el pantano para cargar agua' : ''), 4.5); if (ant && !yo && ant.alto && !ant.roto) { cae = true; para = null; } ant = yo; }

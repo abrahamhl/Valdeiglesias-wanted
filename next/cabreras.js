@@ -115,7 +115,7 @@ export function creaCabreras(g, op, { comarca, obrador: O, prog, guion: G, botin
     if (Math.hypot(p.x - hx, p.z - hz) < 12) return; hx = p.x; hz = p.z; let n = 0; for (const [x, z, a] of HU) { if (n >= NH) break; if (Math.abs(x - p.x) > 60 || Math.abs(z - p.z) > 60) continue; O3.position.set(x, H(x, z) + .05, z); const e = .7; O3.rotation.set(Math.atan2(H(x - Math.sin(a) * e, z - Math.cos(a) * e) - H(x + Math.sin(a) * e, z + Math.cos(a) * e), 2 * e), a, 0, 'YXZ'); O3.scale.setScalar(1.5); O3.updateMatrix(); hu.setMatrixAt(n++, O3.matrix); } hu.count = n; hu.visible = n > 0; hu.instanceMatrix.needsUpdate = true; }
 
   return {
-    on: true, get osa() { return osa; }, get cria() { return cria; }, CA, BU, get sitio() { return sitio; }, quiteria, miel, echaMiel, HU, get tarro() { return tarro; }, cebo,
+    on: true, get osa() { return osa; }, get cria() { return cria; }, CA, BU, /** Lo que se puede avistar ahora: [clave, nombre, x, z, altura]. */ fauna() { const L = []; if (osa?.g.visible) L.push(['osa', 'La osa', osa.x, osa.z, 2]); if (im?.visible) L.push(['cabra', 'Cabras montesas', REBANO[0], REBANO[1], 2]); if (bu?.visible) for (const n of NIDOS) L.push(['buitre', 'Buitres leonados', n[0], n[1], 34]); return L; }, get sitio() { return sitio; }, quiteria, miel, echaMiel, HU, get tarro() { return tarro; }, cebo,
     tapa: (x, z) => Math.abs(x - GUARDA[0]) < 12 && Math.abs(z - GUARDA[1]) < 10 || Math.hypot(x - COLMENAS[0], z - COLMENAS[1]) < 7,
     antes(dt) {
       if (!(dt > 0)) return; t += dt; const cerca = !S.inside && p.x > 1900 && p.z < -1900; if (est().c === 0 && S.done?.oso1) fin(); if (diaB !== (S.dayN || 0)) carrona();

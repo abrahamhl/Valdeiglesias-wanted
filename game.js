@@ -2798,6 +2798,7 @@ function sprayWater() {
   const range = player.car && player.car.isTruck ? 22 : 6;
   for (let i = 0; i < 8; i++) { const s = new THREE.Sprite(smokeMat.clone()); s.material.color.set(0x9fd8ff); s.material.opacity = .7; s.scale.set(1.2, 1.2, 1); s.position.set(src.x + Math.sin(yaw) * 2, hgt(src.x, src.z) + 2.5, src.z + Math.cos(yaw) * 2); scene.add(s); sprays.push({ s, vx: Math.sin(yaw + mr(-.12, .12)) * range * 1.6, vz: Math.cos(yaw + mr(-.12, .12)) * range * 1.6, vy: 3, t: .6 }); }
   for (const f of fires) { const dx = f.x - src.x, dz = f.z - src.z, d = Math.hypot(dx, dz); if (d < range + 4 && Math.abs(wrapA(Math.atan2(dx, dz) - yaw)) < .5) f.hp -= .35; }
+  window.__next?.incendio?.canon?.(src, yaw);
   beep(200, .15, 'sawtooth', .04);
 }
 function updFire(dt) {

@@ -136,6 +136,9 @@ body.nxh:not(.touch) #menu{gap:4px;opacity:0;pointer-events:none;transition:opac
 body.nxh #menu .mMain{background:rgba(12,11,16,.42)!important;border:0!important;box-shadow:none!important;border-radius:10px!important}body.nxh:not(.touch) #menu .mMain:is(:hover,:focus-visible){background:#fff!important;color:#17151c!important}
 body.nxh:not(.touch) #speed{bottom:26px}
 
+/* ventana estrecha con ratón: el objetivo iba encima del mapa y del nombre del sitio; va a su derecha */
+@media (max-width:900px){body.nxh:not(.touch) #mis:not(:empty){left:280px!important;top:14px!important;max-width:calc(100vw - 400px)!important}}
+
 /* móvil: el sitio de los botones de jugar está en next/tactil.js */
 body.nxh.touch #radarw{top:max(12px,env(safe-area-inset-top))!important;left:max(12px,env(safe-area-inset-left))!important;flex-direction:column!important}
 body.nxh.touch #radar{order:1}body.nxh.touch #nxV{order:2;width:112px}body.nxh.touch #street{order:3;margin-top:5px!important}body.nxh.touch #place{order:4;margin:1px 0 0!important}
