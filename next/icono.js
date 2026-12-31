@@ -22,15 +22,31 @@ const D = {
   pistola: '............|............|.kkkkkkkkkk.|kSSSSSSSSSSk|kssssssssssk|kkkkkkkkkkk.|.kmmkk.k....|.kmmkkkk....|.kmmk.......|kmmmk.......|kkkkk.......|............',
   largo: '............|............|...........k|.........kSk|.......kkSk.|.....kkSsk..|...kkSSkk...|.kkmMSskk...|kmMMmkkk....|kMMmk.......|kmkk........|kk..........',
   carta: '............|.kkkkkkkkkk.|.kwwwwwwwwk.|.kwrrwwbwwk.|.kwwwrwbbwk.|.kwvwwrwwwk.|.kwvvwwrwwk.|.kwwwwwrkwk.|.kwwwkkrwkk.|.kwwwwwwwwk.|.kkkkkkkkkk.|............',
+  balas: '............|............|..kk.kk.kk..|.kOokOokOok.|.kOokOokOok.|.kyykyykyyk.|.kYykYykYyk.|.kYykYykYyk.|.kYykYykYyk.|.kyykyykyyk.|..kk.kk.kk..|............',
+  porra: '............|.........kk.|........kbbk|.......kbbk.|......kbbk..|.....kbbk...|....kbbkkk..|...kbbkbbk..|..kbbk.kk...|.ksbk.......|.kkk........|............',
+  taser: '............|............|.kkkkkkkkk..|kyyyyyyyybk.|kYYyyyyyybbk|kkkkkkyyykk.|.kbbk.kyk...|.kbbkkkk....|.kbbk.......|.kbbk.......|..kkk.......|............',
+  radio: '............|............|kkkkkkkkkkkk|kssssssssssk|kskkkkkkkksk|kskVVvVvvksk|kskkkkkkkksk|ksSksSSskSsk|ksSksSSskSsk|kssssssssssk|kkkkkkkkkkkk|............',
+  carburador: '............|....kkkk....|....kSSk....|...kkSSkk...|..kSSSSSSk..|kkkSwSSsSkkk|kGkSSSSsSkGk|kkkSSssSSkkk|..kssssssk..|...kkoOkk...|....kook....|.....kk.....',
+  herramienta: '............|............|....kkkk....|...kk..kk...|.kkkkkkkkkk.|krrrrrrrrrrk|krrrkYYkrrrk|kkkkkyykkkkk|kRrrrkkrrrRk|kRRRRRRRRRRk|kkkkkkkkkkkk|............',
+  reductora: '............|...k.kk.k...|..kSkSSkSk..|.kSSSSSSSSk.|..kSskkssk..|.kSSk..kSsk.|.kSSk..kSsk.|..kSskkssk..|.kSSssssssk.|..kskssksk..|...k.kk.k...|............',
+  emisora: '........k...|........k...|........k...|...kkkkkkk..|...kbbbbbk..|...kbVVvbk..|...kbvvvbk..|...kbbbbbk..|...kbkbkbk..|...kbbbbbk..|...kbkbkbk..|...kkkkkkk..',
+  turbo: '............|.......kkkk.|....kkkkSSsk|..kkSSSkSssk|.kSSssskkkkk|.kSskkssSk..|kSskOokssk..|kSskookssk..|kSsskkssSk..|.kSssssSk...|..kkSSkk....|....kk......',
+  llanta: '....kkkk....|..kkYYYYkk..|.kYyykkyyYk.|.kykykkykyk.|kYykkyykkyYk|kYkkyYYykkYk|kYkkyYYykkYk|kYykkyykkyYk|.kykykkykyk.|.kYyykkyyYk.|..kkYYYYkk..|....kkkk....',
 };
 const ARMA = { pistola: 'pistola', revolver: 'pistola', escopeta: 'largo', subfusil: 'pistola', fusil: 'largo', precision: 'largo' }, hechos = new Map();
-export const NOMBRE = { madera: 'Madera', piedra: 'Piedra', hierro: 'Hierro', cuero: 'Cuero', gasolina: 'Gasolina', cuarzo: 'Cuarzo rosa', canon: 'Cañón', mecanismo: 'Mecanismo', culata: 'Culata', euros: 'Euros' };
+export const NOMBRE = { madera: 'Madera', piedra: 'Piedra', hierro: 'Hierro', cuero: 'Cuero', gasolina: 'Gasolina', cuarzo: 'Cuarzo rosa', canon: 'Cañón', mecanismo: 'Mecanismo', culata: 'Culata', euros: 'Euros', balas: 'Balas', porra: 'Porra', taser: 'Táser', radio: 'Autorradio', carburador: 'Carburador', herramienta: 'Caja de herramientas', reductora: 'Reductora', emisora: 'Emisora', turbo: 'Turbo', llanta: 'Llanta forjada' };
 /** Qué dibujo le toca a algo del botín. */
 export const cual = (k) => D[k] ? k : ARMA[k] ?? (/^([a-z]+)[0-4]$/.exec(k)?.[1] && D[/^([a-z]+)[0-4]$/.exec(k)[1]] ? /^([a-z]+)[0-4]$/.exec(k)[1] : 'carta');
 export const DIBUJOS = D, COLORES = C;
 /** La imagen, como dirección para un <img> o un fondo. */
 export function url(k) {
   k = cual(k); let u = hechos.get(k); if (u) return u; const c = document.createElement('canvas'), x = c.getContext('2d'); c.width = c.height = 12; D[k].split('|').forEach((f, j) => { for (let i = 0; i < 12; i++) if (f[i] !== '.') { x.fillStyle = C[f[i]]; x.fillRect(i, j, 1, 1); } }); u = c.toDataURL(); hechos.set(k, u); return u;
+}
+/** Todos los dibujos en una sola imagen de 8×8 casillas de 16 píxeles, con el borde claro para que se vean en el suelo. La última es el aro. */
+export function atlas() {
+  const c = document.createElement('canvas'), x = c.getContext('2d'), casilla = {}; c.width = c.height = 128;
+  Object.keys(D).forEach((k, i) => { casilla[k] = i; const X = i % 8 * 16 + 2, Y = (i >> 3) * 16 + 2, F = D[k].split('|'); for (const borde of [true, false]) F.forEach((f, j) => { for (let q = 0; q < 12; q++) if (f[q] !== '.') { x.fillStyle = borde ? '#fff6dc' : C[f[q]]; if (borde) { x.fillRect(X + q - 1, Y + j, 3, 1); x.fillRect(X + q, Y + j - 1, 1, 3); } else x.fillRect(X + q, Y + j, 1, 1); } }); });
+  x.fillStyle = '#fff'; for (let j = 0; j < 16; j++) for (let i = 0; i < 16; i++) { const r = Math.hypot(i - 7.5, j - 7.5); if (r < 7.9 && r > 6.1) x.fillRect(112 + i, 112 + j, 1, 1); } return { lienzo: c, casilla };
 }
 export function img(k, lado = 28) { const i = document.createElement('img'); i.src = url(k); i.alt = NOMBRE[k] ?? ''; i.width = i.height = lado; i.style.cssText = `width:${lado}px;height:${lado}px;image-rendering:pixelated;flex:none`; return i; }
 

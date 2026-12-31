@@ -2,6 +2,10 @@
 // lanchas, el tren, la mansión, las armas y los sitios nuevos: una orden de dibujo por objeto, sin archivos que descargar.
 const T = globalThis.window?.THREE;
 const E = T && new T.Euler(), Q = T && new T.Quaternion(), M = T && new T.Matrix4(), P = T && new T.Vector3(), S = T && new T.Vector3(1, 1, 1);
+const ARRIBA = T && new T.Vector3(0, 1, 0), V = [0, 0, 0, 0, 0, 0], plantillas = new Map(), tonos = new Map();
+const tono = (c) => { let q = tonos.get(c); if (!q) { const k = new T.Color(c); q = [k.r, k.g, k.b]; if (typeof c === 'string') tonos.set(c, q); } return q; };
+/** Pieza de medida 1, ya desplegada en triángulos: { p, q (normales), n }. */
+const molde = (k, f) => { let t = plantillas.get(k); if (!t) { const G = f().toNonIndexed(); plantillas.set(k, t = { p: G.attributes.position.array, q: G.attributes.normal.array, n: G.attributes.position.count }); } return t; };
 export class Molde {
   constructor() { this.L = []; this.origen = null; }
   /** Todo lo que se ponga después va movido y girado con esta base (o null para quitarla). */
@@ -10,13 +14,41 @@ export class Molde {
     let q = G.index ? G.toNonIndexed() : G; q.applyMatrix4(M.compose(P.set(x, y, z), Q.setFromEuler(E.set(rx, ry, rz, 'YXZ')), S.set(1, 1, 1))); if (this.origen) q.applyMatrix4(this.origen);
     if (color) { const n = q.attributes.position.count, a = new Float32Array(n * 3), c = new T.Color(color); for (let i = 0; i < n; i++) a.set([c.r, c.g, c.b], i * 3); q.setAttribute('color', new T.BufferAttribute(a, 3)); } this.L.push(q); return this;
   }
+  /** Lo mismo que pon(), pero copiando de una plantilla: levantar un sitio con miles de cajas y tubos cuesta una fracción (en el móvil era un tirón). */
+  copia(t, color, n, f) {
+    if (this.origen) M.premultiply(this.origen); const e = M.elements, p = new Float32Array(n * 3), q = new Float32Array(n * 3), a = new Float32Array(n * 3), c = tono(color);
+    for (let i = 0, j = 0; i < n; i++, j += 3) {
+      f(t, j); const x = V[0], y = V[1], z = V[2], u = V[3], v = V[4], w = V[5];
+      p[j] = e[0] * x + e[4] * y + e[8] * z + e[12]; p[j + 1] = e[1] * x + e[5] * y + e[9] * z + e[13]; p[j + 2] = e[2] * x + e[6] * y + e[10] * z + e[14];
+      q[j] = e[0] * u + e[4] * v + e[8] * w; q[j + 1] = e[1] * u + e[5] * v + e[9] * w; q[j + 2] = e[2] * u + e[6] * v + e[10] * w; a[j] = c[0]; a[j + 1] = c[1]; a[j + 2] = c[2];
+    }
+    const G = new T.BufferGeometry(); G.setAttribute('position', new T.BufferAttribute(p, 3)); G.setAttribute('normal', new T.BufferAttribute(q, 3)); G.setAttribute('color', new T.BufferAttribute(a, 3)); this.L.push(G); return this;
+  }
   /** Caja: centro abajo (y es la base), medidas completas. */
-  caja(x, y, z, w, h, d, color, ry = 0, rx = 0, rz = 0) { return this.pon(new T.BoxGeometry(w, h, d).translate(0, h / 2, 0), color, x, y, z, ry, rx, rz); }
+  caja(x, y, z, w, h, d, color, ry = 0, rx = 0, rz = 0) {
+    if (!color) return this.pon(new T.BoxGeometry(w, h, d).translate(0, h / 2, 0), color, x, y, z, ry, rx, rz);
+    const t = molde('c', () => new T.BoxGeometry(1, 1, 1)); M.compose(P.set(x, y, z), Q.setFromEuler(E.set(rx, ry, rz, 'YXZ')), S);
+    return this.copia(t, color, t.n, (t, j) => { V[0] = t.p[j] * w; V[1] = (t.p[j + 1] + .5) * h; V[2] = t.p[j + 2] * d; V[3] = t.q[j]; V[4] = t.q[j + 1]; V[5] = t.q[j + 2]; });
+  }
   /** Tubo de pie desde (x, y, z); con giros se tumba. */
-  tubo(x, y, z, r1, r2, h, color, ry = 0, rx = 0, rz = 0, n = 10) { return this.pon(new T.CylinderGeometry(r2, r1, h, n).translate(0, h / 2, 0), color, x, y, z, ry, rx, rz); }
-  bola(x, y, z, r, color, sy = 1, n = 10) { return this.pon(new T.SphereGeometry(r, n, Math.max(5, n * .7 | 0)).scale(1, sy, 1), color, x, y, z); }
+  tubo(x, y, z, r1, r2, h, color, ry = 0, rx = 0, rz = 0, n = 10) {
+    if (!color || !(r1 > 0 && r2 > 0 && h > 0)) return this.pon(new T.CylinderGeometry(r2, r1, h, n).translate(0, h / 2, 0), color, x, y, z, ry, rx, rz);
+    M.compose(P.set(x, y, z), Q.setFromEuler(E.set(rx, ry, rz, 'YXZ')), S); return this.cilindro(r1, r2, h, color, n);
+  }
+  cilindro(r1, r2, h, color, n) {
+    const t = molde('t' + n, () => new T.CylinderGeometry(1, 1, 1, n)), k = (r1 - r2) / h, l = 1 / Math.sqrt(1 + k * k);
+    return this.copia(t, color, t.n, (t, j) => { const v = t.p[j + 1] + .5, r = v > .5 ? r2 : r1, tapa = Math.abs(t.q[j + 1]) > .5; V[0] = t.p[j] * r; V[1] = v * h; V[2] = t.p[j + 2] * r; V[3] = tapa ? 0 : t.q[j] * l; V[4] = tapa ? t.q[j + 1] : k * l; V[5] = tapa ? 0 : t.q[j + 2] * l; });
+  }
+  bola(x, y, z, r, color, sy = 1, n = 10) {
+    if (!color) return this.pon(new T.SphereGeometry(r, n, Math.max(5, n * .7 | 0)).scale(1, sy, 1), color, x, y, z);
+    const t = molde('b' + n, () => new T.SphereGeometry(1, n, Math.max(5, n * .7 | 0))); M.makeTranslation(x, y, z);
+    return this.copia(t, color, t.n, (t, j) => { V[0] = t.p[j] * r; V[1] = t.p[j + 1] * r * sy; V[2] = t.p[j + 2] * r; const a = t.q[j], b = t.q[j + 1] / sy, c = t.q[j + 2], l = 1 / Math.hypot(a, b, c); V[3] = a * l; V[4] = b * l; V[5] = c * l; });
+  }
   /** Barra redonda de un punto a otro. */
-  barra(a, b, r, color, n = 6) { const d = new T.Vector3(b[0] - a[0], b[1] - a[1], b[2] - a[2]), l = d.length(), G = new T.CylinderGeometry(r, r, l, n).translate(0, l / 2, 0).applyQuaternion(new T.Quaternion().setFromUnitVectors(new T.Vector3(0, 1, 0), d.normalize())); return this.pon(G, color, ...a); }
+  barra(a, b, r, color, n = 6) {
+    const d = P.set(b[0] - a[0], b[1] - a[1], b[2] - a[2]), l = d.length(); if (!color || !(l > 0)) return this.pon(new T.CylinderGeometry(r, r, l, n).translate(0, l / 2, 0), color, ...a);
+    Q.setFromUnitVectors(ARRIBA, d.divideScalar(l)); M.compose(P.set(a[0], a[1], a[2]), Q, S); return this.cilindro(r, r, l, color, n);
+  }
   /** Casco por secciones: secs = [{ z, p: [[x, y], …] }], de la quilla hacia fuera; se hace el espejo. colores: uno por franja. */
   casco(secs, colores) {
     const k = secs[0].p.length, m = secs.length; for (let f = 0; f < k - 1; f++) for (const s of [1, -1]) { const p = [], ix = []; for (const q of secs) for (const j of [f, f + 1]) p.push(q.p[j][0] * s, q.p[j][1], q.z);

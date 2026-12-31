@@ -137,6 +137,8 @@ export function creaImagen(g, op, luces) {
     // compila lo que se va a ver con el mismo destino con el que se pintará: así no se compila dos veces ni da tirones al empezar
     // Con toda la escena se hace dos veces: como en la calle (los locales, a oscuras) y, para lo de dentro, con las luces de los
     // locales encendidas. Otro número de luces, o las sombras apagadas, es otro programa: lo compilado no valdría para nada.
+    /** Compila lo nuevo con las luces de ahora, sin esperar a que termine. */
+    adelanta(obj, cam) { const de = r.getRenderTarget(); if (!op.directo) { prepara(); r.setRenderTarget(R.esc); } try { r.compile(obj, cam, g.scene); } finally { r.setRenderTarget(de); } },
     calienta(obj, cam) {
       const de = r.getRenderTarget(); if (!op.directo) { prepara(); r.setRenderTarget(R.esc); } const L = [], c = new T.Vector3(), P = []; g.scene.traverse((o) => { if (o.isPointLight && o.getWorldPosition(c).x > 3200) L.push([o, o.visible, o.parent === g.scene]); });
       if (obj !== g.scene) { try { for (const v of [false, true]) { for (const q of L) q[0].visible = v && q[2]; P.push(r.compileAsync(obj, cam, g.scene)); } } finally { for (const [o, v] of L) o.visible = v; r.setRenderTarget(de); } return Promise.all(P); }

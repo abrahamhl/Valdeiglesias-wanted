@@ -40,7 +40,7 @@ export function creaBotin(g, op, { arsenal, armeria, guerrilla: G, suelto, prog,
 
   // ---------- abrirlos ----------
   function da(c) {
-    const e = est(), q = calidad(c), o = contenido(q); recogido('euros', o.euros); const T_ = [`+${EUR(o.euros)}`]; if (c.solo) e.u[c.id] = 1; else e.ab.push(c.id); e.n++; if (q > 3) e.l++; S.money += o.euros; g.updMoney(); const dx = Math.sin(c.a), dz = Math.cos(c.a);
+    const e = est(), q = calidad(c), o = contenido(q); const T_ = [`+${EUR(o.euros)}`]; if (c.solo) e.u[c.id] = 1; else e.ab.push(c.id); e.n++; if (q > 3) e.l++; const dx = Math.sin(c.a), dz = Math.cos(c.a); if (S.inside) { recogido('euros', o.euros); S.money += o.euros; g.updMoney(); } else suelto.tira('euros', o.euros, c.x + dx * .7, c.y + .8, c.z + dz * .7, dx, dz, 1.6, 4);
     for (const [k, n] of Object.entries(o.mat)) suelto.tira(k, n, c.x + dx * .7, c.y + .8, c.z + dz * .7, dx, dz, 1.4); if (o.pieza) suelto.tira(o.pieza[0], o.pieza[1], c.x + dx * .7, c.y + .8, c.z + dz * .7, dx, dz, 1.4, 1);
     const ob = c.objeto ? [c.objeto, Math.max(q, 3)] : o.objeto; if (o.arma && !c.objeto) T_.push(arma(...o.arma)); else S.ammo += 6 + q * 6; if (ob) T_.push(recibe(ob.join(''))); g.updWeapHUD(); g.uiSnd(q > 2 ? 'success' : 'pickup'); for (let i = 0; i <= q; i++) setTimeout(() => g.beep(440 * 1.26 ** i, .12, 'triangle', .14), i * 90);
     g.puff(g.sparkMat, c.x, c.y + .7, c.z, 5 + q * 5, { s0: .06, s1: .02, vy0: 1.5, vy1: 4, life: .8, spread: 2 }); prog.da([4, 8, 15, 30, 80][q], 'cofre'); if (q > 2) g.banner(`COFRE ${RAREZAS[q][0].toUpperCase()}`, T_.slice(1).join(' · ') || T_[0], 4.2); else g.hint(T_.join(' · '), 3.6); g.save(); c.alAbrir?.(q); return { q, o };

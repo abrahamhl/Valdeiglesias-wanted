@@ -224,7 +224,7 @@ float nxVinilo(vec3 p,float t){ float x=abs(p.x),z=p.z/nxDi.z,y=p.y/nxDi.y;
       for (const c of g.cars) {
         const F = c.nxF; if (!F) { viste(c); continue; }
         const bollo = coches.est.get(c)?.geo === c.mesh.geometry, mia = bollo || c.mesh.geometry.userData.nx === F.n;
-        if (c.burnt) { if (!F.quemado) { F.quemado = 1; if (F.vid) F.vid.visible = false; c.mesh.geometry = F.e.geos.medio; c.mesh.material = F.mat; F.mat.userData.u.nxLuz.value.set(0, 0, .07); F.pue = 0; } continue; } // calcinado: la misma carrocería, negra
+        if (c.burnt) { if (!F.quemado) { F.quemado = 1; if (F.vid) F.vid.visible = false; c.mesh.geometry = F.e.geos.medio; c.mesh.material = F.mat; F.mat.userData.u.nxLuz.value.set(0, 0, .07); F.mat.userData.u.nxPint.value.set('#1c1916'); F.mat.userData.u.nxVi.value.w = 0; F.mat.userData.u.nxLl.value.w = 0; F.pue = 0; } continue; } // calcinado: la misma carrocería, negra
         if (!mia || c.mesh.material !== F.mat) { suelta(c); viste(c); continue; }
         anima(c, F, cam, dt, noche, bollo);
       }
