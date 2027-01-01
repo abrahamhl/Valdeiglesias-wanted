@@ -229,3 +229,6 @@ Datos leídos y contados con palabras propias; modelos propios.
 - Mansión, plaza de toros, Villa Zoraida, muebles de calle, cofres y atrezo: modelados y horneados por nosotros con Blender (`scripts/blender/`). Sin modelos ni texturas de fuera.
 - Plaza de toros: cómo es (empezada en 1854, puerta de granito del convento, reforma de 1990, aforo) en https://www.miradormadrid.com/san-martin-de-valdeiglesias/ y en la nota municipal https://www.sanmartindevaldeiglesias.es/wp-content/uploads/noticias-anteriores/759_feria_taurina.pdf . Forma y medidas: ortofoto PNOA, © Instituto Geográfico Nacional, CC BY 4.0. El lado de la puerta grande no lo hemos podido confirmar.
 - Ideas de estilo, sin copiar ninguna casa: lujo mediterráneo en https://www.hola.com/decoracion/20260801911745/villa-lujo-marbella-malaga-exponente-lujo-silencioso-nu/ y arquitectura nazarí en https://digibug.ugr.es/bitstream/10481/75377/1/VIOLERO_RODRIGUEZ2.pdf
+
+## Versión de Xbox 360 (carpeta `xbox360/`)
+- [libxenon](https://github.com/Free60Project/libxenon), free60.org, licencia BSD de tres cláusulas (incluye la pila USB de Broadcom con la misma licencia). Los dos sombreadores de `xbox360/fuente/sombras.h` son los del ejemplo `cube` de devkitxenon. El ZIP de la consola lleva su aviso de licencia.
