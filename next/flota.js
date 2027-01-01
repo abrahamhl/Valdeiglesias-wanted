@@ -1,11 +1,16 @@
 // Los coches de la calle: 27 modelos (CC BY, ver CREDITOS.md) con ruedas que giran, volante, luces, interior y dos puertas.
 // El juego fabrica y mueve sus coches como siempre; aquí se les cambia la carrocería, y se mueven sus piezas (subir y bajar está en robo.js).
+import { esLibrea, pinta } from './libreas.js';
+import { VOLANTE, arrima } from './volante.js';
 import { ACABADOS, DE_SERIE } from './taller.js';
+import { viste as yermo } from './yermo.js';
 const T = window.THREE, DIR = 'next/coches/', ESC = 3.2, PI2 = Math.PI * 2;
 // cuántas veces sale cada uno en el tráfico: más utilitarios que caprichos, como en cualquier pueblo
-export const REPARTO = { hatch: { milano: 5, ace: 5, sigil: 3, compact: 2, lasley: 1, asti: 1, bav2: .5, padel: 1.4 }, civil: { kiri86: 4, kiri10: 4, riverside: 2, ace: 3, libeccio: 1, milano: 2, bav3: .9, gourami: .8, exter: .3, roadster: .3, saba: .12, pleya: .7, horiz: .35, zaeta: .5 }, suv: { urban: 5, conquer: 3, suvx: 3, titan: .35, eugene: 1.2, bokaroo: .8 }, van: { furgon: 2, lct: 2, lifted: .8 } };
+export const REPARTO = { hatch: { milano: 5, ace: 5, sigil: 3, compact: 2, lasley: 1, asti: 1, bav2: .5, padel: 1.4 }, civil: { kiri86: 4, kiri10: 4, riverside: 2, ace: 3, libeccio: 1, milano: 2, bav3: .9, gourami: .8, exter: .3, roadster: .3, saba: .12, pleya: .7, horiz: .35, zaeta: .5, trasgo: 0, cierzo: 0, morlaco: 0, avispa: 0, granito: 0, coloso: 0, bravia: 0 }, suv: { urban: 5, conquer: 3, suvx: 3, titan: .35, eugene: 1.2, bokaroo: .8 }, van: { furgon: 2, lct: 2, lifted: .8 } };
 export const CHAPAS = ['#e6e6e1', '#e6e6e1', '#e6e6e1', '#a3a7ab', '#a3a7ab', '#6c7176', '#6c7176', '#1b1b1d', '#1b1b1d', '#8e1b17', '#8e1b17', '#1b3866', '#33538a', '#3a3d40', '#6f7c5c', '#c9b98f'];
-export const NOMBRE = { ace: 'Ace 1.6', bav2: 'Baviera S2', bav3: 'Baviera S3', bokaroo: 'Bokaroo 4x4', eugene: 'Eugene MK6', exter: 'Exterminator V8', gourami: 'Gourami L', lifted: 'Lifted 85', suvx: 'Baviera XT', titan: 'Titán G63', asti: 'Asti Stradale', compact: 'Compact', conquer: 'Conquer 4x4', furgon: 'Furgón clásico', kiri10: 'Kiri GT', kiri86: 'Kiri 86', lasley: 'Lasley Sport', lct: 'LCT 3000', libeccio: 'Libeccio V6', milano: 'Milano 1.2', riverside: 'Riverside', roadster: 'Roadster 2.2', saba: 'Saba V12', sigil: 'Sigil 2.0', urban: 'Urban', padel: 'Pádel GTR', pleya: 'Pléyade STR', horiz: 'Horizonte R4', zaeta: 'Zaeta 3.0 Biturbo' };
+/** Exclusivos: no andan por el pueblo (peso 0) y su modelo se carga la primera vez que hace falta uno. */
+export const EXCLUSIVOS = ['trasgo', 'cierzo', 'morlaco', 'avispa', 'granito', 'coloso', 'bravia'];
+export const NOMBRE = { trasgo: 'Trasgo V12', cierzo: 'Cierzo Uno', morlaco: 'Morlaco V10', avispa: 'Avispa 3.3 Turbo', granito: 'Granito', coloso: 'Coloso 4x4²', bravia: 'Bravía Sport', ace: 'Ace 1.6', bav2: 'Baviera S2', bav3: 'Baviera S3', bokaroo: 'Bokaroo 4x4', eugene: 'Eugene MK6', exter: 'Exterminator V8', gourami: 'Gourami L', lifted: 'Lifted 85', suvx: 'Baviera XT', titan: 'Titán G63', asti: 'Asti Stradale', compact: 'Compact', conquer: 'Conquer 4x4', furgon: 'Furgón clásico', kiri10: 'Kiri GT', kiri86: 'Kiri 86', lasley: 'Lasley Sport', lct: 'LCT 3000', libeccio: 'Libeccio V6', milano: 'Milano 1.2', riverside: 'Riverside', roadster: 'Roadster 2.2', saba: 'Saba V12', sigil: 'Sigil 2.0', urban: 'Urban', padel: 'Pádel GTR', pleya: 'Pléyade STR', horiz: 'Horizonte R4', zaeta: 'Zaeta 3.0 Biturbo' };
 const NOMBRES = [...new Set(Object.values(REPARTO).flatMap((x) => Object.keys(x)))];
 
 /** Modelo que toca para un tipo de coche y un número entre 0 y 1. */
@@ -21,13 +26,13 @@ void nxPieza(){ float k=_tipo, d=0.; if(k>127.5){ d=2.; k-=128.; } else if(k>63.
 `;
 
 /** Los que se ven donde vive la gente con dinero. */
-export const CAROS = ['saba', 'gourami', 'titan', 'suvx', 'horiz', 'zaeta', 'bav3', 'exter'];
+export const CAROS = [...EXCLUSIVOS, 'saba', 'gourami', 'titan', 'suvx', 'horiz', 'zaeta', 'bav3', 'exter'];
 const VIVOS = ['#ffb400', '#e0218a', '#1469d6', '#5fc21e', '#ff4a12', '#f2f2ee', '#6a25b8', '#00a7b5'];
 /** Una preparación al azar, de las que se ven por la calle: discreta casi siempre, y a veces de feria. */
 export function preparado(R = Math.random) { const u = (n) => R() * n | 0, c = VIVOS[u(VIVOS.length)], fuerte = R() < .4; return { alto: 1 + u(2), llanta: R() < .6 ? c : '#d9dde2', talla: 1 + u(2), via: u(3), caida: u(3), aler: fuerte ? 2 + u(3) : u(3), kit: fuerte ? 1 + u(2) : u(2), esc: 1 + u(5), cris: u(3), neon: R() < .45 ? c : null, vin: R() < .5 ? 1 + u(6) : 0, vcol: VIVOS[u(VIVOS.length)], bajo: R() < .4 ? 1 + u(3) : 0 }; }
 export function creaFlota(g, op) {
   const SERIE = { pleya: [1.12, -1.75, 1.08], horiz: [1.025, -1.8, .99], zaeta: [1.0, -1.75, .98] }; // coches con alerón de fábrica: desde qué altura y hacia atrás de dónde está, y la altura del maletero. Al montar otro, el suyo no se pinta
-  const M = {}, vivos = new Map(), expo = new Map(), cola = [...NOMBRES], L = new T.Vector3(), tactil = op.recorta, cargador = new T.GLTFLoader().setMeshoptDecoder(T.MeshoptDecoder);
+  const M = {}, vivos = new Map(), expo = new Map(), pedidos = new Set(), cola = ['conquer', 'riverside', ...NOMBRES.filter((n) => n !== 'conquer' && n !== 'riverside' && !EXCLUSIVOS.includes(n))], /* las patrullas, primero */ L = new T.Vector3(), tactil = op.recorta, cargador = new T.GLTFLoader().setMeshoptDecoder(T.MeshoptDecoder);
   const cie = { value: 1 }; let pidiendo = 0, lento = 0, yo = null, otros = [], amigos = {};
 
   function llega(n, glb) {
@@ -45,6 +50,8 @@ export function creaFlota(g, op) {
   }
   function pide() { while (pidiendo < 3 && cola.length) { const n = cola.shift(); pidiendo++; cargador.load(`${DIR}${n}${tactil ? '-m' : ''}.glb`, (x) => { pidiendo--; llega(n, x); }, undefined, (e) => { pidiendo--; console.warn('Next, coche no disponible', n, e); }); } }
 
+  /** Pide un exclusivo si aún no está. Devuelve si ya se puede usar. */
+  const trae = (n) => { if (M[n]) return true; if (EXCLUSIVOS.includes(n) && !pedidos.has(n)) { pedidos.add(n); cola.unshift(n); pide(); } return false; };
   /** En el móvil los coches van sin interior: el tuyo lo pide al ponerte en primera persona. */
   function interior(n) {
     const e = M[n]; if (!e || e.geos.cerca || e.pide) return; e.pide = 1;
@@ -53,9 +60,26 @@ export function creaFlota(g, op) {
 
   /** ¿Está ya su foto en la gráfica? Antes de eso saldría negro: se espera con el coche de siempre. */
   const pintado = (e) => !e.mapa || e.mapa.version > 0;
-  function material(e, color, vidrio) {
+  /** Rotulación de servicio en una sola imagen: costado arriba, vista desde el techo abajo. Parecida a la de verdad, sin copiar emblemas oficiales. */
+  const libreas = {};
+  function librea(gc) {
+    const k = gc ? 'gc' : 'pl'; if (libreas[k]) return libreas[k]; const cv = document.createElement('canvas'); cv.width = 1024; cv.height = 1152; const x = cv.getContext('2d'), A = gc ? '#0f5a35' : '#123f9c', B = gc ? '#d7e021' : '#ffd400', letra = (t, X, Y, px, c, w) => { x.font = `italic 900 ${px}px "Barlow Condensed","Arial Narrow",Arial,sans-serif`; x.fillStyle = c; x.fillText(t, X, Y, w); }; x.textAlign = 'center'; x.textBaseline = 'middle';
+    const escudo = (X, Y, s) => { x.fillStyle = B; x.beginPath(); for (let i = 0; i < 16; i++) { const a = i / 16 * 6.283, r = i % 2 ? s * .72 : s; x.lineTo(X + Math.sin(a) * r, Y - Math.cos(a) * r); } x.fill(); x.fillStyle = A; x.beginPath(); x.arc(X, Y, s * .55, 0, 7); x.fill(); x.fillStyle = '#fff'; x.beginPath(); for (let i = 0; i < 10; i++) { const a = i / 10 * 6.283, r = s * (i % 2 ? .15 : .36); x.lineTo(X + Math.sin(a) * r, Y - Math.cos(a) * r); } x.fill(); };
+    x.fillStyle = '#f5f6f4'; x.fillRect(0, 0, 1024, 1152);
+    for (const [y0, X] of [[0, (v) => v], [384, (v) => 1024 - v]]) { // los dos costados: v va del morro (0) a la cola (1024)
+      const banda = (c, ...P) => { x.fillStyle = c; x.beginPath(); for (const [u, v] of P) x.lineTo(X(u), y0 + v); x.fill(); }, tira = (c, v, h) => banda(c, [0, v], [1024, v], [1024, v + h], [0, v + h]);
+      if (gc) { banda(A, [0, 262], [330, 186], [1024, 186], [1024, 326], [0, 326]); tira(B, 328, 11); banda(B, [0, 246], [330, 170], [1024, 170], [1024, 181], [332, 181], [0, 257]); letra('GUARDIA CIVIL', X(560), y0 + 248, 84, '#fff', 390); }
+      else { for (let i = 0; i < 26; i++) for (let j = 0; j < 2; j++) if ((i + j) % 2) { x.fillStyle = A; x.fillRect(i * 40, y0 + 266 + j * 21, 40, 21); } tira(A, 188, 78); tira(B, 177, 9); tira(B, 309, 8); letra('POLICÍA LOCAL', X(560), y0 + 220, 62, '#fff', 390); letra('SAN MARTÍN DE VALDEIGLESIAS', X(560), y0 + 255, 21, '#fff', 380); }
+      escudo(X(282), y0 + 244, 42); letra(gc ? '062' : '092', X(862), y0 + 240, 62, '#fff', 110);
+    }
+    if (gc) { x.fillStyle = A; x.fillRect(0, 768, 215, 384); } for (const [X, t, px, c, w] of [[130, gc ? 'GUARDIA CIVIL' : 'POLICÍA', 62, gc ? '#fff' : A, 250], [600, gc ? 'GC 28' : 'PL 07', 100, A, 260]]) { x.save(); x.translate(X, 960); x.rotate(-Math.PI / 2); letra(t, 0, 0, px, c, w); x.restore(); } // capó y techo
+    const t = new T.CanvasTexture(cv); t.colorSpace = T.SRGBColorSpace; t.anisotropy = op.directo ? 2 : 8; document.fonts?.load('900 40px "Barlow Condensed"').then(() => { }); return libreas[k] = t;
+  }
+  /** La misma chapa, pero con un vinilo entero por encima. Cada combinación se pinta una vez. */
+  const vestidos = new Map(); function vestido(m, n) { const k = [m.vin, m.pint, m.vcol, n].join('|'); let t = vestidos.get(k); if (!t) { t = new T.CanvasTexture(pinta(m.vin, m.pint || '#d9d9d2', m.vcol || '#ffd23f', n)); t.colorSpace = T.SRGBColorSpace; t.anisotropy = op.directo ? 2 : 8; vestidos.set(k, t); if (vestidos.size > 6) { const [k0, t0] = vestidos.entries().next().value; t0.dispose(); vestidos.delete(k0); } } return t; }
+  function material(e, color, vidrio, servicio = null, previo = null) {
     const mc = g.matCar, comun = { map: e.mapa, vertexColors: true, transparent: vidrio, opacity: vidrio ? .5 : 1, depthWrite: !vidrio, side: vidrio ? T.DoubleSide : T.FrontSide }, simple = op.directo, m = simple ? new T.MeshLambertMaterial(comun) : new T.MeshStandardMaterial({ map: e.mapa, vertexColors: true, roughness: vidrio ? .06 : .7, metalness: 0, envMap: mc.envMap, envMapIntensity: mc.envMapIntensity, transparent: vidrio, opacity: vidrio ? .5 : 1, depthWrite: !vidrio, side: vidrio ? T.DoubleSide : T.FrontSide });
-    const u = m.userData.u = { nxEje: e.uEje, nxBis: e.uBis, nxMov: { value: new T.Vector4(0, 0, 0, 0) }, nxPint: { value: new T.Color(color) }, nxLuz: { value: new T.Vector3(0, 0, 1) }, nxRu: { value: new T.Vector4(1, 0, 0, 0) }, nxLl: { value: new T.Vector4(0, 0, 0, 0) }, nxAc: { value: new T.Vector3(.24, .18, 0) }, nxVi: { value: new T.Vector4(0, 0, 0, 0) }, nxRo: { value: new T.Vector2(0, 0) }, nxDi: e.uDi, nxAl: { value: 0 } };
+    const u = m.userData.u = previo ?? { nxEje: e.uEje, nxBis: e.uBis, nxMov: { value: new T.Vector4(0, 0, 0, 0) }, nxPint: { value: new T.Color(color) }, nxLuz: { value: new T.Vector3(0, 0, 1) }, nxRu: { value: new T.Vector4(1, 0, 0, 0) }, nxLl: { value: new T.Vector4(0, 0, 0, 0) }, nxAc: { value: new T.Vector3(.24, .18, 0) }, nxVi: { value: new T.Vector4(0, 0, 0, 0) }, nxRo: { value: new T.Vector2(0, 0) }, nxDi: e.uDi, nxAl: { value: 0 } }; if (servicio) { u.nxLb = { value: servicio.isTexture ? servicio : librea(servicio === 'gc') }; u.nxLg = { value: new T.Vector2(e.largo, e.alto) }; }
     m.onBeforeCompile = (sh) => {
       Object.assign(sh.uniforms, u);
       sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\n' + VERT).replace('#include <beginnormal_vertex>', '#include <beginnormal_vertex>\nnxPieza(); objectNormal=nxM*objectNormal;').replace('#include <begin_vertex>', '#include <begin_vertex>\ntransformed-=nxC; if(nxR>.5) transformed.yz*=nxRu.x; transformed=nxM*transformed+nxC; if(nxR>.5){ transformed.x+=nxRu.y*sign(nxC.x); transformed.y+=nxC.y*(nxRu.x-1.); } else transformed.y+=nxRu.w; if(nxRt>.5) transformed=vec3(0.,.4,0.);');
@@ -79,7 +103,9 @@ float nxVinilo(vec3 p,float t){ float x=abs(p.x),z=p.z/nxDi.z,y=p.y/nxDi.y;
     };
     if (simple) { const an = m.onBeforeCompile; m.onBeforeCompile = (sh) => { an(sh); // sin mapa de entorno: un cielo de dos tonos reflejado en chapa y cristal
       sh.fragmentShader = sh.fragmentShader.replace('#include <opaque_fragment>', 'if(nxT>.5){ vec3 V=normalize(vViewPosition),re=(vec4(reflect(-V,normal),0.)*viewMatrix).xyz; float f=1.-max(dot(normal,V),0.); outgoingLight+=mix(vec3(.12,.115,.1),vec3(.62,.7,.8),smoothstep(-.05,.45,re.y))*(.07+.55*f*f*f)*nxLuz.z*nxCi; }\n#include <opaque_fragment>').replace('#include <common>', '#include <common>\nuniform float nxCi;'); sh.uniforms.nxCi = cie; }; }
-    m.customProgramCacheKey = () => (simple ? 'L' : '') + 'nxCoche' + (vidrio ? 'V' : '') + (e.serie ?? ''); window.STREET.mats.push(m); return m;
+    if (servicio) { const an = m.onBeforeCompile; m.onBeforeCompile = (sh) => { an(sh); sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nuniform sampler2D nxLb; uniform vec2 nxLg;').replace('if(nxVi.w>.5) q=mix(q,nxVi.rgb,nxVinilo(nxP,nxVi.w));', `vec3 nF=normalize(cross(dFdx(nxP),dFdy(nxP))); nF=abs(nF); float lz=clamp(.5-nxP.z/nxLg.x,.005,.995); vec2 dU=dFdx(nxP.zy)/vec2(nxLg.x,nxLg.y),dV=dFdy(nxP.zy)/vec2(nxLg.x,nxLg.y);
+ dU.y/=3.; dV.y/=3.; if(nF.x>.5){ bool der=nxP.x>0.; float h=clamp(nxP.y/nxLg.y,.01,.99); if(!der){ dU.x=-dU.x; dV.x=-dV.x; } q=textureGrad(nxLb,vec2(der?lz:1.-lz,(der?.66667:.33333)+h/3.),dU,dV).rgb; } else if(nF.y>.55&&nxP.y>nxLg.y*.4){ q=textureGrad(nxLb,vec2(lz,.16667-clamp(nxP.x/1.9,-.49,.49)/3.),dU,dV).rgb; }`); }; }
+    m.customProgramCacheKey = () => (servicio ? 'S' : '') + (simple ? 'L' : '') + 'nxCoche' + (vidrio ? 'V' : '') + (e.serie ?? ''); window.STREET.mats.push(m); return m;
   }
   // ---- piezas del taller ----
   const negro = new T.MeshStandardMaterial({ color: '#111216', roughness: .38, metalness: .25 }), caja = (G, w, h, d, x, y, z, m = negro, rx = 0) => { const o = new T.Mesh(new T.BoxGeometry(w, h, d), m); o.position.set(x, y, z); o.rotation.x = rx; o.castShadow = true; G.add(o); return o; };
@@ -87,14 +113,15 @@ float nxVinilo(vec3 p,float t){ float x=abs(p.x),z=p.z/nxDi.z,y=p.y/nxDi.y;
   function monta(c, m) {
     const F = c.nxF; if (!F || !m) return; const e = F.e, u = F.mat.userData.u, q = JSON.stringify(m); if (F.montado === q) return; F.montado = q;
     if (m.pint) { F.look[1] = m.pint; u.nxPint.value.set(m.pint); } u.nxAc.value.set(...(ACABADOS[m.acab] ?? ACABADOS.brillo)); const co = new T.Color(m.vcol || '#ffffff'); u.nxVi.value.set(co.r, co.g, co.b, m.vin || 0);
+    { const v = esLibrea(m.vin), M0 = F.lisa ?? F.mat; if (v) { const tx = vestido({ ...m, pint: m.pint || F.look[1] }, (m.placa ?? '').replace(/\D/g, '').slice(0, 2) || '28'); if (!F.lisa) { F.lisa = F.mat; F.mat = material(e, F.look[1], false, tx, u); c.mesh.traverse((o) => { if (o.material === F.lisa) o.material = F.mat; }); } else u.nxLb.value = tx; } else if (F.lisa) { const q0 = F.mat; c.mesh.traverse((o) => { if (o.material === q0) o.material = M0; }); F.mat = M0; F.lisa = null; const S1 = window.STREET.mats, i = S1.indexOf(q0); if (i >= 0) S1.splice(i, 1); q0.dispose(); } }
     if (m.llanta) { co.set(m.llanta); u.nxLl.value.set(co.r, co.g, co.b, 1); } else u.nxLl.value.set(0, 0, 0, 0);
     const baja = [.12, 0, -.055, -.095][(m.alto ?? 0) + 1]; u.nxRu.value.set(1 + .06 * (m.talla || 0), .035 * (m.via || 0), .06 * (m.caida || 0), baja); F.tinte = [.5, .74, .94][m.cris || 0]; if (F.vid) F.vid.material.opacity = F.tinte;
-    if (F.kit) { c.mesh.remove(F.kit); F.kit.traverse((o) => o.geometry?.dispose()); } const G = F.kit = new T.Group(), L = e.largo, W = e.ancho; G.position.y = baja; G.userData.nx = 1;
+    F.tubos = null; if (F.kit) { c.mesh.remove(F.kit); F.kit.traverse((o) => o.geometry?.dispose()); } const G = F.kit = new T.Group(), L = e.largo, W = e.ancho; G.position.y = baja; G.userData.nx = 1;
     F.mat.userData.u.nxAl.value = m.aler ? 1 : 0; if (m.aler) { const y = e.cola, z = -L / 2 + .2, w = Math.min(W * .84, 1.6), chapa = new T.MeshStandardMaterial({ color: m.pint || F.look[1], roughness: .3, metalness: .2 });
       if (m.aler === 1) caja(G, w, .035, .2, 0, y + .03, z + .02, chapa, .28); else { const h = [0, 0, .16, .3, .3][m.aler]; for (const x of [-1, 1]) caja(G, .035, h + .06, .16, x * w * .34, y + h / 2, z + .06); caja(G, w, .03, .28, 0, y + h + .03, z, m.aler === 2 ? chapa : negro, .16); if (m.aler > 2) for (const x of [-1, 1]) caja(G, .025, .2, .34, x * w / 2, y + h + .02, z); if (m.aler === 4) caja(G, w, .025, .14, 0, y + h + .15, z - .1, chapa, .42); } }
     if (m.kit) { const a = e.ejes[0], b = e.ejes[2], z0 = (a?.[2] ?? 1.2) - (a?.[3] ?? .3) - .08, z1 = (b?.[2] ?? -1.2) + (b?.[3] ?? .3) + .08; for (const x of [-1, 1]) caja(G, .1, .09, z0 - z1, x * W * .425, .2, (z0 + z1) / 2); if (m.kit > 1) { caja(G, W * .6, .025, .3, 0, .18, L / 2 - .16); caja(G, W * .78, .025, .3, 0, .18, L / 2 - .32); caja(G, W * .6, .1, .2, 0, .22, -L / 2 + .12); for (let i = -2; i < 3; i++) caja(G, .02, .13, .24, i * .16, .2, -L / 2 + .1); } }
     if (m.esc) { // tubo de escape: se ve, y cambia el sonido (sonido.js)
-      const met = new T.MeshStandardMaterial({ color: m.esc === 3 ? '#b7a6d8' : '#d9dde2', roughness: .22, metalness: .75 }), hueco = new T.MeshBasicMaterial({ color: '#050505' }), pon = (x, y, z, r, l, lado = 0) => { const a = new T.Mesh(new T.CylinderGeometry(r, r * .94, l, 14, 1, true).rotateX(Math.PI / 2), met), b = new T.Mesh(new T.CircleGeometry(r * .86, 14).rotateY(Math.PI), hueco); met.side = T.DoubleSide; b.position.z = -l / 2 + .03; const q = new T.Group(); q.add(a, b); q.position.set(x, y, z); q.rotation.y = lado; G.add(q); };
+      const met = new T.MeshStandardMaterial({ color: m.esc === 3 ? '#b7a6d8' : '#d9dde2', roughness: .22, metalness: .75 }), hueco = new T.MeshBasicMaterial({ color: '#050505' }), pon = (x, y, z, r, l, lado = 0) => { const a = new T.Mesh(new T.CylinderGeometry(r, r * .94, l, 14, 1, true).rotateX(Math.PI / 2), met), b = new T.Mesh(new T.CircleGeometry(r * .86, 14).rotateY(Math.PI), hueco); met.side = T.DoubleSide; b.position.z = -l / 2 + .03; const q = new T.Group(); q.add(a, b); q.position.set(x, y, z); q.rotation.y = lado; (F.tubos ??= []).push(q); G.add(q); };
       const z = -L / 2 + .06, y = .27; if (m.esc === 1) for (const x of [-1, 1]) pon(x * W * .3, y, z, .05, .3); else if (m.esc === 2) pon(W * .27, y + .01, z, .095, .42); else if (m.esc === 3) for (const x of [-1, 1]) pon(x * W * .28, y + .01, z, .085, .42); else if (m.esc === 4) for (const x of [-1, 1]) for (const q of [0, .15]) pon(x * (W * .3 - q), y, z, .062, .34); else for (const x of [-1, 1]) for (const q of [0, .16]) pon(x * W * .45, .2, -.5 - q, .05, .24, x > 0 ? -Math.PI / 2 : Math.PI / 2);
     }
     if (m.vin === 7 || m.vin === 8) {
@@ -111,7 +138,7 @@ float nxVinilo(vec3 p,float t){ float x=abs(p.x),z=p.z/nxDi.z,y=p.y/nxDi.y;
       G.add(cap);
     }
     if (m.neon) { F.neonT ??= brillo(); const n = new T.Mesh(new T.PlaneGeometry(W + 1.5, L + 1.4).rotateX(-Math.PI / 2), new T.MeshBasicMaterial({ map: F.neonT, color: m.neon, transparent: true, opacity: .95, blending: T.AdditiveBlending, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -6, polygonOffsetUnits: -6 })); n.position.y = .035 - baja; G.add(n); }
-    c.mesh.add(G); c.nxNeon = m.neon || null;
+    yermo(G, e, m); c.mesh.add(G); c.nxNeon = m.neon || null;
     const pl = c.mesh.children.filter((o) => o.geometry?.parameters?.width === .52); for (const o of pl) { o.userData.y0 ??= o.position.y; o.position.y = o.userData.y0 + baja; if (m.placa) { o.userData.m0 ??= o.material; o.material = placa(m.placa); } else if (o.userData.m0) o.material = o.userData.m0; }
   }
   let nt = null; const placas = {}, marcasJ = {}, brillo = () => { if (nt) return nt; const cv = document.createElement('canvas'); cv.width = cv.height = 64; const x = cv.getContext('2d'), im = x.createImageData(64, 64); for (let j = 0; j < 64; j++) for (let i = 0; i < 64; i++) { const u = Math.max(0, Math.abs(i / 31.5 - 1) - .5) / .5, v = Math.max(0, Math.abs(j / 31.5 - 1) - .72) / .28, a = Math.max(0, 1 - Math.hypot(u, v)), k = (j * 64 + i) * 4; im.data[k] = im.data[k + 1] = im.data[k + 2] = 255 * a * a; im.data[k + 3] = 255; } x.putImageData(im, 0, 0); return nt = new T.CanvasTexture(cv); };
@@ -133,7 +160,7 @@ float nxVinilo(vec3 p,float t){ float x=abs(p.x),z=p.z/nxDi.z,y=p.y/nxDi.y;
 
   /** Le pone carrocería a un coche del juego (o a uno de exposición). */
   function viste(c) {
-    const me = c.mesh, geo = me.geometry, cg = geo?.userData.cg, S = window.STREET; if (!S?.ready || (c.real && !c.police) || c.burnt || c.bike || c.isTruck || c.agua || c.aire || c.tren) return;
+    const me = c.mesh, geo = me.geometry, cg = geo?.userData.cg, S = window.STREET; if (!S?.ready || (c.real && !c.police) || c.burnt || c.bike || c.isTruck || c.agua || c.tanque || c.aire || c.tren) return;
     let color, tipo, az; const is = S.list.findIndex((m) => m.geo === geo);
     if (c.police) { c.nxQ ??= [c.kind === 'gc' ? 'conquer' : 'riverside', '#f3f4f2']; tipo = 'civil'; az = 0; }
     else if (is >= 0) { tipo = c.vk ?? 'civil'; az = c.hueco ? Math.abs(Math.sin(c.x * 12.9 + c.z * 78.2) * 437.5) % 1 : Math.random(); color = CHAPAS[Math.floor((az * 97.31 % 1) * CHAPAS.length)]; }
@@ -141,8 +168,8 @@ float nxVinilo(vec3 p,float t){ float x=abs(p.x),z=p.z/nxDi.z,y=p.y/nxDi.y;
     else return;
     if (!c.nxQ && tipo === 'civil' && !c.ownId && !c.mine && g.zonaCara?.(c)) c.nxQ = [CAROS[Math.random() * CAROS.length | 0], color]; // por Costa de Madrid solo andan cochazos
     if (!c.mods && !c.ownId && !c.mine && !c.police && tipo === 'civil' && c.mode !== 'nx' && !c.nxEsp && Math.random() < .16) c.mods = { nx: preparado() };
-    let n = c.nxQ?.[0] ?? elige(tipo, az); if (c.nxQ) color = c.nxQ[1]; if (!M[n]) { if (cola.length || pidiendo) return; n = Object.keys(M)[0]; if (!n) return; } if (!pintado(M[n])) { c.nxQ = [n, color]; c.nxEsp = true; return; }
-    const e = M[n], mat = material(e, color, false), F = c.nxF = { n, e, geo0: geo, mat0: me.material, mat, vid: null, look: [n, color], col: c.col, giro: 0, luz: 0, pue: 0, roto: c.nxRoto ??= [0, 0], nivel: '' };
+    let n = c.nxQ?.[0] ?? elige(tipo, az); if (c.nxQ) color = c.nxQ[1]; if (!trae(n)) { if (cola.length || pidiendo) return; n = Object.keys(M)[0]; if (!n) return; } if (!pintado(M[n])) { c.nxQ = [n, color]; c.nxEsp = true; return; }
+    const e = M[n], mat = material(e, color, false, c.police ? c.kind : null), F = c.nxF = { n, e, geo0: geo, mat0: me.material, mat, vid: null, look: [n, color], col: c.col, giro: 0, luz: 0, pue: 0, roto: c.nxRoto ??= [0, 0], nivel: '' };
     me.material = mat; me.geometry = e.geos.lejos; vivos.set(c, F);
     for (const o of me.children) if (o.geometry?.parameters?.width === .52) { const k = o.position.z > 0 ? 1 : 0; o.position.z = e.placa[k]; }
     if (c.police) patrulla(c, F);
@@ -150,18 +177,20 @@ float nxVinilo(vec3 p,float t){ float x=abs(p.x),z=p.z/nxDi.z,y=p.y/nxDi.y;
   }
   /** Coche patrulla: franja de cuadros y puente de luces a la altura del techo. */
   function patrulla(c, F) {
-    F.mat.userData.u.nxVi.value.set(...(F.n === 'conquer' ? [.02, .2, .09] : [.02, .07, .36]), 7); const G = F.kit = new T.Group(); G.userData.nx = 1; const y = F.e.alto; caja(G, 1.1, .1, .24, 0, y + .05, -.1); c.mesh.add(G);
+    const G = F.kit = new T.Group(); G.userData.nx = 1; const y = F.e.alto; caja(G, 1.1, .1, .24, 0, y + .05, -.1); c.mesh.add(G);
     if (c.lA) { c.realTop = y + .09; c.lA.parent.position.y = c.realTop; c.lA.parent.position.z = -.1; for (const l of [c.lA, c.lB]) l.scale.set(.42, .1, .22); c.lA.position.x = -.3; c.lB.position.x = .3; }
   }
-  function suelta(c) { const F = c.nxF; if (!F) return; if (F.kit) c.mesh.remove(F.kit); if (F.vid) { c.mesh.remove(F.vid); quitaMat(F.vid.material); } quitaMat(F.mat); vivos.delete(c); c.nxF = null; }
+  function suelta(c) { const F = c.nxF; if (!F) return; if (F.kit) c.mesh.remove(F.kit); if (F.vid) { c.mesh.remove(F.vid); quitaMat(F.vid.material); } quitaMat(F.mat); if (F.lisa) quitaMat(F.lisa); vivos.delete(c); c.nxF = null; }
 
   function anima(c, F, cam, dt, noche, bollo) {
     const me = c.mesh, u = F.mat.userData.u, d = me.visible ? L.copy(me.position).distanceTo(cam.position) : 1e9; if (d > 260) return;
-    const dentro1 = c === g.player.car && window.__next?.vista?.primera; if (dentro1) interior(F.n); const q = dentro1 && F.e.geos.cerca ? 'cerca' : tactil ? (d < (op.directo ? 13 : 32) ? 'medio' : 'lejos') : op.nivel === 'alto' || op.ultra ? (d < (F.nivel === 'cerca' ? 30 : 26) ? 'cerca' : d < 75 ? 'medio' : 'lejos') : d < (c === g.player.car ? 34 : F.nivel === 'cerca' ? 15 : 13) ? 'cerca' : d < 45 ? 'medio' : 'lejos';
+    const dentro1 = c === g.player.car && window.__next?.vista?.primera; if (dentro1) interior(F.n); else if (tactil && !op.directo && window.__next?.robo?.sub?.c === c && c.nxF === F) interior(F.n); const q = dentro1 && F.e.geos.cerca ? 'cerca' : tactil ? (d < (op.directo ? 13 : 32) ? 'medio' : 'lejos') : op.nivel === 'alto' || op.ultra ? (d < (F.nivel === 'cerca' ? 30 : 26) ? 'cerca' : d < 75 ? 'medio' : 'lejos') : d < (c === g.player.car ? 34 : F.nivel === 'cerca' ? 15 : 13) ? 'cerca' : d < 45 ? 'medio' : 'lejos';
     if (!bollo && F.nivel !== q) { F.nivel = q; me.geometry = F.e.geos[q]; }
     const cerca = me.geometry === F.e.geos.cerca || (bollo && F.nivel === 'cerca');
     if (cerca && !F.vid) { F.vid = new T.Mesh(F.e.geos.cristal, material(F.e, F.look[1], true)); F.vid.material.userData.u.nxMov = u.nxMov; F.vid.material.userData.u.nxLuz = u.nxLuz; F.vid.material.userData.u.nxRu = u.nxRu; F.vid.material.userData.u.nxRo = u.nxRo; F.vid.material.opacity = F.tinte ?? .5; F.vid.renderOrder = 2; me.add(F.vid); }
     if (F.vid) F.vid.visible = cerca;
+    if (c.matriculas) { const v = d < (op.directo ? 18 : op.recorta ? 34 : 90); if (c.matriculas[0].visible !== v) c.matriculas[0].visible = c.matriculas[1].visible = v; }
+    if (F.tubos) { const v = d < (op.directo ? 16 : op.recorta ? 30 : 70); if (F.tubos[0].visible !== v) for (const q of F.tubos) q.visible = v; } // de lejos no se distinguen y son dos dibujos cada uno
     if (c.col !== F.col) { F.col = c.col; if (/^#/.test(c.col || '')) { F.look[1] = c.col; u.nxPint.value.set(c.col); } }
     const fw = c.vx === undefined ? 0 : c.vx * Math.sin(c.yaw) + c.vz * Math.cos(c.yaw), mio = c === g.player.car;
     F.giro = (F.giro + fw * dt / .3) % PI2; let vol = c.steer || 0; if (c.mode === 'road' && dt) { const w = Math.atan2(Math.sin(c.yaw - (F.yaw ?? c.yaw)), Math.cos(c.yaw - (F.yaw ?? c.yaw))) / dt; F.yaw = c.yaw; F.vol = (F.vol ?? 0) + (Math.max(-.5, Math.min(.5, Math.atan(w * 2.6 / Math.max(2, Math.abs(fw))))) - (F.vol ?? 0)) * Math.min(1, dt * 6); vol = F.vol; }
@@ -170,17 +199,19 @@ float nxVinilo(vec3 p,float t){ float x=abs(p.x),z=p.z/nxDi.z,y=p.y/nxDi.y;
   }
 
   // ---- gente dentro: el protagonista en su coche y los conductores que se ven de cerca ----
-  const RES = { ace: [.36, .27, -.18], furgon: [.45, .75, .95], lct: [.5, .98, 1.75] };
+  const SE = [], RES = { ace: [.36, .27, .1], furgon: [.45, .75, .95], lct: [.5, .98, 1.75] };
+  /** El asiento de quien conduce, arrimado al volante: [x, y, z]. Se calcula una vez por modelo. */
+  const sitios = {}, sitio = (c) => sitios[c.nxF.n] ??= (() => { const e = c.nxF.e, n = c.nxF.n, R = RES[n], v = VOLANTE[n], z = R?.[2] ?? (e.puerta ? e.puerta[1] - .95 : -.25); return [v ? v[0] : R?.[0] ?? e.ancho * .205, R?.[1] ?? Math.max(-.02, e.alto - 1.27), v ? arrima(z, v[2]) : z, !!v]; })();
   function sienta(p, c, plaza = 0) { // 0 conductor, 1 copiloto, 2 detrás
-    const e = c.nxF.e, z = RES[c.nxF.n]?.[2] ?? (e.puerta ? e.puerta[1] - .95 : -.25), x = RES[c.nxF.n]?.[0] ?? e.ancho * .205, y = RES[c.nxF.n]?.[1] ?? Math.max(-.02, e.alto - 1.27);
+    const [x, y, z] = sitio(c);
     if (p.parent !== c.mesh) c.mesh.add(p); c.mesh.userData.conGente = true; p.position.set(plaza ? -x : x, y, plaza > 1 ? z - .85 : z); p.rotation.set(0, 0, 0); p.scale.setScalar(p.userData.sk && !p.userData.sk.on ? .001 : .94); p.userData.seatHip = .34; p.userData.pose = 'Drive'; p.visible = true;
     const b = p.userData.sk?.bones, k = y < .1 ? .001 : 1; for (const h of [b?.calf_l, b?.calf_r]) if (h && h.scale.x !== k) h.scale.setScalar(k); // en un deportivo no caben las piernas y asomaban por debajo del suelo
   }
   const persona = (l) => { const p = g.personMesh(l[0], l[1], l[2], l[3], { ...(l[4] || {}) }); p.userData.pose = 'Drive'; return p; };
   function dentro(cam) {
-    const pc = g.player.car, hay = pc?.nxF && !tactil && pc.nxF.vid?.visible;
+    const pc = g.player.car, hay = pc?.nxF && (window.__next?.volante?.visto || !tactil && pc.nxF.vid?.visible);
     if (hay && op.vecinos) { if (!yo) { yo = persona(g.player.g.userData.look); yo.userData.heroe = true; } sienta(yo, pc); } else if (yo) yo.visible = false;
-    g.allies.forEach((a, i) => { const k = a.c.id; if (hay && !amigos[k]) { const l = a.c.look || ['#888', '#e0ac83', '#333', '#222']; amigos[k] = persona([l[0], l[1], l[2], l[3], a.c.opt]); } if (hay) sienta(amigos[k], pc, i + 1); }); for (const k in amigos) if (!hay || !g.allies.some((a) => a.c.id === k)) amigos[k].visible = false;
+    g.allies.forEach((a, i) => { const k = a.c.id; if (hay && !amigos[k]) { const l = a.c.look || ['#888', '#e0ac83', '#333', '#222']; amigos[k] = persona([l[0], l[1], l[2], l[3], a.c.opt]); } if (hay && !tactil) sienta(amigos[k], pc, i + 1); }); for (const k in amigos) if (!hay || !g.allies.some((a) => a.c.id === k)) amigos[k].visible = false;
     if (tactil) return;
     const L2 = []; for (const [c, F] of vivos) if (c !== pc && c.driver && c.mode !== 'parked' && F.vid?.visible && F.nivel === 'cerca') L2.push(c); L2.sort((a, b) => Math.hypot(a.x - cam.position.x, a.z - cam.position.z) - Math.hypot(b.x - cam.position.x, b.z - cam.position.z)); L2.length = Math.min(3, L2.length);
     for (const o of otros) if (!L2.includes(o.c)) { o.c = null; o.p.visible = false; }
@@ -188,20 +219,20 @@ float nxVinilo(vec3 p,float t){ float x=abs(p.x),z=p.z/nxDi.z,y=p.y/nxDi.y;
   }
 
   const api = {
-    M, monta, NOMBRE, vistela: (c) => { if (c && !c.nxF) viste(c); }, /** Quién conduce una malla suelta (los amigos de la sala). Lo pone salas.js. */ quien: null,
+    M, monta, NOMBRE, sitio, get yo() { return yo; }, /** Quién va al volante de los coches de alrededor: [persona, coche]. */ sentados() { SE.length = 0; for (const o of otros) if (o.c && o.p.visible) SE.push(o.par ??= [o.p, o.c]) && (o.par[1] = o.c); return SE; }, vistela: (c) => { if (c && !c.nxF) viste(c); }, /** Quién conduce una malla suelta (los amigos de la sala). Lo pone salas.js. */ quien: null,
     /** Al cambiar de calidad cambian los materiales: se vuelven a vestir todos. */
     rehace() { for (const [c, F] of [...vivos]) { c.mesh.geometry = F.geo0; c.mesh.material = F.mat0; suelta(c); } expo.clear(); },
     /** Un coche suelto para mirarlo: escaparate, fotos y pruebas. */
     muestra(n, color, abierta = 0) { const e = M[n], m = material(e, color, false), o = new T.Mesh(e.geos.cerca ?? e.geos.medio, m), v = e.geos.cristal && new T.Mesh(e.geos.cristal, material(e, color, true)); m.userData.u.nxMov.value.set(0, .3, abierta, abierta); if (v) { v.material.userData.u.nxMov = m.userData.u.nxMov; v.renderOrder = 2; o.add(v); } o.castShadow = true; return o; },
     /** Saca un coche concreto al lado del jugador y lo sube. */
-    saca(n, color) { if (!M[n]) return null; const p = g.player, r = g.nearSeg(p.x, p.z, 60), c = g.makeCar('civil', color); c.nxQ = [n, color]; const sp = g.CARSHOP.find((q) => q.nx === n); if (sp) { c.acc = sp.acc; c.max = sp.max; } if (r) { c.x = r.s.ax + r.s.dx * r.t; c.z = r.s.az + r.s.dz * r.t; c.yaw = Math.atan2(r.s.dx, r.s.dz); } else { c.x = p.x + 3; c.z = p.z; } c.mode = 'parked'; c.secOk = true; g.placeCar(c); viste(c); if (p.car) { p.car.mode = 'parked'; p.car.driver = false; p.car = null; } g.montar(c); return c; }, get n() { return { modelos: Object.keys(M).length, vestidos: vivos.size, expo: expo.size }; },
+    saca(n, color, aparcado = false) { if (!trae(n)) return null; const p = g.player, r = g.nearSeg(p.x, p.z, 60), c = g.makeCar('civil', color); c.nxQ = [n, color]; const sp = g.CARSHOP.find((q) => q.nx === n); if (sp) { c.acc = sp.acc; c.max = sp.max; } if (r) { c.x = r.s.ax + r.s.dx * r.t; c.z = r.s.az + r.s.dz * r.t; c.yaw = Math.atan2(r.s.dx, r.s.dz); } else { c.x = p.x + 3; c.z = p.z; } c.mode = 'parked'; c.secOk = true; g.placeCar(c); viste(c); if (aparcado) return c; if (p.car) { p.car.mode = 'parked'; p.car.driver = false; p.car = null; } g.montar(c); return c; }, get n() { return { modelos: Object.keys(M).length, vestidos: vivos.size, expo: expo.size }; },
     antes(dt, cam, noche, coches) {
       if (!op.flota) { if (vivos.size) for (const [c, F] of [...vivos]) { c.mesh.geometry = F.geo0; c.mesh.material = F.mat0; suelta(c); } return; }
       cie.value = 1 - noche * .85; if (cola.length && pidiendo < 3) pide();
       for (const c of g.cars) {
         const F = c.nxF; if (!F) { viste(c); continue; }
         const bollo = coches.est.get(c)?.geo === c.mesh.geometry, mia = bollo || c.mesh.geometry.userData.nx === F.n;
-        if (c.burnt) { if (!F.quemado) { F.quemado = 1; if (F.vid) F.vid.visible = false; c.mesh.geometry = F.e.geos.medio; c.mesh.material = F.mat; F.mat.userData.u.nxLuz.value.set(0, 0, .07); F.pue = 0; } continue; } // calcinado: la misma carrocería, negra
+        if (c.burnt) { if (!F.quemado) { F.quemado = 1; if (F.vid) F.vid.visible = false; c.mesh.geometry = F.e.geos.medio; c.mesh.material = F.mat; F.mat.userData.u.nxLuz.value.set(0, 0, .07); F.mat.userData.u.nxPint.value.set('#1c1916'); F.mat.userData.u.nxVi.value.w = 0; F.mat.userData.u.nxLl.value.w = 0; F.pue = 0; } continue; } // calcinado: la misma carrocería, negra
         if (!mia || c.mesh.material !== F.mat) { suelta(c); viste(c); continue; }
         anima(c, F, cam, dt, noche, bollo);
       }

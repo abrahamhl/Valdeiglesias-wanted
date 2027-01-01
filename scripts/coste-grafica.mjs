@@ -14,7 +14,7 @@ await p.addInitScript((quien) => {
   for (const [f, ni, ii] of [['drawElements', 1, -1], ['drawArrays', 2, -1], ['drawElementsInstanced', 1, 4], ['drawArraysInstanced', 2, 3]]) P[f] = (...a) => { if (!G.on) return; G.n++; if (a[0] === 4) G.t += a[ni] / 3 * (ii < 0 ? 1 : a[ii]); };
   const bt = P.bindTexture, ts = P.texStorage2D, dt = P.deleteTexture;
   P.bindTexture = function (t, x) { act = x; return bt.call(this, t, x); }; P.deleteTexture = function (t) { G.tex.delete(t); return dt.call(this, t); };
-  P.texStorage2D = function (t, l, f, w, h) { if (act) G.tex.set(act, w * h * 4 * (l > 1 ? 4 / 3 : 1)); return ts.apply(this, arguments); };
+  P.texStorage2D = function (t, l, f, w, h) { if (act) G.tex.set(act, w * h * (f === 0x8229 ? 1 : f === 0x822b ? 2 : f === 0x881a ? 8 : 4) * (l > 1 ? 4 / 3 : 1)); return ts.apply(this, arguments); };
 }, quien);
 const t0 = Date.now(); await p.goto(base + 'next.html?calidad=' + cal); await p.waitForFunction(() => window.__next?.lista, null, { polling: 300 });
 console.log(`calidad ${cal} · preparado en ${((Date.now() - t0) / 1000).toFixed(1)} s`);

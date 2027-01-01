@@ -27,7 +27,7 @@ export function creaPelea(g, op) {
   // los rótulos que flotan (nombres, cartel de la sala) estorban en una pelea y en el cine
   const rotulos = (ver) => { if (ver) { for (const o of tapados) o.visible = true; tapados = []; } else if (sala && !tapados.length) g.scene.traverse((o) => { if (o.isSprite && o.visible && Math.abs(o.matrixWorld.elements[12] - sala.ox) < 9 && Math.abs(o.matrixWorld.elements[14] - sala.oz) < 7) { o.visible = false; tapados.push(o); } }); }; let tapados = [];
   const $ = (s) => H.querySelector(s), TECLA = { KeyJ: 'jab', KeyK: 'directo', KeyL: 'gancho', KeyU: 'patada', KeyI: 'circular', Space: 'guardia', ShiftLeft: 'esquiva', ShiftRight: 'esquiva' };
-  let sala = null, saco = null, yo = null, ri = null, modo = '', reloj = 0, fin = null, combo = null, cam0 = null, publico = [], entrena = null, calleN = 0, calleT = 0, sacude = 0, avisoT = 0, elRival = null;
+  let sala = null, saco = null, yo = null, ri = null, modo = '', reloj = 0, fin = null, combo = null, cam0 = null, publico = [], entrena = null, sacude = 0, avisoT = 0, elRival = null;
   const azar = (a) => a[Math.random() * a.length | 0], suelo = (x, z) => g.S.inside ? g.IY + .08 : g.hgt(x, z) + .08, texto = (s, d = 1) => { $('.t').textContent = s; avisoT = d; };
 
   // ---- la sala ----
@@ -130,8 +130,8 @@ export function creaPelea(g, op) {
     menu: () => menu(), empieza: combate, golpe: accion, get estado() { return { modo, yo: yo?.hp, ri: ri?.hp, combo: combo && [combo.n, combo.bien], serie: combo?.serie, i: combo?.i }; },
     /** Lleva directamente al gimnasio (panel de Next). */
     ve() { monta(); if (!sala || g.S.inside || g.player.car) return false; g.enterRoom('gym'); return g.S.inside === 'gym'; },
-    calle() { if (P.on) return 1; if (!g.S.inside) window.__next.accion?.corrillo(); const ahora = performance.now(); calleN = ahora - calleT < 1100 ? calleN + 1 : 0; calleT = ahora; const L = P.guardado.kar ? ['jab', 'directo', 'patada', 'gancho', 'circular'] : ['jab', 'directo', 'gancho'], G = GOLPES[L[calleN % L.length]], w = g.S.eq; if (!w || w === 'puno') g.player.g.userData.accion = { n: G.n, v: G.v * 1.25, t: 0 }; return 1 + .07 * P.guardado.box + .05 * P.guardado.kar; },
-    recibe(o) { if (!P.on && !o.cop && !o.gang && o.seg && !(o.hp <= 0)) setTimeout(() => o.st !== 'down' && window.__next.accion?.corre(o), 500); if (!P.on && o.g?.userData && !(o.hp <= 0)) o.g.userData.accion = { n: Math.random() < .5 ? 'GolpeCara' : 'GolpePecho', v: 1.4, t: 0 }; },
+    calle() { if (P.on) return 1; if (!g.S.inside) window.__next.accion?.corrillo(); const w = g.S.eq, k = !w || w === 'puno' ? window.__next.golpeo.lanza() : 1; return k * (1 + .07 * P.guardado.box + .05 * P.guardado.kar); },
+    recibe(o) { if (!P.on && !o.cop && !o.gang && o.seg && !(o.hp <= 0)) window.__next.golpeo.decide(o); if (!P.on && o.g?.userData && !(o.hp <= 0) && !window.__next.golpeo.racha) o.g.userData.accion = { n: Math.random() < .5 ? 'GolpeCara' : 'GolpePecho', v: 1.4, t: 0 }; },
     pega(b) { if (!P.on && b.g?.userData) b.g.userData.accion = { n: Math.random() < .6 ? 'Cross' : 'Jab', v: 1.4, t: 0 }; },
     antes(dt) {
       if (!sala && g.ROOMS?.gym) monta(); if (g.S.inside === 'gym' && saco) { const u = saco.userData; u.a = (u.a ?? 0) + (u.v ?? 0) * dt; u.v = ((u.v ?? 0) - u.a * 14 * dt) * Math.exp(-1.5 * dt); saco.rotation.x = -u.a; }

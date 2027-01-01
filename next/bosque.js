@@ -10,8 +10,8 @@ const LEJOS = { minimo: 240, bajo: 420, medio: 900, alto: 1800, ultra: 2200, rtx
 export const enCuna = (dx, dz, fx, fz, c, margen = 30) => { const d = Math.hypot(dx, dz); return d < margen || dx * fx + dz * fz > d * c; };
 
 export function creaBosque(g, op) {
-  const copas = document.body.classList.contains('touch') ? null : creaCopas(g);
-  let especies = null, ux = 1e9, uz = 0, ufx = 0, ufz = 0, clave = '', ver = -1, tv = 0; const F = T && new T.Vector3();
+  const copas = op.directo ? null : creaCopas(g);
+  let tc = 0, especies = null, ux = 1e9, uz = 0, ufx = 0, ufz = 0, clave = '', ver = -1, tv = 0; const F = T && new T.Vector3();
   function simple(G, lados) { // misma pieza con menos caras; el tamaño sale de la original
     G.computeBoundingBox(); const b = G.boundingBox, a = b.getSize(new T.Vector3()), c = b.getCenter(new T.Vector3());
     const s = lados ? new T.CylinderGeometry(.5, .5, 1, lados, 1, true) : new T.IcosahedronGeometry(.56, 0); s.scale(a.x, a.y, a.z).translate(c.x, c.y, c.z); return s;
@@ -20,20 +20,25 @@ export function creaBosque(g, op) {
     const grupos = new Map();
     for (const o of g.scene.children) if (o.isInstancedMesh && o.frustumCulled && o.boundingSphere && o.count > 0 && !o.geometry.attributes.color) { const k = o.material.uuid + o.geometry.id; if (!grupos.has(k)) grupos.set(k, []); grupos.get(k).push(o); }
     especies = [];
-    for (const L of grupos.values()) {
-      if (L.length < 4) continue; const o = L[0], G = o.geometry, total = L.reduce((s, m) => s + m.count, 0), cap = Math.min(g.COM ? 9000 : total, op.directo ? 4000 : g.COM ? 9000 : 6000), t = G.type;
+    for (const L of grupos.values()) if (L.length >= 4) mete(L);
+  }
+  /** Una especie más: sus mallas por parcelas (también las que llegan después, como las matas de los caminos). */
+  function mete(L) {
+    {
+      const o = L[0], G = o.geometry, total = L.reduce((s, m) => s + m.count, 0), cap = Math.min(g.COM ? 9000 : total, op.directo ? 4000 : g.COM ? 9000 : 6000), t = G.type;
       const roca = t === 'DodecahedronGeometry', tela = roca ? granito(op) : o.material; // los berrocales eran dados de doce caras
       const copa = copas?.de(G, !!o.instanceColor), malla = (geo, n) => { const m = new T.InstancedMesh(copa?.G ?? geo, copa?.m ?? tela, n); m.instanceMatrix.setUsage(T.DynamicDrawUsage); if (o.instanceColor) { m.instanceColor = new T.InstancedBufferAttribute(new Float32Array(n * 3), 3); m.instanceColor.setUsage(T.DynamicDrawUsage); } m.count = 0; m.frustumCulled = false; m.visible = false; m.receiveShadow = o.receiveShadow; m.raycast = () => {}; g.scene.add(m); return m; };
-      const e = { L, G, m: o.material, color: !!o.instanceColor, cerca: malla(roca ? canto(1, 1, 1, 3, op.directo ? 2 : 5, false) : G, Math.min(cap, 2500)), lejos: malla(t === 'CylinderGeometry' ? simple(G, 3) : roca ? canto(1, 1, 1, 3, 1, false) : simple(G, 0), cap) }; e.cerca.castShadow = o.castShadow; especies.push(e);
+      const e = { L, G, m: o.material, color: !!o.instanceColor, cerca: malla(roca ? canto(1, 1, 1, 3, op.directo ? 2 : 5, false) : G, Math.min(cap, 2500)), lejos: malla(t === 'CylinderGeometry' ? simple(G, 3) : roca ? canto(1, 1, 1, 3, 1, false) : simple(G, 0), cap) }; e.cerca.castShadow = o.castShadow; e.falta = !!copas && !copa && e.color && t !== 'DodecahedronGeometry'; especies.push(e);
       for (const m of L) m.layers.disableAll();
     }
   }
   return {
-    get especies() { return especies; }, /** ¿Están ya los modelos de los que salen las copas? */ get listo() { return !copas || copas.listo; },
+    get especies() { return especies; }, copas, /** ¿Están ya los modelos de los que salen las copas? */ get listo() { return !copas || copas.listo; },
     get n() { return especies && { especies: especies.length, copias: especies.reduce((s, e) => s + e.cerca.count + e.lejos.count, 0) }; },
-    empieza,
+    empieza, mete,
     antes(cam) {
-      if (!especies) return; const x = cam.position.x, z = cam.position.z; cam.getWorldDirection(F); const l = Math.hypot(F.x, F.z) || 1, fx = F.x / l, fz = F.z / l;
+      if (!especies) return; if (copas?.listo && (tc = (tc + 1) % 45) === 0) for (const e of especies) if (e.falta) { const q = copas.de(e.G, e.color); if (q) e.falta = false; if (q) for (const m of [e.cerca, e.lejos]) { m.geometry = q.G; m.material = q.m; } } // en un equipo lento los árboles llegan después: las bolas se cambian solas
+      const x = cam.position.x, z = cam.position.z; cam.getWorldDirection(F); const l = Math.hypot(F.x, F.z) || 1, fx = F.x / l, fz = F.z / l;
       let v = 0; for (const e of especies) for (const m of e.L) v += m.instanceMatrix.version;
       const alto = cam.position.y > g.hgt(g.POI.iglesia.x, g.POI.iglesia.z) + 16, k = op.nivel + op.vista + alto + !!g.S.inside, medio = Math.min(1.45, Math.atan(Math.tan(cam.fov * Math.PI / 360) * cam.aspect) + .5), c = Math.cos(medio);
       // desde el aire todo queda lejos: se rehace cada 45 m, y las parcelas recién plantadas entran de dos en dos por segundo

@@ -10,7 +10,7 @@ test-results/
 !.env.example
 
 # emuladores de Firebase y app de Android
-firebase-debug.log
+*-debug.log
 android/.gradle/
 android/build/
 android/app/build/
@@ -24,3 +24,6 @@ unreal/salida/
 __pycache__/
 escritorio/salida/
 captura/
+
+# datos y programa de la consola (salen de xbox360/exporta.mjs y xbox360/compila.sh)
+xbox360/salida/

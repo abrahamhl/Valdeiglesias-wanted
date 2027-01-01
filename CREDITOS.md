@@ -53,7 +53,7 @@ Todo lo que viene de fuera es gratis y de uso libre.
 
 - https://polyhaven.com, licencia CC0 1.0, en `next/materiales/` (color y relieve, 1024 px): white_plaster_rough_01, cobblestone_floor_08 y
   asphalt_04 (Rob Tuytel), old_stone_wall y leafy_grass (Charlotte Baglioni), brick_wall_006 (Jan Burghardt), clay_roof_tiles_02 (Amal Kumar)
-  y stadium_limestone_gravel_floor.
+  y dry_ground_rocks (Rob Tuytel; tierra seca con piedras del campo). Roca de la cantera, los riscos y los berrocales: rock_boulder_dry (foto de Dimitrios Savva, proceso de Rico Cilliers).
 
 ## Horizonte de la sierra (IGN/CNIG MDT25 y MDT200)
 
@@ -136,12 +136,20 @@ Las emisoras de Trap, Rap de EEUU, Reggaetón, Afro y Techno son radios reales q
   - «Nissan Skyline R34 GT-R», de Lexyc16 (en el juego, Horizonte R4): https://sketchfab.com/3d-models/ff8fb2251dfa4bb9979e7022c5a6666c
   - «Lowpoly Abflug Supra S900 - No Textures», de barbo-autos (en el juego, Zaeta 3.0 Biturbo): https://sketchfab.com/3d-models/7790a19087044732b96ef34369ac8f21
   Las marcas de los títulos son de sus dueños: el juego no las usa ni está relacionado con ellas.
+- **Coches exclusivos**, también CC BY 4.0 y modificados igual (sin insignias ni matrículas, ruedas y puertas separadas, chapa que se pinta). Solo modelos que su autor cuenta que hizo a mano o que son inventados; no se usan los sacados de otros juegos:
+  - «Fictional supercar - V12 Goblin», de ollitei (en el juego, Trasgo V12): https://sketchfab.com/3d-models/0a20e49ad5774d778567cb5c3f345786
+  - «Koenigsegg One1 low poly», de jkazulyblanco (en el juego, Cierzo Uno): https://sketchfab.com/3d-models/8d253a7f43404113838d72c7fc9cfa94
+  - «Low-poly sports car», de Juff22 (en el juego, Morlaco V10): https://sketchfab.com/3d-models/23dfdeb55dc24970b36065afaab7a8a5
+  - «Low poly Porsche 964 Wide Body», de dsm350 (en el juego, Avispa 3.3 Turbo): https://sketchfab.com/3d-models/2554786e72b14c589ea2098a3bad1525
+  - «Karlmann King», de Lexyc16 (en el juego, Granito): https://sketchfab.com/3d-models/2fc7c5a5c3814663a0a75cd03a9a0bcf
+  - Coloso 4x4² y Bravía Sport salen de los ya citados de DemuriaGT y mk2design: el primero con ejes altos y ruedas grandes, el segundo cortado como pickup, con caja y parrilla propias.
 - **Muebles de las casas** (`next/muebles.glb` y `next/muebles.webp`): 26 modelos de Poly Haven (https://polyhaven.com/models), licencia CC0. Cambiados: menos caras y todas las texturas en una sola lámina (`scripts/next-muebles.mjs`).
 - **Golpes, gestos y movimientos nuevos** (`next/gente/clips.glb`): Universal Animation Library 1 y 2 (versión Standard) de Quaternius, CC0. https://opengameart.org/content/universal-animation-library y https://opengameart.org/content/universal-animation-library-2
   Cambiados: pasados al esqueleto del juego (`scripts/next-clips.mjs`). Las dos patadas están montadas a mano para este juego.
 - **Ambiente y efectos** (`next/sonido/`): grabaciones de Joseph SARDIN, BigSoundBank.com, licencia CC0 (https://bigsoundbank.com/licenses.html). Cambiadas: recortadas, niveladas y hechas bucle.
   Páginas: `https://bigsoundbank.com/sound-sNNNN.html` con 1347 (gente), 3542 (terraza), 3572 (golondrinas), 0097 (campo), 1020 (grillos), 3002 (chicharras), 0659 (viento), 1081 (fuente), 0370 (niños), 0830 (campana), 0916 y 2352 (perros), 0840 (aleteo), 0283 (gallo), 0533 (moto), 0514, 1253 y 0510 (pasos), 0675, 0676 y 0677 (coche a varias velocidades), 0967 (diésel), 0189 (arranque), 0243 (latido) y 3099 (rodadura).
   La cola de la campana está alargada con sus propios tonos.
+- **Motores de tu coche** (`next/sonido/m-r*.mp3`): grabaciones reales de Freesound, todas CC0 1.0 (comprobada página por página): editboy23 (496171), dudebrobrodude (466715), Kinoton (478597), florianreichelt (457560), PritzProductions (241083), myeclecticself (585215), FFKoenigsegg20012017 (339703), Ears68 (213665), Galarne (360451), cheesepuff (112075), ulose2piranha (273334) y dezoris (183654). Cada una está en `https://freesound.org/s/<número>/`. Cambiadas: cortadas en trozos a vueltas fijas, pisando y reteniendo, y hechas bucle (`scripts/motores-reales.py`).
 - **Motores, golpes y roces de los coches** (`next/sonido/m-*.mp3` y `g-coche.mp3`): grabaciones reales de Freesound, todas con licencia CC0 1.0 (comprobada página por página). Cambiadas: puestas a revoluciones fijas en cuatro alturas por motor, limpiadas, reforzadas en graves y unidas en una pista por motor.
   Páginas `https://freesound.org/s/NNNNNN/`: 496171 (editboy23), 457560 (florianreichelt), 669623 (TheLittleCrow), 333320 (producerdan), 213665 (Ears68), 861293 (Mihacappy), 173005 (ninebilly), 273334 (ulose2piranha), 448217 (Evilmikie), 141240 (lovretta), 55727 (mharo), 71739 (audible-edge), 797835 y 789388 (modusmogulus), 659544 (EwanPenman11), 237375 (squareal), 592388 (magnuswaker), 183654 (dezoris), 578059 (Joe.L85), 724077 (brucehep), 177863 (Dredile), 345413 (Artmasterrich), 807437 (Logicogonist), 396688 (dbspin), 205126 (Danwardvs), 677160 (serøutōnin--deprivəd), 363168 (SamsterBirdies), 634884 (harrisonlace), 148840 (cedarstudios), 319214 (worthahep88), 318964 (GryffDavid), 732089 (GammaGool), 456434 (J0ck0) y 579623 (BaDoink).
 - **Armas** (`next/sonido/g-armas.mp3`): «The Free Firearm Sound Library», CC0 (https://opengameart.org/content/the-free-firearm-sound-library), y casquillos, cerrojos y rebotes de la lista anterior. Cambiadas: chasquido, cuerpo y cola mezclados de nuevo y unidas en una pista.
@@ -169,6 +177,58 @@ Las emisoras de Trap, Rap de EEUU, Reggaetón, Afro y Techno son radios reales q
 - Romería: https://www.sanmartindevaldeiglesias.es/wp-content/uploads/noticias-anteriores/1185_romeria.pdf
 - Central nuclear, base militar, búnker, mansión y Anillo del Eifel: inventados para el juego.
 
+## Monte, monumentos y muebles de la 0.15.0
+- Altura y sitio de los árboles: MDS normalizado y ortofoto PNOA, © Instituto Geográfico Nacional, CC BY 4.0 <https://www.ign.es>. La ortofoto sirvió también para la plaza de la iglesia y la cerca del castillo.
+- Cortafuegos: © colaboradores de OpenStreetMap, ODbL.
+- Muebles de calle (`next/muebles-datos.js`) y láminas de carga (`next/carga/`): propios. Los muebles se hacen con Blender (`scripts/blender/muebles.py`).
+
 ## Letras de la interfaz de Next
 - **UnifrakturCook** (`fuentes/gotica.woff2`), de j. 'mach' wust sobre un trabajo de Peter Wiegel. Licencia SIL Open Font License 1.1. <https://fonts.google.com/specimen/UnifrakturCook>
 - **Anton** (`fuentes/anton.woff2`), de Vernon Adams y The Anton Project Authors. Licencia SIL Open Font License 1.1. <https://fonts.google.com/specimen/Anton>
+
+## Historias de la comarca (0.16.0)
+Hechos y leyendas leídos y contados con palabras propias; no se han copiado textos ni fotos. En el juego cada parte dice si es documentada, leyenda o inventada.
+- Toros de Guisando: https://es.wikipedia.org/wiki/Toros_de_Guisando
+- Monasterio de Guisando y la cueva hasta la laguna: https://es.wikipedia.org/wiki/Monasterio_de_San_Jer%C3%B3nimo_de_Guisando , https://xn--avilaconnios-jhb.com/el-monasterio-de-guisando/ y https://zorrocorredero.blogspot.com/2014/02/monasterio-de-san-jeronimo-de-guisando.html
+- Cadalso y las cabras con antorchas: https://zorrocorredero.blogspot.com/2012/05/los-moros-y-la-pena.html y https://www.madridactual.es/municipios/cadalso-de-los-vidrios/que-ver-en-cadalso-de-los-vidrios-20230208-7875095.html
+- Laguna Grande de Gredos: https://senditur.com/multimedia/rutas/168/pdf/Senda_de_la_Laguna_Grande.SENDITUR.pdf y https://dialnet.unirioja.es/descarga/articulo/2486349.pdf
+- San Martín (castillo, revuelta de 1430, Virgen de la Nueva): https://es.wikipedia.org/wiki/San_Mart%C3%ADn_de_Valdeiglesias y https://www.amiaire.net/espana/comunidaddemadrid/sierraoeste/sanmartin/
+- Relieve de Gredos y del oeste: MDT, y árboles y colores del suelo: MDS y PNOA, © Instituto Geográfico Nacional, CC BY 4.0. Huellas de casas y caminos: © colaboradores de OpenStreetMap, ODbL.
+- Coches de clan (`next/yermo.js`): diseño propio, sin piezas de ninguna película ni juego.
+
+## Monumentos por dentro y pueblos de al lado (0.17.0)
+Datos leídos y contados con palabras propias; modelos propios, sin copiar planos ni fotos.
+- Iglesia de San Martín: https://todosobremadrid.com/que-hacer/iglesia-de-san-martin-obispo-de-san-martin-de-valdeiglesias/ y https://www.visitmadrid.es/donde-ir-comunidad-madrid/villas-madrid/san-martin-valdeiglesias (las fechas de las obras no coinciden entre fuentes).
+- Castillo: https://www.sanmartindevaldeiglesias.es/wp-content/uploads/noticias-anteriores/411_obras_castillo.pdf y https://www.sanmartindevaldeiglesias.es/wp-content/uploads/noticias-anteriores/429_castillo_coracera.pdf
+- Monasterio y refectorio: las fichas de la Comunidad de Madrid citadas arriba.
+- Ayuntamiento, uso del edificio: https://www.vozpopuli.com/branded-content/san-martin-de-valdeiglesias-playa-madrid.html . El interior es inventado.
+- Cadalso: https://todosobremadrid.com/municipios/cadalso-de-los-vidrios/ , https://todosobremadrid.com/que-hacer/palacio-de-villena/ y https://en.wikipedia.org/wiki/Palacio_de_Villena_(Cadalso_de_los_Vidrios)
+- Navas del Rey: https://todosobremadrid.com/municipios/navas-del-rey/ , https://todosobremadrid.com/que-hacer/iglesia-de-san-eugenio-obispo/ y https://es.hispanopedia.com/wiki/Navas_del_Rey
+- Aldea del Fresno: https://todosobremadrid.com/municipios/aldea-del-fresno/ y https://www.timeout.es/madrid/es/que-hacer/arenal-del-rio-alberche
+- El Tiemblo: https://www.terranostrum.es/turismo/un-paseo-por-el-tiemblo , https://www.hola.com/viajes/20240425253090/el-tiemblo-pueblos-avila-valle-iruelas/ y https://en.wikipedia.com/wiki/El_Tiemblo
+- Los personajes, los encargos, los precios y la Estrella de Valdeiglesias son inventados. La colocación de los pueblos en el mapa, también.
+- Sonido del turbo y del corte de encendido: https://spiral.imperial.ac.uk/handle/10044/1/99659 , https://saemobilus.sae.org/content/2013-01-1886 y https://hpacademy.com/q-and-a/what-is-a-soft-and-hard-rev-limiter-how-do-they-work
+
+## El pantano (0.18.0)
+Datos leídos y contados con palabras propias; modelos propios.
+- Las Cabreras, sus buitreras y el Camino del Oso: https://www.hikingiberia.com/resources/routes/es/sierra-oeste-madrid-cabreras.pdf , https://es.wikiloc.com/rutas-senderismo/pelayos-de-la-presa-las-buitreras-142394565 y https://www.wikiloc.com/mountain-biking-trails/embalse-de-san-juan-circunvalacion-de-las-cabreras-por-caminos-legales-camino-del-oso-16717850
+- Zona de protección de aves y pantano: https://www.comunidad.madrid/sites/default/files/doc/medio-ambiente/cam-vp_guia3_n.pdf y https://www.ifema.es/visita-madrid/guias/pantano-de-san-juan
+- Osos y monteros medievales en la zona (Libro de la Montería): https://dialnet.unirioja.es/descarga/articulo/670765.pdf . No hay prueba de que el nombre del camino venga de ahí.
+- Trazado de caminos y nombres de dos miradores: © colaboradores de OpenStreetMap, ODbL. Los demás nombres son nuestros.
+- Inventado para el juego: la osa y las cabras montesas de hoy, el platillo, las maniobras militares, el retén, la cantera del pantano, el observatorio y todos los personajes.
+
+## Dos pueblos y una central (0.19.0)
+Datos leídos y contados con palabras propias; modelos propios.
+- Canto el Guarro, Barberillo, Canto las Brujas, Cantarranas y los controles sobre carreteras: situación de © colaboradores de OpenStreetMap, ODbL. Canto el Guarro sale también en https://elmiradordemadrid.es/pueblos-magicos-navidad-destinos-rurales-madrid-espana/
+- Peces y normas del embalse: https://www.comunidad.madrid/medio-ambiente/especies-normas-pesca y https://www.comunidad.madrid/sites/default/files/doc/medio-ambiente/o_199_2023_ax_viii.pdf . No hay una lista publicada de puestos: los seis los elegimos nosotros.
+- Cómo es un control de carretera: https://www.race.es/senales-guardia-civil-banderas , https://www.autofacil.es/como-actuar-en-un-control-policial/ y https://telecinco.es/noticias/como-hacer/20240427/actuar-control-carretera-be5m_18_012184687.html
+- Fiestas y feria: https://www.festivalesdeespana.com/festival/fiestas-patronales-virgen-nueva-san-martin-valdeiglesias/2025
+- Inventado para el juego: Villa Zoraida y su historia, La Contable, la trama de la central, los guardas y todos los personajes. No encontramos nada publicado sobre una mansión morisca real, y no se señala ninguna.
+
+## Decorado con peso (0.20.0)
+- Mansión, plaza de toros, Villa Zoraida, muebles de calle, cofres y atrezo: modelados y horneados por nosotros con Blender (`scripts/blender/`). Sin modelos ni texturas de fuera.
+- Plaza de toros: cómo es (empezada en 1854, puerta de granito del convento, reforma de 1990, aforo) en https://www.miradormadrid.com/san-martin-de-valdeiglesias/ y en la nota municipal https://www.sanmartindevaldeiglesias.es/wp-content/uploads/noticias-anteriores/759_feria_taurina.pdf . Forma y medidas: ortofoto PNOA, © Instituto Geográfico Nacional, CC BY 4.0. El lado de la puerta grande no lo hemos podido confirmar.
+- Ideas de estilo, sin copiar ninguna casa: lujo mediterráneo en https://www.hola.com/decoracion/20260801911745/villa-lujo-marbella-malaga-exponente-lujo-silencioso-nu/ y arquitectura nazarí en https://digibug.ugr.es/bitstream/10481/75377/1/VIOLERO_RODRIGUEZ2.pdf
+
+## Versión de Xbox 360 (carpeta `xbox360/`)
+- [libxenon](https://github.com/Free60Project/libxenon), free60.org, licencia BSD de tres cláusulas (incluye la pila USB de Broadcom con la misma licencia). Los dos sombreadores de `xbox360/fuente/sombras.h` son los del ejemplo `cube` de devkitxenon. El ZIP de la consola lleva su aviso de licencia.

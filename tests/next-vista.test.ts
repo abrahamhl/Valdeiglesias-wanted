@@ -8,6 +8,7 @@ describe('desde dónde se mira', () => {
   it('el botón pasa por las cuatro cámaras y la primera persona va la segunda', () => {
     const v = [0]; for (let i = 0; i < 4; i++) v.push(siguiente(v[v.length - 1]));
     expect(v).toEqual([0, 3, 1, 2, 0]);
+    expect(siguiente(3, true)).toBe(4); expect(siguiente(4, true)).toBe(1);
   });
   it('mirando al horizonte la vista va recta, y al bajar la cámara mira hacia abajo', () => {
     expect(alza(0.3)).toBeCloseTo(0); expect(alza(0.8)).toBeLessThan(0); expect(alza(-0.1)).toBeGreaterThan(0);

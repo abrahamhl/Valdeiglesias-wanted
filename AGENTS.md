@@ -27,9 +27,25 @@ npm run -s mapa -- libre            siguiente número de bloque y de interior
 | Va lento, tarda en cargar o quieres añadir un efecto gráfico | `.claude/skills/rendimiento-y-graficos/SKILL.md` |
 | Frases y misiones de texto | `historia/LEEME.md` |
 | Cuentas, partida en la nube, online | `docs/GUIA.md`, apartados «Partida en la nube» y «Online» |
+| Encargos, policía por testigos, fama, vecinos con horario, pelea y sabotaje | `docs/next.md`, «Pueblo vivo» |
+| Modo limpio y lado oscuro, coche con GPS y robo, éxitos | `docs/next.md`, «Modo limpio, coche y éxitos» |
+| Modo guerrilla: bases, materiales, chatarrería, asaltos y peñas en la sala | `docs/next.md`, «Modo guerrilla» |
+| Cantera y material suelto, escalar, misiles, misiones de sitios, primer día, enemigos en corro, choques | `docs/next.md`, «Con peso, con vida y con sitio» |
+| Monte, iglesia y castillo, muebles de Blender, armas por piezas, cámara de cine, partida sola o con amigos | `docs/next.md`, «Mapa fiel, calle viva y armas» |
+| Leyendas y Gredos, botín por rarezas, casas hechas de piezas, coches de clan | `docs/next.md`, «Leyendas, botín, casas de piezas y coches de clan» |
+| Niveles de pared, máquinas, La Ladera, acampar, monumentos por dentro, pueblos de al lado y comercio | `docs/next.md`, «Comarca, monumentos por dentro y vida en el monte» |
+| Pantano: osa, miradores, estrellas, platillo, retén de bomberos, maniobras, segunda cantera, batida | `docs/next.md`, «El pantano vivo» |
+| Guerra de barrios con IA, controles, guardas, animales, plaza de toros, pesca, villa y tercera parte de la historia | `docs/next.md`, «Dos pueblos y una central» |
+| Edificios y piezas de Blender, decorados de misiones, cofres, conducción, puntería, manos al volante, salir de la app, botín en el suelo | `docs/next.md`, «Decorado con peso» |
+| Pantalla fácil, camino, consejos, mensajes, tren por dentro, nadar y bucear, trialeras, láminas de carga | `docs/next.md`, «Más fácil, con hilo y con caminos» |
+| Mando de consola, créditos, edición de tienda, motores grabados, hacer rueda, vinilos, figuras de avión, coches exclusivos, jugador automático | `docs/next.md`, «Con mando y con motor» |
+| Steam, cobrar y lo legal | `docs/steam.md` |
+| Rincones, planos de edificios, cochera municipal, La Caja, choques, lo especial de cada día | `docs/next.md`, «Reformar el pueblo» |
 | Next: coches, taller, casas, amigos, app de Android | `.agents/skills/next/SKILL.md` y `docs/next.md` |
+| Potencial, licencias y colaborar con otros juegos | `docs/estrategia.md` |
 | Hacia dónde va el juego: pueblo compartido, misiones de equipo, bosque | `docs/plan-1.0.md` |
 | Versión de Unreal para ordenador potente, Blender | `docs/gemini-unreal.md` y `unreal/` |
+| Versión de Xbox 360 (ya hay una jugable, en C) | `xbox360/LEEME.md` y `docs/port-xbox360.md` |
 | Motor de pruebas Babylon | `src/`, `docs/GUIA.md` («Motor nuevo de pruebas») |
 | Por qué se decidió algo | `docs/decisiones/` |
 | Dejar el trabajo a otro | `.claude/skills/relevo/SKILL.md` |

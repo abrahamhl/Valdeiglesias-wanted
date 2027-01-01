@@ -28,15 +28,16 @@ const PIE = { bPunch: [88, 74, 84], bJump: [34, 148, 60], bRun: [172, 46, 60], a
 const RUEDAS = { bGas: [40, 58, 80, 116], bHand: [119, 46, 62, 92], bBrk: [196, 42, 76, 84], bNitro: [40, 153, 54], bHorn: [104, 125, 44], bRadio: [158, 125, 44], bAct: [212, 125, 48] };
 const AIRE = { bGas: [40, 58, 80, 116], bBrk: [128, 42, 76, 84], bRadio: [104, 125, 44], bAct: [158, 125, 48] };
 const ARMADO = { bPunch: [44, 44, 88], bGas: [138, 52, 76, 104], bBrk: [218, 40, 68, 80], bRadio: [40, 122, 44], bAct: [98, 134, 48] };
+const TANQUE = { bPunch: [44, 44, 88], bGas: [138, 52, 76, 104], bBrk: [218, 40, 68, 80], bRadio: [40, 122, 44], bAct: [98, 134, 48] };
 const PLANEA = { bRadio: [104, 40, 44], bAct: [40, 40, 56] };
 const CON_JOY = { bHand: [46, 46, 92], bNitro: [128, 36, 60], bHorn: [36, 125, 44], bRadio: [90, 125, 44], bAct: [144, 125, 48] };
 const pon = (cuando, L) => Object.entries(L).map(([id, [x, y, w, h = w]]) => `body.nxh.touch${cuando} #${id}{position:absolute!important;margin:0!important;width:${w}px!important;height:${h}px!important;right:calc(var(--mr) + ${x - w / 2}px)!important;bottom:calc(var(--mb) + ${y - h / 2}px)!important;left:auto!important;top:auto!important}`).join('');
 const CSS = `body.nxh.touch{--mr:max(14px,env(safe-area-inset-right));--mb:max(14px,env(safe-area-inset-bottom))}
 body.nxh.touch:not(.nxBucea) #btns{display:contents!important}body.nxh.touch.incar:not(.drvjoy) #pedals,body.nxh.touch.nxVuela #pedals{display:contents!important}body.nxh.touch.incar.nxVuela.nxPlanea #pedals{display:none!important}
-${pon(':not(.incar)', PIE)}${pon('.incar:not(.nxVuela):not(.drvjoy)', RUEDAS)}${pon('.incar.drvjoy:not(.nxVuela)', CON_JOY)}${pon('.nxVuela:not(.nxArma):not(.nxPlanea)', AIRE)}${pon('.nxVuela.nxArma', ARMADO)}${pon('.nxVuela.nxPlanea', PLANEA)}
+${pon(':not(.incar)', PIE)}${pon('.incar:not(.nxVuela):not(.drvjoy)', RUEDAS)}${pon('.incar.drvjoy:not(.nxVuela)', CON_JOY)}${pon('.incar.nxTanque:not(.nxVuela):not(.drvjoy)', TANQUE)}${pon('.incar.nxTanque.drvjoy:not(.nxVuela)', { bPunch: [44, 44, 88], bRadio: [40, 122, 44], bAct: [98, 134, 48] })}${pon('.nxVuela:not(.nxArma):not(.nxPlanea)', AIRE)}${pon('.nxVuela.nxArma', ARMADO)}${pon('.nxVuela.nxPlanea', PLANEA)}
 body.nxh.touch.incar #bHand{border-radius:18px}@media (orientation:landscape){body.nxh.touch.incar #hint{max-width:38vw!important;bottom:62px!important}}
 body.nxh.touch #bPunch::before{width:40%;height:40%}body.nxh.touch.incar #bAct{opacity:.8}
-body.nxh.touch.nxVuela.nxArma #bPunch{display:flex!important}body.nxh.touch.nxVuela :is(#bHand,#bHorn,#bNitro){display:none!important}
+body.nxh.touch.nxVuela.nxArma #bPunch,body.nxh.touch.nxTanque.incar #bPunch{display:flex!important}body.nxh.touch.nxTanque.incar :is(#bHand,#bHorn,#bNitro){display:none!important}body.nxh.touch.nxVuela :is(#bHand,#bHorn,#bNitro){display:none!important}
 body.nxh.touch.nxVuela #knob{width:120px!important;height:120px!important;border-radius:50%!important}body.nxh.touch.nxVuela #knob i{left:50%!important;top:50%!important;margin:-25px 0 0 -25px;width:50px;height:50px}
 body.nxh.touch.nxVuela.dpad #joy{display:block}body.nxh.touch.nxVuela.dpad #dpad{display:none!important}
 body.nxh.touch:not(.incar) #knob{transition:border-color .15s}body.nxh.touch #knob.corre{border-color:#ffd23f!important;box-shadow:0 0 0 4px #ffd23f55}
@@ -58,13 +59,17 @@ export function creaTactil(g, op, clase) {
   addEventListener('blur', suelta); document.addEventListener('visibilitychange', suelta);
   // correr estirando el joystick
   const J = $('joy'), K = $('knob'), corre = (v) => { if (M.corre !== v) { M.corre = v; K.classList.toggle('corre', v); } };
-  J.addEventListener('pointermove', (e) => { if (e.pointerId === M.joy.id) corre(op.estira !== false && !g.player.car && estira(Math.hypot(e.clientX - M.joy.x0, e.clientY - M.joy.y0), 50, M.corre)); });
-  for (const t of ['pointerup', 'pointercancel']) J.addEventListener(t, () => corre(false));
+  J.addEventListener('pointermove', (e) => { if (e.pointerId === M.joy.id) corre(M.fijo || op.estira === true && !g.player.car && estira(Math.hypot(e.clientX - M.joy.x0, e.clientY - M.joy.y0), 50, M.corre)); });
+  for (const t of ['pointerup', 'pointercancel']) J.addEventListener(t, () => { M.fijo = false; corre(false); });
+  // un toque corto a CORRER lo deja puesto hasta que sueltes el joystick; manteniéndolo, solo mientras lo pisas
+  let desde = 0; $('bRun').addEventListener('pointerdown', () => { desde = performance.now(); }); $('bRun').addEventListener('pointerup', () => { if (performance.now() - desde < 280 && M.joy.id !== null) { M.fijo = !M.corre; corre(M.fijo); } });
   return {
     /** Mandos de vuelo a partir del joystick y los pedales. gas: lo que ya pide el juego, con el teclado incluido. */
     vuela(c, gas) { const pedal = M.ped.gas - M.ped.brk, tecla = lim(gas - pedal, -1, 1), v = vuelo(clase(c), M.joy.y, pedal, op.arribaSube === true); v.gas = lim(v.gas + tecla, -1, 1); return v; },
+    /** La palanca de subir o bajar, de -1 a 1. */
+    palanca() { const c = g.player.car; return c?.aire ? vuelo(clase(c), M.joy.y, 0, op.arribaSube === true).mando : 0; },
     antes() {
-      const c = g.player.car; if (c !== antes) { antes = c; suelta(); corre(false); const k = c?.aire && !c.tren ? clase(c) : ''; if (k !== tipo) { tipo = k; B.classList.toggle('nxPlanea', k === 'delta'); B.classList.toggle('nxRotor', k === 'rotor'); } B.classList.toggle('nxArma', !!k && ['caza', 'guerra', 'hidro'].includes(c.tipo)); }
+      const c = g.player.car; if (c !== antes) { antes = c; suelta(); corre(false); const k = c?.aire && !c.tren ? clase(c) : ''; if (k !== tipo) { tipo = k; B.classList.toggle('nxPlanea', k === 'delta'); B.classList.toggle('nxRotor', k === 'rotor'); } B.classList.toggle('nxArma', !!k && ['heli', 'caza', 'guerra', 'hidro'].includes(c.tipo)); }
     },
   };
 }

@@ -16,7 +16,7 @@ export function creaAltura(g, op, { obrador: O, aereo, extra, prog }) {
   function ponle(x, z, y) { if (S.inside) { S.ret = { x, z }; g.exitRoom(); } suelta(); p.x = x; p.z = z; p.y = y + .05; p.vx = p.vz = p.vy = 0; g.fade(); }
 
   // el relieve llega después de crear esto: las alturas se piden al usarlas
-  const yc = () => g.hgt(P.castillo.x, P.castillo.z), yi = () => g.hgt(P.iglesia.x, P.iglesia.z), TOP = () => yi() + 30;
+  const yc = () => g.hgt(P.castillo.x, P.castillo.z), yi = () => g.hgt(P.iglesia.x, P.iglesia.z), TOP = () => yi() + 25.6;
 
   // ---------- ala delta ----------
   let V = null; function lanza(x, z, y, rad = 9) { const a = g.camS.yaw; suelta(); aereo.monta('delta', x + Math.sin(a) * rad, z + Math.cos(a) * rad, a, y + 1.6); V = { x, z, t: 0 }; g.banner('ALA DELTA', 'Pasa por las columnas de aire para subir', 3); }
@@ -27,19 +27,19 @@ export function creaAltura(g, op, { obrador: O, aereo, extra, prog }) {
   }
 
   // ---------- castillo: escalera al adarve y torre del homenaje ----------
-  const C = P.castillo, KX = 9.95, KZ = -13;
+  const C = P.castillo, KX = 9.95, KZ = -13, HA = 7.6;
   O.pon({ id: 'castillo', n: 'Castillo de la Coracera', x: C.x, z: C.z, y: yc, r: 34, lejos: 320, haz(k) {
-    const pie = (x, z) => { const [a, b] = k.W(x, z); return g.hgt(a, b) - yc(); }, y0 = pie(2.4, -10); k.sube('', 2.4, y0, -10, -15.6, 11, -10, 2, MA, true); for (let i = 0; i < 6; i++) { const u = (i + .8) / 6, x = 2.4 - 18 * u, h = y0 + (11 - y0) * u; for (const z of [-10.9, -9.1]) k.mol('').caja(x, pie(x, z) - .3, z, .18, h - pie(x, z) + .3, .18, MA2); } for (const y of [.55, 1.05]) k.mol('').barra([2.4, y0 + y, -9.05], [-15.6, 11 + y, -9.05], .045, MA2);
-    k.mol('').caja(-16.9, 10.88, -10.2, 2.8, .12, 2.6, MA); k.planta(-16.9, 11, -10.2, 3.2, 2.8); k.planta(-8, 11, 15.8, 4, 2.4); for (const [x, z] of [[-18, -9.1], [-15.7, -9.1]]) k.mol('').caja(x, pie(x, z) - .3, z, .2, 11.2 - pie(x, z), .2, MA2);
+    const pie = (x, z) => { const [a, b] = k.W(x, z); return g.hgt(a, b) - yc(); }, y0 = pie(2.4, -10); k.sube('', 2.4, y0, -10, -15.6, HA, -10, 2, MA, true); for (let i = 0; i < 6; i++) { const u = (i + .8) / 6, x = 2.4 - 18 * u, h = y0 + (HA - y0) * u; for (const z of [-10.9, -9.1]) k.mol('').caja(x, pie(x, z) - .3, z, .18, h - pie(x, z) + .3, .18, MA2); } for (const y of [.55, 1.05]) k.mol('').barra([2.4, y0 + y, -9.05], [-15.6, HA + y, -9.05], .045, MA2);
+    k.mol('').caja(-16.9, HA - .12, -10.2, 2.8, .12, 2.6, MA); k.planta(-16.9, HA, -10.2, 3.2, 2.8); k.planta(-3.5, HA, 15.8, 29, 2.1); k.planta(-19, HA, 2.6, 2.1, 25); for (const [x, z] of [[-18, -9.1], [-15.7, -9.1]]) k.mol('').caja(x, pie(x, z) - .3, z, .2, HA + .2 - pie(x, z), .2, MA2);
     // patio: pozo, puesto de armas, bancos, estandartes y quien lo enseña
     const pa = pie(-3, 4); k.tubo('granito', -3, pa - .3, 4, 1.1, 1.1, 1.2, '#b9b0a0', 16); k.mol('').tubo(-3, pa + .82, 4, .85, .85, .1, '#0f1a20', 0, 0, 0, 16); for (const s of [-1, 1]) k.mol('').caja(-3 + s, pa + .8, 4, .14, 2, .14, MA); k.mol('').barra([-4.1, pa + 2.8, 4], [-1.900, pa + 2.8, 4], .08, MA2).caja(-3, pa + 1.9, 4, .34, .34, .34, MA2);
-    for (const [x, z, ry] of [[6, 6, .2], [8.6, 3.4, .2]]) { const q = pie(x, z); k.caja('', x, q, z, 2.2, .9, .9, MA, { ry }); for (let i = 0; i < 4; i++) k.mol('').barra([x - .8 + i * .5, q + .92, z - .3], [x - .7 + i * .5, q + .95, z + .4], .025, i % 2 ? '#c9ccd0' : HI); } for (let i = 0; i < 4; i++) { const x = 10.75, z = -3 + i * 5; k.suelto(new Molde().caja(0, -2.6, 0, .05, 2.6, 1.3, i % 2 ? '#8d1f14' : '#d8a92c').caja(.03, -1.7, 0, .05, .8, .5, i % 2 ? '#d8a92c' : '#8d1f14'), '', x, 8.6, z, (o, dt, t) => { o.rotation.z = Math.sin(t * 1.6 + i) * .05; }); }
+    for (const [x, z, ry] of [[6, 6, .2], [8.6, 8.4, .2]]) { const q = pie(x, z); k.caja('', x, q, z, 2.2, .9, .9, MA, { ry }); for (let i = 0; i < 4; i++) k.mol('').barra([x - .8 + i * .5, q + .92, z - .3], [x - .7 + i * .5, q + .95, z + .4], .025, i % 2 ? '#c9ccd0' : HI); } for (let i = 0; i < 4; i++) { const x = 10.75, z = [-3.4, 4.9, 9, 13][i]; k.suelto(new Molde().caja(0, -2.6, 0, .05, 2.6, 1.3, i % 2 ? '#8d1f14' : '#d8a92c').caja(.03, -1.7, 0, .05, .8, .5, i % 2 ? '#d8a92c' : '#8d1f14'), '', x, 7.1, z, (o, dt, t) => { o.rotation.z = Math.sin(t * 1.6 + i) * .05; }); }
     k.persona(-6, 9.5, 0, 'Hablar', ['#8d1f14', '#e0ac83', '#3a2f28', '#5a3a22'], pie(-6, 9.5)); const ma = pie(4, 1); k.caja('', 3.6, ma, 1, .3, 1.8, .3, MA2); k.mol('').bola(3.6, ma + 1.95, 1, .2, '#b8bec3').caja(3.6, ma + .9, 1, .8, .9, .4, '#9aa1a8');
     // puerta de la torre, en la cara del patio
     const pt = pie(7, -6); k.mol('granito').caja(7, pt - .3, -6.35, 2.4, 3.5, .3, '#cfc6b6'); k.mol('').caja(7, pt, -6.17, 1.5, 2.6, .08, '#4a2f1a'); for (const y of [.5, 1.9]) k.mol('').caja(7, pt + y, -6.12, 1.4, .1, .05, '#1d1a18'); k.puerta(7, -5, 2, 'Entrar en la torre del homenaje', 'ENTRAR', () => g.enterRoom('torreon'), pt);
     for (const s of [-1.5, 1.5]) k.mol('luz').bola(7 + s, pt + 2.5, -6, .14, '#ffb45a');
     // arriba del todo
-    const t = 25; k.mol('').barra([KX, t, KZ], [KX, t + 7.5, KZ], .07, HI); k.suelto(new Molde().caja(1.5, -1.6, 0, 3, 1.6, .04, '#8d1f14').caja(1.5, -1.05, .01, 3, .5, .05, '#e2b33a'), '', KX, t + 7.4, KZ, (o, dt, q) => { o.rotation.y = .6 + Math.sin(q * .9) * .25; }); k.mol('').tubo(KX + 4.4, t, KZ + 4.4, .06, .06, 1.3, HI).barra([KX + 4.4, t + 1.35, KZ + 4.4], [KX + 4.9, t + 1.5, KZ + 4.9], .09, '#2b2f34', 10);
+    const t = 21; k.mol('').barra([KX, t, KZ], [KX, t + 7.5, KZ], .07, HI); k.suelto(new Molde().caja(1.5, -1.6, 0, 3, 1.6, .04, '#8d1f14').caja(1.5, -1.05, .01, 3, .5, .05, '#e2b33a'), '', KX, t + 7.4, KZ, (o, dt, q) => { o.rotation.y = .6 + Math.sin(q * .9) * .25; }); k.mol('').tubo(KX + 4.4, t, KZ + 4.4, .06, .06, 1.3, HI).barra([KX + 4.4, t + 1.35, KZ + 4.4], [KX + 4.9, t + 1.5, KZ + 4.9], .09, '#2b2f34', 10);
     k.puerta(KX - 3.4, KZ - 3.4, 1.8, 'Bajar por dentro de la torre', 'BAJAR', () => { S.ret = null; g.enterRoom('torreon'); const [a, b] = k.W(7, -4.6); S.ret = { x: a, z: b }; }, t); k.mol('').caja(KX - 3.4, t, KZ - 3.4, 1.4, .1, 1.4, MA);
     const [dx, dz] = k.W(KX, KZ); k.puerta(KX + 3.2, KZ + 3.200, 1.9, 'Coger el ala delta', 'ALA DELTA', () => lanza(dx, dz, yc() + t, 11), t); k.mol('').barra([KX + 2, t + .3, KZ + 4.600], [KX + 4.600, t + 1.6, KZ + 2], .05, HI).caja(KX + 3.3, t + .5, KZ + 3.3, 3, .04, .5, '#d8451f', Math.PI / 4, 0, .3);
   } });
@@ -53,19 +53,19 @@ export function creaAltura(g, op, { obrador: O, aereo, extra, prog }) {
     for (const [x, z, ry, c] of [[-2.6, -5.47, 0, '#8d1f14'], [2.6, -5.47, 0, '#1f3f6d'], [-5.47, -2, Math.PI / 2, '#1f5a35'], [5.47, 3, -Math.PI / 2, '#8d1f14']]) k.mol('').caja(x, 2.2, z, 1.5, 3.2, .05, c, ry).caja(x + Math.sin(ry) * .03, 3.2, z + Math.cos(ry) * .03, .7, .9, .06, '#e2b33a', ry); for (const [x, z] of [[-5.3, 1.6], [5.3, -2.4], [-1.4, -5.3], [1.4, -5.3]]) k.mol('luz').bola(x, 2.7, z, .15, '#ffb45a');
     k.caja('', 3.4, 0, -4.6, 1.1, .55, .7, MA); k.mol('oro').caja(3.4, .3, -4.23, .2, .2, .05, '#fff'); k.puerta(3.4, -3.6, 1.3, 'Abrir el cofre', 'COFRE', () => { const n = prog.nx(); if (n.cofre) return g.hint('Ya lo vaciaste. Queda un recibo del Catastro', 2.6); n.cofre = 1; S.money += 1500; g.updMoney(); g.save(); g.uiSnd('success'); g.banner('EL TESORO DE LA CORACERA', '+1.500 € y un reloj de los noventa', 3.4); });
     // caracol
-    for (let i = 0; i < 26; i++) { const a = i * .42; k.mol('granito').caja(3.9 + Math.cos(a) * .7, i * .28, 4.0 + Math.sin(a) * .7, 1.3, .2, .42, '#a59b8b', -a); } k.tubo('granito', 3.9, 0, 4, .16, .16, 7.2, '#8f877a'); k.puerta(2.6, 3.2, 1.6, 'Subir a lo alto', 'SUBIR', () => { ponle(C.x + KX - 1.8, C.z + KZ - 3.4, yc() + 25); g.hint('Si te asomas y saltas, se abre el paracaídas', 3.6); });
+    for (let i = 0; i < 26; i++) { const a = i * .42; k.mol('granito').caja(3.9 + Math.cos(a) * .7, i * .28, 4.0 + Math.sin(a) * .7, 1.3, .2, .42, '#a59b8b', -a); } k.tubo('granito', 3.9, 0, 4, .16, .16, 7.2, '#8f877a'); k.puerta(2.6, 3.2, 1.6, 'Subir a lo alto', 'SUBIR', () => { ponle(C.x + KX - 1.8, C.z + KZ - 3.4, yc() + 21); g.hint('Si te asomas y saltas, se abre el paracaídas', 3.6); });
   } }), 0, 5, 'Salir al patio', () => ({ x: C.x + 7, z: C.z - 4.4 }));
 
   // ---------- iglesia: andamio de obra hasta el tejado, y de ahí al campanario ----------
-  const I = P.iglesia, TX = I.x - 12, TZ = I.z + 13.6, RID = 20.55;
-  O.pon({ id: 'andamio', n: 'Andamio de la iglesia', x: I.x - 12.35, z: I.z - .25, y: yi, yaw: -1.75, r: 14, lejos: 260, haz(k) {
-    const pie = (x, z) => { const [a, b] = k.W(x, z); return g.hgt(a, b) - yi(); }, y0 = pie(8.6, 2), N = 7, dh = (RID - y0) / N, y = (i) => y0 + dh * i, mi = Math.min(pie(-9, 3), pie(9, 3), y0) - .4, m = k.mol('');
+  const I = P.iglesia, TX = I.x + 6.2, TZ = I.z - 13.4, RID = 20.55, ATR = .5;
+  O.pon({ id: 'andamio', n: 'Andamio de la iglesia', x: I.x + 2.9, z: I.z + 17.3, y: yi, yaw: -.162, r: 14, lejos: 260, haz(k) {
+    const pie = (x, z) => { const [a, b] = k.W(x, z); return g.hgt(a, b) - yi(); }, y0 = ATR, N = 7, dh = (RID - y0) / N, y = (i) => y0 + dh * i, mi = ATR, m = k.mol('');
     for (let i = 0; i < N; i++) { const s = i % 2 ? -1 : 1, z = i % 2 ? 3.35 : 1.95; k.planta(0, y(i), z, 15.4, 1.35, s > 0 ? Math.PI : 0, y(i + 1)); m.caja(0, (y(i) + y(i + 1)) / 2 - .09, z, 15.7, .08, 1.3, i % 2 ? '#a57a48' : '#b58a55', 0, 0, -s * Math.atan2(dh, 15.4)); const e = -s * 8.4; k.planta(e, y(i + 1), 2.65, 1.9, 2.8); m.caja(e, y(i + 1) - .09, 2.65, 1.7, .08, 2.7, '#b58a55'); for (const h of [.5, 1]) m.barra([s * 7.7, y(i) + h, 4.05], [-s * 7.7, y(i + 1) + h, 4.05], .025, '#d8a92c', 5).barra([e - s * .85, y(i + 1) + h, 1.3], [e - s * .85, y(i + 1) + h, 4], .025, '#d8a92c', 5); }
     for (let x = -9.2; x < 9.3; x += 4.6) for (const z of [1.25, 4.1]) m.barra([x, mi, z], [x, RID + 1.1, z], .035, HI, 6); for (let x = -9.2; x < 9; x += 4.6) for (let i = 0; i < N; i += 2) m.barra([x, y(i), 4.12], [x + 4.6, y(i + 1), 4.12], .022, HI, 5); if (!op.directo) k.mol('malla').caja(-4.6, y(2), 4.18, 9, y(5) - y(2), .02, '#3f7f5a');
     // pasarela por el caballete hasta la torre
-    k.planta(-8.4, RID, -.2, 1.900, 5.400); m.caja(-8.4, RID - .09, -.2, 1.7, .08, 5.2, '#b58a55'); k.planta(.6, RID, -2.6, 18.6, 1.7); m.caja(.6, RID - .09, -2.6, 18.6, .08, 1.5, '#b58a55'); for (const z of [-3.35, -1.85]) for (const h of [.5, 1]) m.barra([z < -2 ? -8.4 : -7.4, RID + h, z], [9.4, RID + h, z], .022, '#d8a92c', 5); for (let x = -8; x < 10; x += 3) for (const z of [-3.35, -1.85]) m.barra([x, RID - 1, z], [x, RID + 1, z], .025, HI, 5);
+    k.planta(-8.4, RID, -.2, 1.900, 5.400); m.caja(-8.4, RID - .09, -.2, 1.7, .08, 5.2, '#b58a55'); k.planta(.6, RID, -2.6, 18.6, 1.7); m.caja(.6, RID - .09, -2.6, 18.6, .08, 1.5, '#b58a55'); for (const z of [-3.35, -1.85]) for (const h of [.5, 1]) m.barra([z < -2 ? -8.4 : -7.4, RID + h, z], [9.4, RID + h, z], .022, '#d8a92c', 5); for (let x = -8; x < 10; x += 3) for (const z of [-3.35, -1.85]) m.barra([x, RID - 7.4, z], [x, RID + 1, z], .03, HI, 5);
     m.caja(9.62, RID, -2.75, .1, 2.2, 1.2, '#3a2a1f'); k.puerta(8.7, -2.6, 1.7, 'Subir a las campanas', 'SUBIR', () => { const d = g.DOORS.find((q) => q.label === 'Subir al campanario de la iglesia'); d?.act(); }, RID); k.cartel('POR AQUÍ SE SUBE', 6.4, y0 + 2.6, 4.16, 2.6, '#d8a92c', '#17120a'); k.cartel('SALTA Y ESTIRA LOS BRAZOS', -8.2, RID + 1.7, -3.4, 2.2, '#111', '#ffb400', 0, true);
-    for (const [x, z] of [[11, 3], [11, 1.3]]) k.mol('').tubo(x, pie(x, z), z, .22, .05, .7, '#ff6a1f'); k.mol('luz').bola(9.2, y0 + 2.4, 4.2, .1, '#ffcf6a');
+    for (const [x, z] of [[11, 3], [11, 1.3]]) k.mol('').tubo(x, Math.max(ATR, pie(x, z)), z, .22, .05, .7, '#ff6a1f'); k.mol('luz').bola(9.2, y0 + 2.4, 4.2, .1, '#ffcf6a');
   }, cada(s, dt) { void dt; if (!s.ok) { s.ok = 1; g.DOORS.push({ x: TX + 2.8, z: TZ - 2.8, y: TOP(), r: 1.5, label: 'Coger el ala delta', short: 'ALA DELTA', act: () => lanza(TX, TZ, TOP()) }, { x: TX - 2.8, z: TZ + 2.8, y: TOP(), r: 1.5, label: 'Saltar en paracaídas', short: 'SALTAR', act: salta }); } } });
   function salta() { const a = g.camS.yaw; suelta(); p.x = TX + Math.sin(a) * 6.4; p.z = TZ + Math.cos(a) * 6.4; p.y = TOP() + 1.6; p.vy = 5; p.vx = Math.sin(a) * 7; p.vz = Math.cos(a) * 7; aereo.paracas(); g.uiSnd('success'); }
 
@@ -97,7 +97,7 @@ export function creaAltura(g, op, { obrador: O, aereo, extra, prog }) {
   }
   P.parkour = { id: 'parkour', name: 'La Obra (parkour)', x: 122, z: 452, kind: 'nx', rp: { x: 104, z: 474 } }; 
   return {
-    lanza, salta, obra, get carrera() { return carrera; }, AR,
+    lanza, salta, obra, TER, get carrera() { return carrera; }, AR,
     antes(dt) {
       if (!(dt > 0)) return; const c = p.car?.tipo === 'delta' ? p.car : null; if (c || ter?.visible) termicas(dt, c); if (c && V) V.t += dt;
       if (V && !c && !p.car && !aereo.cayendo) { const m = Math.hypot(p.x - V.x, p.z - V.z), n = prog.nx(), d = vuelo(m, n.delta ?? 0); if (V.t > 3) { if (d) { S.money += d; g.updMoney(); prog.da(30, 'vuelo'); } const r = m > (n.delta ?? 0); if (r) n.delta = Math.round(m); g.save(); g.banner(r ? '¡RÉCORD DE VUELO!' : 'TIERRA', `${lejos(m)} en ${Math.round(V.t)} s${d ? ` · +${d} €` : ''}`, 3.4); } V = null; }

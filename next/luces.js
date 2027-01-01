@@ -58,7 +58,7 @@ export function creaLuces(g) {
         for (let i = 0; i < p.count; i++) { const y = p.getY(i); if (y < -500) continue; const x = p.getX(i), z = p.getZ(i), d = Math.hypot(x - c.x, z - c.z); if (d < rFar) cerca.push([d, x, y, z]); }
         cerca.sort((u, v) => u[0] - v[0]); vec.length = 0; for (const q of L.extra ?? []) if (q.s.g?.visible) { const d = Math.hypot(q.x - c.x, q.z - c.z); if (d < rNeo) vec.push([d, q]); } vec.sort((u, v) => u[0] - v[0]); if (vec.length > (rtx ? 14 : 9)) vec.length = rtx ? 14 : 9;
       }
-      for (const [, q] of vec) { const d = Math.hypot(q.x - cam.position.x, q.z - cam.position.z), k = noche * Math.min(1, Math.max(0, (rNeo - d) / 28)); pon(q.x, q.y, q.z, q.r * (rtx ? 1.15 : 1), q.c[0] * k, q.c[1] * k, q.c[2] * k, 0); } // neones
+      for (const [, q] of vec) { const d = Math.hypot(q.x - cam.position.x, q.z - cam.position.z), k = noche * Math.min(1, Math.max(0, (rNeo - d) / 28)) * Math.min(1, .25 + d / 9); /* pegado a la cámara teñía media pantalla */ pon(q.x, q.y, q.z, q.r * (rtx ? 1.15 : 1), q.c[0] * k, q.c[1] * k, q.c[2] * k, 0); } // neones
       for (const [, x, y, z] of cerca) { const d = Math.hypot(x - cam.position.x, z - cam.position.z), k = noche * Math.min(1, Math.max(0, (rFar - d) / 24)); pon(x, y, z, rtx ? 23 : 19, 5.4 * k, 3.2 * k, 1.4 * k, 1); }
     } };
   return L;

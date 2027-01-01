@@ -2,16 +2,16 @@
 const T = window.THREE, CLAVE = 'vw_next_carreras';
 export const CIRCUITOS = [
   { id: 'casco', n: 'Vuelta al casco', por: ['toros', 'castillo', 'cristo', 'conchas'], premio: 700, vmax: 21, rival: 'La Trini' },
-  { id: 'ermitas', n: 'Las tres ermitas', por: ['ecce', 'sangre', 'supeco', 'cristo'], premio: 1300, vmax: 26, rival: 'El Nano' },
-  { id: 'pantanos', n: 'Carretera de los Pantanos', por: ['supeco', 'pelayos'], premio: 2600, vmax: 37, rival: 'La Sombra', ida: true },
-  { id: 'ferro', n: 'Sprint de la Estación', desde: 'estacion', por: ['piscina', 'cristo'], premio: 900, vmax: 27, rival: 'Raíles' },
-  { id: 'bajada', n: 'Bajada de la Sangre', desde: 'sangre', por: ['conchas', 'castillo'], premio: 1100, vmax: 28, rival: 'La Trini', ida: true },
-  { id: 'poligono', n: 'Noche en el Supeco', desde: 'supeco', por: ['valder', 'toros'], premio: 1900, vmax: 33, rival: 'El Nano' },
+  { id: 'ermitas', n: 'Las tres ermitas', por: ['ecce', 'sangre', 'supeco', 'cristo'], premio: 1300, vmax: 24, rival: 'El Nano' },
+  { id: 'pantanos', n: 'Carretera de los Pantanos', por: ['supeco', 'pelayos'], premio: 2600, vmax: 30, rival: 'La Sombra', ida: true },
+  { id: 'ferro', n: 'Sprint de la Estación', desde: 'estacion', por: ['piscina', 'cristo'], premio: 900, vmax: 24, rival: 'Raíles' },
+  { id: 'bajada', n: 'Bajada de la Sangre', desde: 'sangre', por: ['conchas', 'castillo'], premio: 1100, vmax: 25, rival: 'La Trini', ida: true },
+  { id: 'poligono', n: 'Noche en el Supeco', desde: 'supeco', por: ['valder', 'toros'], premio: 1900, vmax: 28, rival: 'El Nano' },
 ];
 /** Un circuito por su nombre corto, o una carrera libre de un sitio a otro: 'castillo>estacion'. */
-export function circuitoDe(id, nombre = (k) => k) { const c = CIRCUITOS.find((q) => q.id === id); if (c) return c; const m = /^([a-z]{2,12})>([a-z]{2,12})$/.exec(id ?? ''); return m && m[1] !== m[2] ? { id, n: `${nombre(m[1])} → ${nombre(m[2])}`, desde: m[1], por: [m[2]], premio: 600, vmax: 31, rival: 'El Nano', ida: true } : null; }
+export function circuitoDe(id, nombre = (k) => k) { const c = CIRCUITOS.find((q) => q.id === id); if (c) return c; const m = /^([a-z]{2,12})>([a-z]{2,12})$/.exec(id ?? ''); return m && m[1] !== m[2] ? { id, n: `${nombre(m[1])} → ${nombre(m[2])}`, desde: m[1], por: [m[2]], premio: 600, vmax: 27, rival: 'El Nano', ida: true } : null; }
 /** Suaviza una ruta de puntos y la deja con uno cada `paso` metros: [{x,z,s,yaw,v}], con la velocidad que admite cada curva. */
-export function traza(puntos, vmax, paso = 4, lateral = 7) {
+export function traza(puntos, vmax, paso = 4, lateral = 6) {
   let P = puntos.filter((p, i) => !i || Math.hypot(p.x - puntos[i - 1].x, p.z - puntos[i - 1].z) > .5);
   for (let k = 0; k < 2; k++) { const Q = [P[0]]; for (let i = 0; i < P.length - 1; i++) { const a = P[i], b = P[i + 1], l = Math.hypot(b.x - a.x, b.z - a.z), m = Math.min(.25, 5 / l); Q.push({ x: a.x + (b.x - a.x) * m, z: a.z + (b.z - a.z) * m }, { x: b.x + (a.x - b.x) * m, z: b.z + (a.z - b.z) * m }); } Q.push(P[P.length - 1]); P = Q; }
   const R = []; let queda = 0, s = 0; for (let i = 0; i < P.length - 1; i++) { const a = P[i], b = P[i + 1], l = Math.hypot(b.x - a.x, b.z - a.z); while (queda <= l) { const k = l ? queda / l : 0; R.push({ x: a.x + (b.x - a.x) * k, z: a.z + (b.z - a.z) * k, s, yaw: Math.atan2(b.x - a.x, b.z - a.z), v: vmax }); s += paso; queda += paso; } queda -= l; }
@@ -51,7 +51,7 @@ export function creaCarreras(g, op, flota) {
     if (R.am) { R.am.fin(pos ? t : 9999, R.s); if (pos) { g.S.money += 150; g.updMoney(); g.uiSnd('success'); g.banner('META', `${t.toFixed(1)} s · esperando a los demás`, 3); } else g.banner('CARRERA PERDIDA', 'Te has ido de la carrera', 2.5); return; } window.__next?.prog?.da(...[[0, ''], [140, 'victoria'], [70, 'podio'], [70, 'podio'], [35, 'carrera']][pos]);
     if (!pos) g.banner('CARRERA PERDIDA', 'Te has ido de la carrera', 2.5); else { const pre = Math.round(C.premio * [0, 1, .4, .15, 0][pos]); g.S.money += pre; g.updMoney(); g.save(); if (pos === 1) { D.hechas[C.id] = Math.min(D.hechas[C.id] ?? 1e9, t); try { localStorage.setItem(CLAVE, JSON.stringify(D.hechas)); } catch { /* modo privado */ } } g.uiSnd(pos === 1 ? 'success' : 'fail'); g.banner(pos === 1 ? '¡HAS GANADO!' : `${pos}.º PUESTO`, `${t.toFixed(1)} s · ${pre ? '+' + pre + ' €' : 'Sin premio'}`, 4); } R = null; ofrecida = 12;
   }
-  function conCoche() { const p = g.player; if (p.car && !p.car.nxF) return; const id = Object.keys(g.S.cars).find((k) => g.CARSHOP.some((q) => q.id === k && q.nx)); if (id) { g.spawnOwned(id, p.x, p.z); const c = g.cars.find((o) => o.ownId === id); if (c) { g.montar?.(c); if (p.car !== c) { p.car = c; } } } if (!p.car) flota.saca('padel', '#b8140f'); window.__next?.flota?.vistela?.(p.car); }
+  function conCoche() { const p = g.player; if (p.car && !p.car.nxF) return; const id = Object.keys(g.S.cars).find((k) => g.CARSHOP.some((q) => q.id === k && q.nx) && !window.__next?.coche?.fuera(k)); if (id) { g.spawnOwned(id, p.x, p.z); const c = g.cars.find((o) => o.ownId === id); if (c) { g.montar?.(c); if (p.car !== c) { p.car = c; } } } if (!p.car) flota.saca('padel', '#b8140f'); window.__next?.flota?.vistela?.(p.car); }
   return Object.defineProperties(D, Object.getOwnPropertyDescriptors({
     sal, menu, acaba, circuito, base, llama(f) { nombre = f; }, get estado() { return R && { s: R.s, largo: R.L.length * 4, riv: R.riv.map((c) => c.s), t: R.t, cta: R.cta }; },
     /** Lleva al punto de salida, con coche (panel de Next). */

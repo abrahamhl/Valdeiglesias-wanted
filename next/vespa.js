@@ -1,12 +1,12 @@
 // La scooter del juego eran ocho cajas: esta tiene escudo curvo, cachas redondas, faro, espejos y ruedas de verdad (sin marca).
 const T = globalThis.window?.THREE;
-export function vespa(color) {
+export function vespa(color, poco = false) {
   const P = [], N = [], C = [], c = new T.Color(), M = new T.Matrix4(), q = new T.Quaternion(), e = new T.Euler(), v = new T.Vector3(), nm = new T.Matrix3();
   const pon = (G, x, y, z, rx, ry, rz, sx, sy, sz, tono) => {
     const g = G.index ? G.toNonIndexed() : G; M.compose(new T.Vector3(x, y, z), q.setFromEuler(e.set(rx, ry, rz)), new T.Vector3(sx, sy, sz)); nm.getNormalMatrix(M); c.set(tono); const p = g.attributes.position, n = g.attributes.normal;
     for (let i = 0; i < p.count; i++) { v.fromBufferAttribute(p, i).applyMatrix4(M); P.push(v.x, v.y, v.z); v.fromBufferAttribute(n, i).applyMatrix3(nm).normalize(); N.push(v.x, v.y, v.z); C.push(c.r, c.g, c.b); }
   };
-  const bola = new T.SphereGeometry(1, 16, 10), tubo = new T.CylinderGeometry(1, 1, 1, 12), toro = new T.TorusGeometry(1, .3, 8, 20), casco = new T.SphereGeometry(1, 16, 8, 0, Math.PI * 2, 0, Math.PI / 2), escudo = new T.CylinderGeometry(1, .82, 1, 16, 4, true, -.95, 1.9), negro = '#141414', cromo = '#c3c9cd', gris = '#3a3d42';
+  const bola = poco ? new T.SphereGeometry(1, 9, 6) : new T.SphereGeometry(1, 16, 10), tubo = new T.CylinderGeometry(1, 1, 1, poco ? 6 : 12), toro = poco ? new T.TorusGeometry(1, .3, 5, 12) : new T.TorusGeometry(1, .3, 8, 20), casco = new T.SphereGeometry(1, 16, 8, 0, Math.PI * 2, 0, Math.PI / 2), escudo = new T.CylinderGeometry(1, .82, 1, 16, 4, true, -.95, 1.9), negro = '#141414', cromo = '#c3c9cd', gris = '#3a3d42';
   for (const z of [.62, -.6]) { pon(toro, 0, .22, z, 0, Math.PI / 2, 0, .165, .165, .19, negro); pon(tubo, 0, .22, z, 0, 0, Math.PI / 2, .125, .07, .125, cromo); pon(tubo, 0, .22, z, 0, 0, Math.PI / 2, .045, .11, .045, gris); }
   pon(casco, 0, .27, .62, 0, 0, 0, .105, .2, .27, color); // guardabarros
   pon(tubo, 0, .66, .53, -.24, 0, 0, .035, .78, .035, gris); // columna

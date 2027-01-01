@@ -1,19 +1,23 @@
 // Taller de personalización: el coche gira en un plató y se prueba todo antes de pagar.
 // Lo que se monta se guarda con el coche (S.cars[…].mods.nx) y cambia de verdad cómo corre, agarra y frena. Y el nitro.
+import { LIBREAS } from './libreas.js';
+import { CORAZONES } from './brio.js';
+import { YERMO, lastre } from './yermo.js';
 const T = window.THREE;
-export const DE_SERIE = { pint: null, acab: 'brillo', vin: 0, vcol: '#f2f2ee', llanta: null, talla: 0, via: 0, caida: 0, alto: 0, aler: 0, kit: 0, cris: 0, neon: null, placa: null, motor: 0, turbo: 0, gomas: 0, frenos: 0, nitro: 0, esc: 0, bajo: 0, cent: 0, libre: 0 };
+export const DE_SERIE = { pint: null, acab: 'brillo', vin: 0, vcol: '#f2f2ee', llanta: null, talla: 0, via: 0, caida: 0, alto: 0, aler: 0, kit: 0, cris: 0, neon: null, placa: null, cor: 0, motor: 0, turbo: 0, gomas: 0, frenos: 0, nitro: 0, esc: 0, bajo: 0, cent: 0, libre: 0, blin: 0, arie: 0, jaula: 0, chim: 0, firma: null, fcol: '#f2f2ee' };
 export const ACABADOS = { brillo: [.24, .18, 0], mate: [.85, 0, 0], metal: [.3, .75, 0], perla: [.22, .35, 1], cromo: [.06, 1, 0] };
 const COLORES = ['#e6e6e1', '#1b1b1d', '#6c7176', '#b8140f', '#ff4a12', '#ffb400', '#ffe21f', '#5fc21e', '#0c6b3c', '#00a7b5', '#1469d6', '#13255c', '#6a25b8', '#e0218a', '#7a4a26', '#c9a227'];
 /** Qué se puede montar: [clave, título, tipo, opciones [valor, nombre, precio]] por pestañas. */
 export const PIEZAS = {
   Pintura: [['pint', 'Color', 'color', 200], ['acab', 'Acabado', 'lista', [['brillo', 'Brillo', 0], ['metal', 'Metalizado', 150], ['mate', 'Mate', 250], ['perla', 'Perlado', 400], ['cromo', 'Cromo', 900]]]],
-  Vinilos: [['vin', 'Diseño', 'lista', [[0, 'Sin vinilo', 0], [1, 'Doble raya', 120], [2, 'Raya lateral', 100], [3, 'Bicolor', 180], [4, 'Llamas', 260], [5, 'Cuadros', 220], [6, 'Zarpazo', 240], [7, 'Ismajaki.com Pro', 480], [8, 'Ismajaki.com Oro', 950]]], ['vcol', 'Color del vinilo', 'color', 40]],
+  Vinilos: [['vin', 'Diseño', 'lista', [[0, 'Sin vinilo', 0], [1, 'Doble raya', 120], [2, 'Raya lateral', 100], [3, 'Bicolor', 180], [4, 'Llamas', 260], [5, 'Cuadros', 220], [6, 'Zarpazo', 240], [7, 'Ismajaki.com Pro', 480], [8, 'Ismajaki.com Oro', 950], ...Object.entries(LIBREAS).map(([v, [n, p]]) => [+v, n, p])]], ['vcol', 'Color del vinilo', 'color', 40]],
   Ruedas: [['llanta', 'Color de llanta', 'color', 180], ['talla', 'Tamaño', 'lista', [[0, 'De serie', 0], [1, '+1 pulgada', 300], [2, '+2 pulgadas', 550]]], ['via', 'Ancho de vía', 'lista', [[0, 'De serie', 0], [1, 'Separadores', 150], [2, 'Ancho total', 320]]], ['caida', 'Caída', 'lista', [[0, 'Recta', 0], [1, 'Deportiva', 90], [2, 'Extrema', 160]]]],
   Carrocería: [['alto', 'Suspensión', 'lista', [[0, 'De serie', 0], [1, 'Rebajada', 250], [2, 'A ras de suelo', 600], [-1, 'Elevada', 300]]], ['aler', 'Alerón', 'lista', [[0, 'Ninguno', 0], [1, 'Labio', 150], [2, 'Deportivo', 350], [3, 'De competición', 700], [4, 'Doble plano', 950]]], ['kit', 'Kit de carrocería', 'lista', [[0, 'De serie', 0], [1, 'Faldones', 400], [2, 'Faldones y labio', 750]]]],
   Luces: [['neon', 'Neón', 'color', 300, true], ['cris', 'Cristales', 'lista', [[0, 'De serie', 0], [1, 'Tintados', 120], [2, 'Negros', 200]]], ['placa', 'Matrícula', 'texto', 90]],
+  Yermo: YERMO,
   Escape: [['esc', 'Tubo de escape', 'lista', [[0, 'De serie', 0], [1, 'Doble salida', 350], [2, 'Cañón ancho', 600], [3, 'Doble cañón de titanio', 1200], [4, 'Cuádruple', 1800], [5, 'Lateral', 1500]]]],
   Sonido: [['bajo', 'Equipo de graves', 'lista', [[0, 'De serie', 0], [1, 'Subwoofer', 700], [2, 'Doble de 15 pulgadas', 1700], [3, 'Muro de graves', 3600]]]],
-  Motor: [['motor', 'Motor', 'lista', [[0, 'De serie', 0], [1, 'Admisión', 600], [2, 'Preparado', 1400], [3, 'De carreras', 3200]]], ['turbo', 'Turbo', 'lista', [[0, 'No lleva', 0], [1, 'Baja presión', 800], [2, 'Alta presión', 1900], [3, 'Doble turbo', 3600]]], ['gomas', 'Neumáticos', 'lista', [[0, 'De calle', 0], [1, 'Deportivos', 350], [2, 'Semilisos', 900]]], ['frenos', 'Frenos', 'lista', [[0, 'De serie', 0], [1, 'Ventilados', 300], [2, 'Cerámicos', 1100]]], ['nitro', 'Nitro', 'lista', [[0, 'No lleva', 0], [1, 'Botella', 900], [2, 'Doble botella', 1800], [3, 'Inyección directa', 3500]]]],
+  Motor: [['cor', 'Qué motor lleva', 'lista', CORAZONES.map(([v, , n, p]) => [v, n, p])], ['motor', 'Motor', 'lista', [[0, 'De serie', 0], [1, 'Admisión', 600], [2, 'Preparado', 1400], [3, 'De carreras', 3200]]], ['turbo', 'Turbo', 'lista', [[0, 'No lleva', 0], [1, 'Baja presión', 800], [2, 'Alta presión', 1900], [3, 'Doble turbo', 3600]]], ['gomas', 'Neumáticos', 'lista', [[0, 'De calle', 0], [1, 'Deportivos', 350], [2, 'Semilisos', 900]]], ['frenos', 'Frenos', 'lista', [[0, 'De serie', 0], [1, 'Ventilados', 300], [2, 'Cerámicos', 1100]]], ['nitro', 'Nitro', 'lista', [[0, 'No lleva', 0], [1, 'Botella', 900], [2, 'Doble botella', 1800], [3, 'Inyección directa', 3500]]]],
 };
 /** Solo en el taller clandestino: corre y suena más, pero la Guardia Civil lo reconoce por la calle. */
 export const ILEGAL = { Ilegal: [['cent', 'Centralita', 'lista', [[0, 'Legal', 0], [1, 'Trucada', 900], [2, 'Sin límite', 2400]]], ['libre', 'Escape', 'lista', [[0, 'Con silencioso', 0], [1, 'Sin silencioso', 450], [2, 'Escape libre', 1100]]]] };
@@ -24,7 +28,7 @@ export function precio(antes, ahora) {
   return t;
 }
 /** Cuánto mejora el coche: multiplicadores de aceleración, velocidad punta, agarre y frenada. */
-export const mejora = (m) => ({ acc: 1 + .12 * (m?.motor ?? 0) + .13 * (m?.turbo ?? 0) + (m?.esc ? .03 : 0) + .11 * (m?.cent ?? 0) + .02 * (m?.libre ?? 0), max: 1 + .07 * (m?.motor ?? 0) + .035 * (m?.turbo ?? 0) + .05 * (m?.cent ?? 0), agarre: 1 + .16 * (m?.gomas ?? 0) + (m?.alto > 0 ? .05 * m.alto : 0) + (m?.aler > 1 ? .04 * (m.aler - 1) : 0), freno: .35 * (m?.frenos ?? 0) });
+export const mejora = (m) => { const P = lastre(m); const [, , , , kA, kM] = CORAZONES[m?.cor ?? 0] ?? CORAZONES[0]; return { acc: P.acc * kA * (1 + .12 * (m?.motor ?? 0) + .13 * (m?.turbo ?? 0) + (m?.esc ? .03 : 0) + .11 * (m?.cent ?? 0) + .02 * (m?.libre ?? 0)), max: P.max * kM * (1 + .07 * (m?.motor ?? 0) + .035 * (m?.turbo ?? 0) + .05 * (m?.cent ?? 0)), agarre: 1 + .16 * (m?.gomas ?? 0) + (m?.alto > 0 ? .05 * m.alto : 0) + (m?.aler > 1 ? .04 * (m.aler - 1) : 0), freno: .35 * (m?.frenos ?? 0) }; };
 
 export function creaTaller(g, op, flota) {
   const C = document.createElement('div'); C.id = 'nxTa'; C.setAttribute('role', 'dialog'); C.setAttribute('aria-label', 'Taller'); document.body.append(C);
@@ -49,8 +53,8 @@ export function creaTaller(g, op, flota) {
 
   let hojas = PIEZAS;
   /** ilegal: con la pestaña del taller clandestino. */
-  function abre(c, ilegal = false) {
-    if (M.on || !c?.nxF) return false; hojas = ilegal ? { ...ILEGAL, ...PIEZAS } : PIEZAS; plato ??= hazPlato(); car = c; base = { ...DE_SERIE, ...nx(c) }; if (!base.pint) base.pint = c.nxF.look[1]; cfg = { ...base }; M.on = true; tab = ilegal ? 'Ilegal' : 'Pintura'; giro = .7; alza = .34; zoom = 1; c.vx = c.vz = 0; plato.visible = true; document.exitPointerLock?.(); document.body.classList.add('taller'); C.classList.add('on'); pinta(); return true;
+  function abre(c, ilegal = false, hoja = null) {
+    if (M.on || !c?.nxF) return false; hojas = ilegal ? { ...ILEGAL, ...PIEZAS } : PIEZAS; plato ??= hazPlato(); car = c; base = { ...DE_SERIE, ...nx(c) }; if (!base.pint) base.pint = c.nxF.look[1]; cfg = { ...base }; M.on = true; tab = hoja ?? (ilegal ? 'Ilegal' : 'Pintura'); giro = .7; alza = .34; zoom = 1; c.vx = c.vz = 0; plato.visible = true; document.exitPointerLock?.(); document.body.classList.add('taller'); C.classList.add('on'); pinta(); return true;
   }
   /** Un coche en el plató sin el panel del taller: para el catálogo. null para salir. */
   let marco = null;
@@ -66,14 +70,15 @@ export function creaTaller(g, op, flota) {
     const barra = (n, v, v0, tope, txt) => `<div class="b"><span>${n}</span><i><b style="width:${Math.min(100, v / tope * 100)}%"></b><u style="width:${Math.min(100, v0 / tope * 100)}%"></u></i><em>${txt}</em></div>`;
     const campo = ([id, titulo, tipo, x, quita]) => `<fieldset><legend>${titulo}</legend>${tipo === 'lista' ? x.map(([v, n, p]) => `<button data-k="${id}" data-v="${v}" class="${cfg[id] === v ? 'on' : ''}" aria-pressed="${cfg[id] === v}">${n}<small>${base[id] === v ? 'Puesto' : p ? dinero(p) : 'Gratis'}</small></button>`).join('')
       : tipo === 'color' ? `<div class="co">${quita || id === 'llanta' ? `<button data-k="${id}" data-v="" class="no ${cfg[id] ? '' : 'on'}" aria-label="De serie">${quita ? 'Sin' : 'Serie'}</button>` : ''}${COLORES.map((c) => `<button data-k="${id}" data-v="${c}" class="${cfg[id] === c ? 'on' : ''}" style="background:${c}" aria-label="Color ${c}"></button>`).join('')}<label class="li" aria-label="Otro color"><input type="color" data-k="${id}" value="${cfg[id] || '#ffffff'}"></label></div>`
-        : `<input type="text" data-k="${id}" maxlength="9" placeholder="Tu texto" value="${(cfg[id] ?? '').replace(/"/g, '')}" autocomplete="off">`}</fieldset>`;
+        : `<input type="text" data-k="${id}" maxlength="9" placeholder="${(id === 'firma' && window.__next?.pase?.clan?.tag) || 'Tu texto'}" value="${(cfg[id] ?? '').replace(/"/g, '')}" autocomplete="off">${id === 'firma' && window.__next?.pase?.clan?.tag && cfg.firma !== window.__next.pase.clan.tag ? `<button data-pena>Poner la de tu peña<small>${window.__next.pase.clan.tag}</small></button>` : ''}`}</fieldset>`;
     C.innerHTML = `<header><h2>Taller</h2><p>${flota.NOMBRE[car.nxF.n] ?? 'Tu coche'}</p></header><div class="pa"><div class="es">${barra('Velocidad', b.max * e * k.max, b.max * e * k0.max, 95, Math.round(b.max * e * k.max * 3.6) + ' km/h')}${barra('Aceleración', b.acc * a * k.acc, b.acc * a * k0.acc, 40, (b.acc * a * k.acc).toFixed(1))}${barra('Agarre', k.agarre, k0.agarre, 1.6, Math.round(k.agarre * 100) + ' %')}${barra('Nitro', cfg.nitro, base.nitro, 3, cfg.nitro || 'No')}</div>
 <nav>${Object.keys(hojas).map((n) => `<button data-t="${n}" class="${n === tab ? 'on' : ''}">${n}</button>`).join('')}</nav><div class="op">${hojas[tab].map(campo).join('')}</div>
 <footer><button class="sa">Salir</button><span class="av">Tienes ${dinero(g.S.money)}</span><button class="mo">${t ? 'Montar · ' + dinero(t) : 'Listo'}</button></footer></div>`;
     C.querySelector('.op').scrollTop = antes;
   }
   const cambia = (k, v) => { cfg[k] = v; flota.monta(car, cfg); };
-  C.onclick = (e) => { const b = e.target.closest('button'); if (!b) return; if (b.classList.contains('sa')) return cierra(false); if (b.classList.contains('mo')) return cierra(true); if (b.dataset.t) { tab = b.dataset.t; C.querySelector('.op').scrollTop = 0; pinta(); giro = { Ruedas: 1.25, Carrocería: 2.5, Luces: 2.6, Escape: 2.75, Ilegal: 2.75, Sonido: 2.9, Motor: .4 }[tab] ?? .7; return; }
+  C.onclick = (e) => { const b = e.target.closest('button'); if (!b) return; if (b.classList.contains('sa')) return cierra(false); if (b.classList.contains('mo')) return cierra(true); if (b.dataset.t) { tab = b.dataset.t; C.querySelector('.op').scrollTop = 0; pinta(); giro = { Ruedas: 1.25, Carrocería: 2.5, Luces: 2.6, Yermo: .75, Escape: 2.75, Ilegal: 2.75, Sonido: 2.9, Motor: .4 }[tab] ?? .7; return; }
+    if ('pena' in b.dataset) { cambia('firma', window.__next.pase.clan.tag.slice(0, 9)); g.uiSnd('pickup'); return pinta(); }
     if (b.dataset.k) { const def = hojas[tab].find((x) => x[0] === b.dataset.k); cambia(b.dataset.k, def[2] === 'lista' ? def[3].find((o) => String(o[0]) === b.dataset.v)[0] : b.dataset.v || null); g.uiSnd('pickup'); pinta(); } };
   C.oninput = (e) => { const i = e.target; if (i.type === 'color') cambia(i.dataset.k, i.value); else cambia(i.dataset.k, i.value.toUpperCase().replace(/[^A-ZÑ0-9 -]/g, '') || null); }; C.onchange = () => M.on && pinta();
   // arrastrar para girar el coche; dentro del taller nada llega al juego

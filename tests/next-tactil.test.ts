@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest';
 // @ts-expect-error los módulos de Next son JavaScript sin tipos
 import { estira, palanca, pisa, vuelo } from '../next/tactil.js';
+// @ts-expect-error módulo del navegador, sin tipos
+import { lugar } from '../next/actua.js';
 // @ts-expect-error los módulos de Next son JavaScript sin tipos
 import { pesa, vacia, encola } from '../next/subidas.js';
 
@@ -42,4 +44,11 @@ describe('cola de subidas a la gráfica', () => {
 it('una foto recién llegada pasa por delante de las que solo se adelantan, y en su orden', () => {
   const c: { k: string; nueva?: boolean }[] = []; for (const q of [{ k: 'a' }, { k: 'n1', nueva: true }, { k: 'b' }, { k: 'n2', nueva: true }]) encola(c, q);
   expect(c.map((q) => q.k).join()).toBe('n1,n2,a,b');
+});
+
+describe('el botón de actuar', () => {
+  it('sale sobre el sitio, dentro de la pantalla y lejos de los pulgares', () => {
+    const W = 800, H = 360; for (const n of [{ x: -3, y: 2, z: .5 }, { x: 3, y: -4, z: .9 }, { x: 0, y: 0, z: .5 }]) { const [x, y] = lugar(n, W, H, 200, 48, true); expect(x - 100).toBeGreaterThanOrEqual(170 - 1); expect(x + 100).toBeLessThanOrEqual(W - 300 + 1); expect(y - 24).toBeGreaterThan(H * .29); expect(y + 24).toBeLessThan(H * .76); }
+    expect(lugar({ x: 0, y: 0, z: 1.4 }, W, H, 200, 48, true)).toEqual([W / 2, H * .68]);
+  });
 });

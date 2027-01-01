@@ -96,4 +96,45 @@ describe.skipIf(!process.env.FIREBASE_DATABASE_EMULATOR_HOST)('reglas del online
     await assertSucceeds(remove(ref(db('luis'), `${v}/luis/ana`))); // quien la recibe la puede borrar
     await assertSucceeds(remove(ref(db('ana'), `${v}/ana/ana`)));
   });
+  it('la misma cuenta en el móvil y el ordenador: una ficha por aparato, y solo suyas', async () => {
+    await assertSucceeds(set(ref(db('ana'), 'online/pueblo/j/ana_m'), ficha('ana')));
+    await assertSucceeds(set(ref(db('ana'), 'online/pueblo/j/ana_o'), ficha('ana')));
+    await assertFails(set(ref(db('luis'), 'online/pueblo/j/ana_m'), ficha('luis')));
+    await assertFails(set(ref(db('ana'), 'online/pueblo/j/ana_x'), ficha('ana')));
+    const S2 = 'online/salas/HJKLMN', yo = { n: 'ana', c: '', e: '', m: '', t: serverTimestamp() };
+    await assertSucceeds(set(ref(db('ana'), S2 + '/j/ana_m'), yo));
+    await assertSucceeds(set(ref(db('ana'), S2 + '/j/ana_o'), yo));
+    await assertSucceeds(get(ref(db('ana'), S2)));
+    await assertFails(get(ref(db('luis'), S2)));
+    await assertSucceeds(set(ref(db('ana'), S2 + '/plan'), { de: 'ana_o', k: 'airsoft', q: 'x', h: Date.now() + 12000, t: serverTimestamp() }));
+    await assertSucceeds(set(ref(db('ana'), S2 + '/voz/luis/ana_m'), { s: 'x', t: serverTimestamp() }));
+    await assertFails(set(ref(db('luis'), S2 + '/voz/ana_m/luis'), { s: 'x', t: serverTimestamp() }));
+  });
+  it('barrios: solo la sala, solo pueblos y obras que existen', async () => {
+    const z = (de: string, x = {}) => ({ p: 'pelayos', o: '2st', de, t: serverTimestamp(), ...x }), R = S + '/z/corredera';
+    await assertSucceeds(set(ref(db('ana'), S + '/j/ana'), mia('ana'))); await assertSucceeds(set(ref(db('ana'), R), z('ana')));
+    await assertFails(set(ref(db('eva'), R), z('eva'))); // no está en la sala
+    await espera(450); await assertFails(set(ref(db('ana'), R), z('luis'))); await assertFails(set(ref(db('ana'), R), z('ana', { p: 'toledo' }))); await assertFails(set(ref(db('ana'), R), z('ana', { o: '9' }))); await assertFails(set(ref(db('ana'), S + '/z/otro'), z('ana'))); await assertFails(remove(ref(db('ana'), R)));
+    await assertSucceeds(set(ref(db('ana'), R), z('ana', { p: 'cadalso' })));
+  });
+  it('rincones: los de la sala los cuidan entre todos; nadie de fuera, ni valores raros', async () => {
+    const l = (de: string, v = '2212220') => ({ v, de, t: serverTimestamp() }), R = S + '/l/r1';
+    await espera(200); await assertSucceeds(set(ref(db('ana'), S + '/j/ana'), mia('ana'))); await assertSucceeds(set(ref(db('ana'), R), l('ana')));
+    await assertFails(set(ref(db('eva'), R), l('eva'))); await espera(450); await assertFails(set(ref(db('ana'), R), l('luis'))); await assertFails(set(ref(db('ana'), R), l('ana', '9212220'))); await assertFails(set(ref(db('ana'), R), l('ana', '2212223'))); await assertFails(set(ref(db('ana'), S + '/l/r8'), l('ana'))); await assertFails(remove(ref(db('ana'), R)));
+    await assertSucceeds(set(ref(db('ana'), R), l('ana', '3333332')));
+  });
+  it('fincas: cada uno enseña la suya, el sabotaje solo deja un aviso y va firmado', async () => {
+    const f = { i: 'marques', d: '1.0|3,10,20,0', s: 2, t: serverTimestamp() }, r = { k: 'e', n: 0, t: serverTimestamp() };
+    await espera(200); await assertSucceeds(set(ref(db('luis'), S + '/j/luis'), mia('luis')));
+    await assertSucceeds(set(ref(db('ana'), S + '/f/ana'), f)); await assertFails(set(ref(db('luis'), S + '/f/ana'), f)); await assertFails(set(ref(db('eva'), S + '/f/eva'), f)); await assertFails(set(ref(db('luis'), S + '/f/luis'), { ...f, d: 'x'.repeat(6001) }));
+    await assertSucceeds(set(ref(db('luis'), S + '/r/ana/luis'), r)); await assertFails(set(ref(db('luis'), S + '/r/luis/ana'), r)); await assertFails(set(ref(db('eva'), S + '/r/ana/eva'), r)); await assertFails(set(ref(db('luis'), S + '/r/ana/luis'), r)); // demasiado seguido
+    await assertSucceeds(set(ref(db('ana'), S + '/d/ana/luis'), { t: serverTimestamp() })); await assertFails(set(ref(db('luis'), S + '/d/ana/luis'), { t: serverTimestamp() }));
+  });
+  it('bases: cada uno publica las suyas; los golpes de otro van aparte, firmados y con pausa', async () => {
+    const b = (x = {}) => ({ n: 'ana', d: '10,20,0|m0,0,0,0,0,9', s: '40,0,0,0,0', c: 'SMV', v: 3, x: 0, t: serverTimestamp(), ...x }), h = (x = {}) => ({ v: 3, d: '0:4', s: '10,0,0,0,0', i: '', o: 0, t: serverTimestamp(), ...x });
+    await espera(200); await assertSucceeds(set(ref(db('ana'), S + '/b/ana'), b())); await assertFails(set(ref(db('ana'), S + '/b/ana'), b())); // demasiado seguido
+    await assertFails(set(ref(db('luis'), S + '/b/ana'), b())); await assertFails(set(ref(db('luis'), S + '/b/luis'), b())); await assertFails(set(ref(db('eva'), S + '/b/eva'), b({ n: 'eva' }))); await assertFails(set(ref(db('luis'), S + '/b/luis'), b({ n: 'luis', d: 'x'.repeat(7001) }))); await assertSucceeds(set(ref(db('luis'), S + '/b/luis'), b({ n: 'luis' })));
+    await assertSucceeds(set(ref(db('luis'), S + '/g/ana/luis'), h())); await assertFails(set(ref(db('luis'), S + '/g/ana/luis'), h())); await assertFails(set(ref(db('luis'), S + '/g/luis/ana'), h())); await assertFails(set(ref(db('eva'), S + '/g/ana/eva'), h())); await assertFails(set(ref(db('ana'), S + '/g/luis/ana'), h({ o: 5 })));
+    await assertSucceeds(set(ref(db('ana'), S + '/g/luis/ana_m'), h({ i: 'SMV' })));
+  });
 });

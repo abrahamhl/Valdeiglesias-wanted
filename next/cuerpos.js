@@ -24,7 +24,7 @@ export function creaCuerpos(g, op) {
     let coche = null, dc = 5; for (const k of g.cars) { const d = Math.hypot(k.x - o.x, k.z - o.z); if (d < dc && Math.hypot(k.vx, k.vz) > 4) { dc = d; coche = k; } }
     const base = pts[P.pelvis][1] - .9, gira = (Math.random() - .5) * 3;
     // un coche pega abajo (las piernas salen antes que la cabeza); un puñetazo, arriba
-    const cuerpo = creaCuerpo(pts, (i) => { const alto = Math.max(0, Math.min(1, (pts[i][1] - base) / 1.7)), k = coche ? 1.7 - 1.35 * alto : .35 + .9 * alto; return [o.vx * k - (pts[i][2] - pts[0][2]) * gira, Math.max(0, o.vy) * (coche ? .9 : .4), o.vz * k + (pts[i][0] - pts[0][0]) * gira]; });
+    const cuerpo = creaCuerpo(pts, (i) => { const alto = Math.max(0, Math.min(1, (pts[i][1] - base) / 1.7)), k = o.lanza ? .75 + .5 * alto : coche ? 1.7 - 1.35 * alto : .35 + .9 * alto; return [o.vx * k - (pts[i][2] - pts[0][2]) * gira, Math.max(0, o.vy) * (o.lanza ? 1.1 : coche ? .9 : .4), o.vz * k + (pts[i][0] - pts[0][0]) * gira]; });
     cuerpo.q0 = tronco(cuerpo.p, new T.Quaternion()).invert().multiply(sk.bones.pelvis.getWorldQuaternion(new T.Quaternion()));
     return cuerpo;
   }
@@ -40,11 +40,23 @@ export function creaCuerpos(g, op) {
       B.parent.getWorldQuaternion(qp); B.quaternion.premultiply(qp.clone().invert().multiply(q).multiply(qp)); B.updateMatrixWorld(true);
     }
   }
-  return {
-    vivos,
+  // ---------- los que se quedan ----------
+  const TOPE = document.body.classList.contains('touch') ? 7 : 14, restos = [], vistos = new Set(); let ta = 0;
+  const lejos = (o) => (o.x - g.player.x) ** 2 + (o.z - g.player.z) ** 2, hay = () => { let n = restos.length; for (const o of g.peds) if (o.st === 'down') n++; return n; };
+  /** Quien ha caído y el juego quita de la lista (se acaba la pelea, se va la patrulla…) sigue en el suelo mientras puedas verlo. */
+  function guarda() {
+    for (const b of vistos) if (!g.brawlers.includes(b)) { vistos.delete(b); if (b.g.parent || b.boss || b.room || g.S.inside || g.cine || lejos(b) > 8100) continue; g.scene.add(b.g); b.g.visible = true; restos.push(b); }
+    for (const b of g.brawlers) if (b.st === 'down') { if (!b.boss && !b.room && !b.juego && b.g.userData.sk) vistos.add(b); } else if (vistos.size) vistos.delete(b);
+  }
+  function limpia() { for (let i = restos.length; i--;) { const b = restos[i], d = lejos(b); if (g.brawlers.includes(b)) { restos.splice(i, 1); continue; } b.g.visible = d < 40000 && !g.S.inside; if (d > 8100 && !g.seVeria(b.x, b.z, false) || d > 40000 || restos.length > TOPE && !g.seVeria(b.x, b.z, false)) { g.scene.remove(b.g); restos.splice(i, 1); } } }
+  const api = {
+    restos, /** Los que ocupan sitio en el suelo sin contar como vecinos de paseo. */ get n() { return Math.min(TOPE, hay()); },
+    /** ¿Puede levantarse este vecino e irse a otra parte del mapa? Solo si nadie lo ve, y ha pasado un buen rato o hay demasiados. */
+    recoge(o) { if ((o.nxRe = (o.nxRe ?? 0) + 1) % 20) return false; if (g.seVeria(o.x, o.z, false)) return false; const d = lejos(o); if (d > 8100 || o.tm < -170 || hay() > TOPE) { o.nxRe = 0; return true; } return false; },
+    vivos, /** Tú, cuando sales despedido (choques.js): { g, x, z, y, vx, vy, vz, st: 'down', lanza: true }. */ yo: null,
     antes(dt, cam) {
-      if (!op.cuerpos) { vivos.clear(); return; }
-      for (const lista of [g.peds, g.brawlers]) for (const o of lista) {
+      guarda(); if ((ta -= dt) < 0) { ta = .5; limpia(); } if (!op.cuerpos && !api.yo) { vivos.clear(); return; }
+      for (const lista of [op.cuerpos ? g.peds : [], op.cuerpos ? g.brawlers : [], op.cuerpos ? restos : [], api.yo ? [api.yo] : []]) for (const o of lista) {
         const caido = o.st === 'down' || o.st === 'stun', sk = o.g?.userData.sk;
         if (!caido || !sk?.on || !sk.bones || !o.g.visible) { if (vivos.has(o)) vivos.delete(o); continue; }
         let cu = vivos.get(o);
@@ -58,7 +70,8 @@ export function creaCuerpos(g, op) {
         if (!cu.p.every((p) => p.every(Number.isFinite))) { vivos.set(o, null); continue; }
         coloca(sk, cu);
       }
-      for (const o of vivos.keys()) if (!g.peds.includes(o) && !g.brawlers.includes(o)) vivos.delete(o);
+      for (const o of vivos.keys()) if (o !== api.yo && !g.peds.includes(o) && !g.brawlers.includes(o) && !restos.includes(o)) vivos.delete(o);
     },
   };
+  return api;
 }

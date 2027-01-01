@@ -7,6 +7,7 @@ import { resolve } from 'node:path';
 
 const raiz = resolve(import.meta.dirname, '..'), android = resolve(raiz, 'android'), firma = existsSync(resolve(android, 'firma.properties'));
 execFileSync(process.execPath, [resolve(raiz, 'scripts/next-navegador.mjs')], { stdio: 'inherit' });
+execFileSync(process.execPath, [resolve(raiz, 'scripts/paquete-arranca.mjs'), resolve(raiz, 'web-next')], { stdio: 'inherit' }); // si no arranca, no hay paquete
 execFileSync('gradle', ['--no-daemon', '--max-workers=2', firma ? 'assembleRelease' : 'assembleDebug'], { cwd: android, stdio: 'inherit' });
 const apk = resolve(android, firma ? 'app/build/outputs/apk/release/app-release.apk' : 'app/build/outputs/apk/debug/app-debug.apk');
 console.log(`\n${apk} · ${(statSync(apk).size / 1e6).toFixed(0)} MB${firma ? '' : '\nSin firma propia: sirve para probar, pero no se instala encima de la buena.'}`);

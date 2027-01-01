@@ -25,8 +25,8 @@ export const VITRINA = [
  */
 export function ritmoOfertas(cap, total, muchos) {
   if (muchos) return { curros: 6, cerca: 2, llamada: [75, 50], suceso: [320, 240], silba: 0, tarjetas: true };
-  if (cap >= total) return { curros: 4, cerca: 1, llamada: [240, 180], suceso: [420, 300], silba: 60, tarjetas: true };
-  return { curros: cap < 1 ? 0 : cap < 4 ? 1 : 2, cerca: 1, llamada: [360, 180], suceso: [600, 420], silba: 150, tarjetas: cap >= 2 };
+  if (cap >= total) return { curros: 4, cerca: 1, llamada: [540, 300], suceso: [600, 420], silba: 150, tarjetas: true };
+  return { curros: cap < 1 ? 0 : cap < 4 ? 1 : 2, cerca: 1, llamada: [720, 360], suceso: [780, 480], silba: 240, tarjetas: cap >= 2 };
 }
 /** Cuál toca enseñar: la del último capítulo hecho, solo una vez. Quien ya iba avanzado no ve de golpe las atrasadas. */
 export const toca = (cap, visto, n = VITRINA.length) => cap > 0 && cap <= n && (visto ?? cap - 1) < cap ? cap - 1 : -1;
@@ -37,14 +37,14 @@ export function creaDescubre(g, { prog, ofrece, ve, libre, ruta }) {
     const q = VITRINA[i], p = q && g.POI[q[0]]; if (!p) return false; const c = { x: p.x, z: p.z, y: g.hgt(p.x, p.z) + 4 }, a = i * 1.7;
     g.playCine([g.orbitShot(c, q[3], q[4], a, a + .75, 5.5, q[1], q[2])], () => {
       if (Math.hypot(p.x - g.player.x, p.z - g.player.z) < 150) return ruta(); // ya estás aquí: no hay adónde llevarte
-      ofrece({ tipo: 'sitio', n: q[1], txt: q[2], si: 'Llévame', no: 'Sigo con la historia', seg: 20, al: () => ve({ x: p.rp?.x ?? p.x, z: p.rp?.z ?? p.z, n: q[1] }), alNo: ruta });
+      ofrece({ tipo: 'sitio', n: q[1], txt: q[2], si: 'Llévame', no: 'Luego', seg: 12, al: () => ve({ x: p.rp?.x ?? p.x, z: p.rp?.z ?? p.z, n: q[1] }), alNo: ruta });
     }); return true;
   }
   return {
     pon,
     antes(dt) {
       if ((tC += dt) < .5) return; const d = tC; tC = 0;
-      if (S.mission || S.inside || g.cine || S.over > 0 || S.wanted > 0 || g.player.ocupado || g.player.car?.aire || g.uiOpen() || !libre()) { calma = 0; return; }
+      if (S.mission || window.__next?.facil?.calma || S.inside || g.cine || S.over > 0 || S.wanted > 0 || g.player.ocupado || g.player.car?.aire || g.uiOpen() || !libre()) { calma = 0; return; }
       const n = prog.nx(), i = toca(S.chap || 0, n.vitrina); if (i < 0) return; if ((calma += d) < 5) return; calma = 0; n.vitrina = S.chap; g.save();
       if (!pon(i)) ruta();
     },

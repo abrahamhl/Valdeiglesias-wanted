@@ -13,6 +13,9 @@ const PEDAL = { bGas: 'gas', bBrk: 'freno' };
 /** Dibujo que corresponde a lo que dice un botón. */
 export const dibujo = (texto) => DE[texto.trim().replace(/\s+/g, ' ').toUpperCase()] ?? 'usa';
 
+/** El dibujo de lo que dice un botón, como SVG suelto. */
+export const icono = (texto) => { const k = dibujo(texto); return D[k] ? `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${D[k]}</svg>` : window.ico(k); };
+
 export function creaHud(g) {
   const $ = (id) => document.getElementById(id), B = document.body, urls = {}, visto = {}, hasta = {}; let t = 0, cocheEn = 0, raton = 0;
   const url = (k) => urls[k] ??= 'url("data:image/svg+xml,' + encodeURIComponent((D[k] ? '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="#000" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">' + D[k] + '</svg>' : window.ico(k).match(/<svg class="lucide[\s\S]*?<\/svg>/)[0].replaceAll('currentColor', '#000'))).replace(/'/g, '%27') + '")';
@@ -26,7 +29,7 @@ export function creaHud(g) {
       if ((t -= dt || .016) > 0) return; t = .15; const S = g.S, pc = g.player.car, n = performance.now();
       const a = $('bAct'); if (a) { const x = a.textContent.trim().toUpperCase(); if (x === 'COCHE') cocheEn = n; const k = x === 'ENTRAR' && n - cocheEn < 600 ? 'coche' : dibujo(x); pinta(a, k); const fuera = a.classList.contains('dim'), rot = k === 'usa' && !fuera; if (a.classList.contains('rot') !== rot) a.classList.toggle('rot', rot); }
       for (const id of ['bPunch', 'bRun', 'bJump', 'bHand', 'bHorn', 'bRadio', 'bNitro', 'bSkate', 'aim49']) { const e = $(id); if (e) pinta(e, dibujo(e.textContent)); } const rotor = B.classList.contains('nxRotor'); pinta($('bGas'), rotor ? 'sube' : 'gas'); pinta($('bBrk'), rotor ? 'baja' : 'freno'); pinta($('bCar'), 'coche'); pinta($('bWeap'), g.WEAP?.[S.eq]?.ic ?? 'hand-fist');
-      cambia('dinero', S.money, 6); cambia('calle', $('street')?.textContent ?? '', 5); cambia('fama', S.gang | 0, 6); cambia('arma', S.eq + '|' + (S.ammo ?? 0), 6, S.eq !== 'puno'); cambia('mision', $('mis')?.querySelector('.t,.st')?.textContent ?? '', 9);
+      { const h = $('hp'), v = String(Math.max(0, Math.round(pc ? pc.hp : S.hp))); if (h && h.dataset.v !== v) h.dataset.v = v; } cambia('dinero', S.money, 6); cambia('calle', $('street')?.textContent ?? '', 5); cambia('fama', S.gang | 0, 6); cambia('arma', S.eq + '|' + (S.ammo ?? 0), 6, S.eq !== 'puno'); cambia('mision', $('mis')?.querySelector('.t,.st')?.textContent ?? '', 9);
       B.classList.toggle('busca', S.wanted > 0); B.classList.toggle('floja', (pc ? pc.hp : S.hp) < 35); B.classList.toggle('hambre', (S.hunger ?? 100) < 25); B.classList.toggle('raton', n - raton < 3500);
       const f = $('fuel36'); if (f) B.classList.toggle('reserva', (pc?.fuel ?? 100) < 15);
     },

@@ -36,7 +36,8 @@ const F = {
     for (int i = -3; i <= 3; i++) { if (i == 0) continue; vec2 q = texture2D(tA, u + dir * float(i)).rg; float k = exp(-abs(q.g - c.g) / (.04 * c.g + .05)) * (1. - abs(float(i)) * .2); s += q.r * k; w += k; } gl_FragColor = vec4(s / w, c.g, 0., 1.); }`,
   reflejo: `${COMUN} uniform vec3 cieloA, cieloB; uniform int pasos;
   void main(){ gl_FragColor = vec4(0.); float d = texture2D(tPro, u).r; if (d >= 1.) return; vec3 p = vista(u, d), n = texture2D(tNor, u).xyz, w = (iV * vec4(p, 1.)).xyz, nw = mat3(iV) * n, col0 = texture2D(tCol, u).rgb;
-    float aWet = agua(w, nw, col0), aDry = kRtx * smoothstep(.92, .99, nw.y) * smoothstep(.32, .05, lum(col0)) * .24, a = max(aWet, aDry), maxD = mix(140., 220., kRtx);
+    // en seco solo brilla lo gris (asfalto, adoquín, baldosa): la hierba y la tierra, no
+    float aWet = agua(w, nw, col0), aDry = kRtx * smoothstep(.92, .99, nw.y) * smoothstep(.32, .05, lum(col0)) * smoothstep(.42, .2, (max(col0.r, max(col0.g, col0.b)) - min(col0.r, min(col0.g, col0.b))) / (max(col0.r, max(col0.g, col0.b)) + .004)) * .24, a = max(aWet, aDry), maxD = mix(140., 220., kRtx);
     if (a < .02 || -p.z > maxD) return;
     // el agua alisa el suelo; la rugosidad del asfalto y las ondas de gotas de lluvia lo mueven
     vec2 rz = vec2(ruido(w.xz * 9.), ruido(w.xz * 9. + 40.)) - .5, on = vec2(sin(ruido(w.xz * 7. + tie) * 18. + tie * 9.), cos(ruido(w.xz * 7. - tie + 9.) * 18. - tie * 8.)) * lluvia * .02;
@@ -82,7 +83,7 @@ const F = {
       c += bri * kBri; c *= mix(1., texture2D(tOjo, vec2(.5)).r, kExp); gl_FragColor = vec4(c, 1.); }
     #include <tonemapping_fragment>
     #include <colorspace_fragment>
-    if (u.x >= corte) { vec3 c = gl_FragColor.rgb; float l = lum(c); vec3 g = mix(vec3(l), c, .95 + .13 * kUl + .04 * kRtx); g = mix(g, g * g * (3. - 2. * g), .42 + .2 * kUl + .06 * kRtx); g *= mix(vec3(.95, 1., 1.03), vec3(1.035, 1., .94), smoothstep(.15, .75, l)); vec2 e = u - .5; g *= 1. - dot(e, e) * .42; g += (h2(gl_FragCoord.xy + fract(tie) * 91.) - .5) * .014; gl_FragColor.rgb = mix(c, g, kCine); }
+    if (u.x >= corte) { vec3 c = gl_FragColor.rgb; float l = lum(c); vec3 g = mix(vec3(l), c, 1.04 + .08 * kUl + .04 * kRtx); g = mix(g, g * g * (3. - 2. * g), .42 + .2 * kUl + .06 * kRtx); g *= mix(vec3(.95, 1., 1.03), vec3(1.035, 1., .94), smoothstep(.15, .75, l)); vec2 e = u - .5; g *= 1. - dot(e, e) * .42; g += (h2(gl_FragCoord.xy + fract(tie) * 91.) - .5) * .014; gl_FragColor.rgb = mix(c, g, kCine); }
     if (corte > 0. && corte < 1. && abs(u.x - corte) < px.x * 1.5) gl_FragColor.rgb = vec3(1., .82, .25); }`,
 };
 
@@ -136,6 +137,8 @@ export function creaImagen(g, op, luces) {
     // compila lo que se va a ver con el mismo destino con el que se pintará: así no se compila dos veces ni da tirones al empezar
     // Con toda la escena se hace dos veces: como en la calle (los locales, a oscuras) y, para lo de dentro, con las luces de los
     // locales encendidas. Otro número de luces, o las sombras apagadas, es otro programa: lo compilado no valdría para nada.
+    /** Compila lo nuevo con las luces de ahora, sin esperar a que termine. */
+    adelanta(obj, cam) { const de = r.getRenderTarget(); if (!op.directo) { prepara(); r.setRenderTarget(R.esc); } try { r.compile(obj, cam, g.scene); } finally { r.setRenderTarget(de); } },
     calienta(obj, cam) {
       const de = r.getRenderTarget(); if (!op.directo) { prepara(); r.setRenderTarget(R.esc); } const L = [], c = new T.Vector3(), P = []; g.scene.traverse((o) => { if (o.isPointLight && o.getWorldPosition(c).x > 3200) L.push([o, o.visible, o.parent === g.scene]); });
       if (obj !== g.scene) { try { for (const v of [false, true]) { for (const q of L) q[0].visible = v && q[2]; P.push(r.compileAsync(obj, cam, g.scene)); } } finally { for (const [o, v] of L) o.visible = v; r.setRenderTarget(de); } return Promise.all(P); }

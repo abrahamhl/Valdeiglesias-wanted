@@ -62,7 +62,7 @@ Web: https://valdeiglesias.saiid.es (Vercel) y https://ismaelhaddioui-pixel.gith
     Paco Alexis tiene la cura en un sitio al azar y hay 20 horas para encontrarle; si no, animación final y se acaba la partida ·
     35 margen de la policía al empezar (`S.grace`) y menos patrullas, los minijuegos no abren la pausa, álbum de coleccionables (`COLS`)
     y la casa de José Ortu (pastilla «Jesús te ama», te fía y te llama para que le pagues) ·
-    36 saltar (`doJump`, tecla V) y andar por tejados (`roofAt`), emboscadas/tiroteos/chivatos al llegar en las misiones (`stepGate`),
+    36 saltar (`doJump`, Espacio) y andar por tejados (`roofAt`), emboscadas/tiroteos/chivatos al llegar en las misiones (`stepGate`),
     carpas de las peñas tras la plaza de toros, casas abandonadas del Barrio (la fiesta clandestina se quitó en el 45), Hogar del Pensionista (mus, dominó,
     siete y media), llamadas con misiones (`CALLS`: broma de Yisus, tejados), taller de Dámaso (`MODS`, homologar en Talleres) y gasolina (`GAS`).
     37 radios reales de internet en directo (`RADIOS37`: trap, rap de EEUU, reggaetón, afro y techno; van en `RADIO` con `live` y `g37`) ·
@@ -176,8 +176,10 @@ Web: https://valdeiglesias.saiid.es (Vercel) y https://ismaelhaddioui-pixel.gith
 - Cuentas con usuario + contraseña, sin correo: el usuario se guarda como `usuario@jugadores.valdeiglesias-wanted.firebaseapp.com`.
 - Cada partida está en Firestore en `partidas/{uid}` con `{ json, ts, name }`. `json` es lo mismo que hay en
   `localStorage['valdeiglesias']`. Las reglas (`nube/firestore.rules`) solo dejan a cada uno leer y escribir la suya.
-- Se sube sola cada 20 s si hay cambios (`cloudPush`) y al salir. Al abrir el juego, si la nube es más nueva
-  que el dispositivo, se baja y se recarga. Si al entrar hay dos partidas distintas, el jugador elige.
+- Se sube sola cada 20 s si hay cambios (`cloudPush`) y al salir. **Se puede jugar a la vez en móvil y ordenador:** nadie pisa a nadie.
+  Se guarda la última versión común (`vw_base`), y `fusiona(base, aquí, nube)` suma lo que cambió en cada lado (dinero, balas, misiones, coches).
+  Solo se escribe si la nube sigue como se leyó (`updateTime`); si no, se junta otra vez y se reintenta.
+  La única que sube sin juntar es la muerte permanente o elegir partida a mano. Prueba: `npm run test:aparatos` (dos navegadores, una cuenta).
 - Si añades datos nuevos a la partida, van dentro de `save()`/`applySave()` como siempre: la nube guarda lo mismo.
 - Para cambiar las reglas: edita `nube/firestore.rules` y, con acceso al proyecto, `cd nube && npx firebase-tools deploy --only firestore`.
 - La clave `apiKey` del código es pública (así funciona Firebase en la web); lo que protege los datos son las reglas.
@@ -189,6 +191,8 @@ Web: https://valdeiglesias.saiid.es (Vercel) y https://ismaelhaddioui-pixel.gith
   y escucha a todos con `EventSource` (streaming de la API REST). Al irse borra su ficha; si se corta, los demás le quitan a los 20 s.
 - Reglas en `nube/database.rules.json`: solo leen los que tienen cuenta, cada uno escribe solo la suya con el nombre de su cuenta,
   formato fijo y como mucho unas 6 escrituras por segundo. Pruebas: `npm run test:rules` (necesita Java 25).
+- Cada aparato de la misma cuenta tiene su ficha (`usuario_m` el táctil, `usuario_o` el ordenador), y se ven entre ellos. Pide las reglas nuevas
+  publicadas; con las viejas el juego lo nota y usa una sola ficha con un aviso.
 - Plan Spark: 100 conexiones a la vez y 10 GB al mes de bajada. Con 10 jugadores a la vez son unos 250 MB por hora.
 - Para cambiar las reglas: `cd nube && npx firebase-tools deploy --only database`.
 - Para probar en local con los emuladores (`firebase emulators:start --only auth,database` en `nube/`): `localStorage.vw_emu = '1'` en `localhost`.

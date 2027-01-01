@@ -15,8 +15,12 @@ export const SECRETOS = [
 ];
 /** Un peñasco de H metros: ancho por abajo, roto en capas y grietas, con la cara de escalar (z +) casi a plomo y la cima plana. */
 const azar = (a, b) => { const v = Math.sin(a * 12.99 + b * 78.23) * 43758.5; return v - Math.floor(v); };
+/** Radio de la roca en el ángulo a (0 = la cara plana) y a la altura y. Con esto se dibuja y con esto se trepa: la mano toca lo que se ve. */
+export function radio(H, sem, a, y) {
+  const s = Math.sin(a), c = Math.cos(a), cara = lim((c - .62) / .25, 0, 1); if (cara > .5) return 4.28 / c + ruido(s * 8, y * .9, sem) * .16 + .11; const sq = 4.3 / Math.max(Math.abs(s), Math.abs(c)) ** .82, u = Math.max(0, y / H), capa = .5 * Math.sin(y * 1.15 + ruido(s * 2 + sem, y * .2, c * 2) * 2.4), pie = (1 - u) ** 2.2 * 3.6, gr = ruido(s * 3.1 + sem, y * .55, c * 3.1) * 1.15 + ruido(s * 9, y * 1.7 + sem, c * 9) * .42 - .75 * Math.max(0, 1 - 7 * Math.abs(Math.sin(a * 3.5 + sem + y * .06))) + .15, r = sq + (pie + capa + gr) * (1 - cara); return y > H - .9 ? Math.max(4.4, r - .3) : r;
+}
 export function penasco(H, sem, poco) {
-  const N = poco ? 26 : 52, V = poco ? 15 : 34, p = [], P = []; for (let j = 0; j <= V; j++) { const v = j / V, y = -6 + v * (H + 6), fila = []; for (let i = 0; i < N; i++) { const a = i / N * TAU, s = Math.sin(a), c = Math.cos(a), cara = lim((c - .62) / .25, 0, 1), sq = 4.3 / Math.max(Math.abs(s), Math.abs(c)) ** .82, u = Math.max(0, y / H), capa = .5 * Math.sin(y * 1.15 + ruido(s * 2 + sem, y * .2, c * 2) * 2.4), pie = (1 - u) ** 2.2 * 3.6, gr = ruido(s * 3.1 + sem, y * .55, c * 3.1) * 1.15 + ruido(s * 9, y * 1.7 + sem, c * 9) * .42 - .75 * Math.max(0, 1 - 7 * Math.abs(Math.sin(a * 3.5 + sem + y * .06))) + azar(j, i) * .3; let r = sq + (pie + capa + gr) * (1 - cara); if (y > H - .9) r = Math.max(4.4, r - .3); if (cara > .5) r = 4.28 / c + ruido(s * 8, y * .9, sem) * .16 + azar(i, j) * .22; fila.push([s * r, j === V ? H : y, c * r]); } P.push(fila); }
+  const N = poco ? 26 : 52, V = poco ? 15 : 34, p = [], P = []; for (let j = 0; j <= V; j++) { const v = j / V, y = -6 + v * (H + 6), fila = []; for (let i = 0; i < N; i++) { const a = i / N * TAU, r = radio(H, sem, a, y) + (azar(j, i) - .5) * .26; fila.push([Math.sin(a) * r, j === V ? H : y, Math.cos(a) * r]); } P.push(fila); }
   const t = (a, b, c) => p.push(...a, ...b, ...c); for (let j = 0; j < V; j++) for (let i = 0; i < N; i++) { const a = P[j][i], b = P[j][(i + 1) % N], c = P[j + 1][(i + 1) % N], d = P[j + 1][i]; t(a, b, c); t(a, c, d); } for (let i = 0; i < N; i++) t([0, H, 0], P[V][i], P[V][(i + 1) % N]);
   const G = new T.BufferGeometry(); G.setAttribute('position', new T.Float32BufferAttribute(p, 3)); G.computeVertexNormals(); return G;
 }
@@ -34,14 +38,14 @@ export function creaCumbres(g, op, { obrador: O, escalada, salto, prog }) {
 
   function risco(k, H, n, id, sem) {
     const R = dado(sem * 97 + 5);
-    k.muro(0, 0, 8.6, 8.2, H); k.suelo(0, H, 0, 8.4, 8); const roca = new Molde(); roca.pon(penasco(H, sem, poco), '#ffffff');
+    k.muro(0, 0, 8.6, 8.2, H); for (const q of [-1, 1]) k.muro(q * 5.7, -1.4, 2.6, 8.6, 3.2); k.muro(0, -5.6, 13, 2.8, 3.2); /* el pie de la roca también para */ k.suelo(0, H, 0, 8.4, 8); const roca = new Molde(); roca.pon(penasco(H, sem, poco), '#ffffff');
     for (let i = 0; i < 9; i++) { const a = .75 + i / 9 * (TAU - 1.5), r = 7.6 + R() * 4, e = 1.1 + R() * 2; roca.pon(canto(e, e * (.6 + R() * .4), e * .9, R() * 60, poco ? 1 : 2, false), '#ffffff', Math.sin(a) * r, .1, Math.cos(a) * r); }
     const CO = ['#c5362b', '#f1c40f', '#2b8fc8', '#3aa35a']; for (let y = .7, i = 0; y < H - .2; y += .55, i++) k.mol('').bola(Math.sin(i * 1.9) * 1.1 + Math.sin(i * .31) * .7, y, 4.72, .1 + (i % 3) * .03, CO[(i / 11 | 0) % 4], .8, 6); for (let y = 8; y < H - 2; y += 8) roca.pon(canto(1.5, .3, .75, y, 1, false), '#ffffff', 0, y - .25, 4.7);
     // arriba: hito de piedras, bandera, manga de viento y cofre
     for (let i = 0; i < 6; i++) roca.pon(canto(.7 - i * .09, .24, .6 - i * .08, i * 7, 1, false), '#ffffff', -2.6, H + .15 + i * .3, -2.4); k.tubo('', -2.6, H + 1.7, -2.4, .035, .03, 2.6, '#dfe3e6', 5, false); k.suelto(new Molde().caja(.62, 0, 0, 1.2, .7, .02, '#c5362b').caja(.62, .23, .012, 1.2, .24, .02, '#f1c40f'), '', -2.6, H + 3.4, -2.4, (o, dt, t) => { o.rotation.y = .5 + Math.sin(t * 2.1) * .35; });
     k.tubo('', 3.4, H, -3, .04, .04, 2.8, '#dfe3e6', 5, false); k.mol('').barra([3.4, H + 2.7, -3], [2.2, H + 2.45, -3.5], .2, '#ff7a1f', 7); k.mol('madera').caja(2.5, H, .6, 1.1, .55, .7, '#7a5632', .3).caja(2.5, H + .55, .6, 1.14, .16, .74, '#5a3a22', .3); k.mol('oro').caja(2.38, H + .4, .97, .2, .24, .05, '#e0b13a', .3);
     k.cartel(n.toUpperCase() + ` · ${H} m`, -3.9, 1.5, 6.3, 2.8, '#3d4a2c', '#f3ead8'); k.tubo('', -3.9, -.6, 6.24, .05, .05, 2, '#6b4a2c', 6, false);
-    k.puerta(0, 6.6, 2.8, 'Escalar ' + n, 'ESCALAR', () => { if (p.y > k.Y0 + H - 2) return; escalada.empieza(k, (si) => si && corona(id, n), { alto: H, z: 5 }); });
+    k.puerta(0, 6.6, 2.8, 'Escalar ' + n, 'ESCALAR', () => escalada.empieza(k)); { const [cx, cz] = k.W(0, 0), [ax, az] = k.W(1, 0), [bx, bz] = k.W(0, 1), ex = [ax - cx, az - cz], ez = [bx - cx, bz - cz]; escalada.apunta({ cx, cz, r: 13, H: k.Y0 + H, h: H, vuelta: true, paso: .2, min: -9, max: 9, mete: 1.5, al: (si) => si && corona(id, n), repisa: (y) => Math.abs((y - k.Y0) - Math.round((y - k.Y0) / 8) * 8) < .5 && y - k.Y0 > 4, donde: (x, z) => -Math.atan2((x - cx) * ex[0] + (z - cz) * ex[1], (x - cx) * ez[0] + (z - cz) * ez[1]), pos: (u, y, o) => { const a = -u, s = Math.sin(a), c = Math.cos(a), r = radio(H, sem, a, lim(y - k.Y0, 0, H)) + .34; o[2] = ex[0] * s + ez[0] * c; o[3] = ex[1] * s + ez[1] * c; o[0] = cx + o[2] * r; o[1] = cz + o[3] * r; return o; } }); }
     k.puerta(2.5, .8, 1.9, 'Abrir el cofre', 'COFRE', () => corona(id, n, true), H);
     const o = new T.Mesh(roca.hecho(), roca2 ??= (() => { const m = granito(op).clone(); m.color.set('#a8a29a'); m.onBeforeCompile = granito(op).onBeforeCompile; return m; })()); o.castShadow = o.receiveShadow = true; o.userData.nxP = true; k.g.add(o);
   }

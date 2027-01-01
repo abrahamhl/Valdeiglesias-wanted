@@ -2,11 +2,14 @@
 
 /** Terrenos de verdad, libres y junto a su calle. yaw: hacia dónde mira la entrada; w y d: ancho y fondo en metros. */
 export const PARCELAS = [
+  { id: 'primera', n: 'Tu primera parcela', calle: 'Camino trasero de la mansión', x: 336, z: 487, yaw: -2.8, w: 20, d: 16, precio: 2500, nivel: 1 },
   { id: 'solar', n: 'Solar de la Estación', calle: 'Avenida del Ferrocarril', x: 162.2, z: -311.3, yaw: 1.587, w: 16, d: 14, precio: 4000, nivel: 1 },
   { id: 'casa', n: 'Parcela de las afueras', calle: 'Calle Falla Caputxins', x: 453.1, z: -57.6, yaw: -.195, w: 22, d: 20, precio: 14000, nivel: 3 },
   { id: 'chalet', n: 'Parcela del chalet', calle: 'Avenida de la Constitución', x: -392.4, z: 423.5, yaw: -3.124, w: 30, d: 26, precio: 32000, nivel: 5 },
   { id: 'finca', n: 'Finca de los Marañones', calle: 'Camino de Marañones', x: 71, z: 764.2, yaw: -1.944, w: 58, d: 46, precio: 68000, nivel: 8, campo: true },
 ];
+/** ¿Cae en una parcela o en la zona del primer día? Ahí no crece monte bajo. */
+export const enParcela = (x, z, m = 3) => Math.hypot(x - 591, z - 1688) < 19 + m || PARCELAS.some((q) => Math.hypot(x - q.x, z - q.z) < Math.hypot(q.w, q.d) / 2 + m);
 export const CASAS = [{ n: 'Sin casa' }, { n: 'Casita', w: 6.4, d: 5.2, h: 2.7, precio: 3500, nivel: 1 }, { n: 'Casa', w: 9, d: 6.4, h: 2.8, precio: 11000, nivel: 3 }, { n: 'Chalet', w: 12, d: 8.4, h: 2.9, precio: 26000, nivel: 5 }, { n: 'Villa', w: 16, d: 10, h: 3.1, precio: 60000, nivel: 9 }];
 export const SUELOS = [['Tierra', 0], ['Césped', 60], ['Adoquín', 160], ['Gravilla', 80]]; // euros por cada 10 m²
 /** t: [nombre, precio, ancho, fondo, pestaña, nivel, sitio ('d' dentro, 'f' fuera, '' da igual), qué se hace] */
@@ -26,7 +29,7 @@ export const PESTANAS = ['Obra', 'Patio', 'Casa', 'Coches', 'Música', 'Campo', 
 /** Próxima decoración VIP bloqueada por fichas, o null si ya están todas abiertas. */
 export const siguienteDeco = (fichas = 0) => Object.entries(COSAS).filter(([, c]) => (c[8] ?? 0) > fichas).sort((a, b) => a[1][8] - b[1][8])[0] ?? null;
 /** Cultivos: horas de juego hasta recoger, lo que cuesta sembrar y lo que se saca vendiendo (o lo que se guarda en la mochila). */
-export const CULTIVOS = { tomate: { n: 'Tomates', h: 10, cuesta: 15, da: 90 }, vina: { n: 'Garnacha', h: 30, cuesta: 60, da: 380 }, maria: { n: 'María', h: 20, cuesta: 40, da: 0, item: 'maria', un: 8 } };
+export const CULTIVOS = { tomate: { n: 'Tomates', h: 10, cuesta: 15, da: 90 }, vina: { n: 'Garnacha', h: 30, cuesta: 60, da: 380 }, maria: { n: 'Marihuana', h: 20, cuesta: 40, da: 0, item: 'maria', un: 8 } };
 
 const lim = (v, a, b) => Math.max(a, Math.min(b, v));
 /** Medidas de una cosa ya girada (r: cuartos de vuelta). */

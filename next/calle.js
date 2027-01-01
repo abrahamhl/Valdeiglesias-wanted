@@ -69,10 +69,10 @@ export function creaCalle(g, op) {
       if ((tc -= dt) <= 0) { tc = .8; let n = 0; if (op.calle) for (const [b, k] of lista) { if (n >= MAXC || Math.hypot(b.x - p.x, b.z - p.z) > 95) continue; cubos.setMatrixAt(n, M.compose(P.set(b.x, b.top - 1.3, b.z), Q.setFromAxisAngle(Y, Math.atan2(-b.s, b.c)), E.setScalar(1))); cubos.setColorAt(n++, C.set(COLOR[k])); }
         cubos.count = n; if (n) { cubos.instanceMatrix.needsUpdate = true; cubos.instanceColor.needsUpdate = true; } }
       if (op.calle && !g.S.inside) for (const v of vivos) if (v.visible && v.parent === g.scene) pisa(v);
-      cubos.visible = !g.S.inside; const hay = op.calle && !g.renderer.shadowMap.enabled; coches.visible = gente.visible = hay; if (!hay) return;
+      cubos.visible = !g.S.inside; const sm = g.renderer.shadowMap.enabled, hay = op.calle && !sm; coches.visible = op.calle; gente.visible = hay; if (!op.calle) return; coches.material.opacity = sm ? .62 : .8;
       const s = g.sun.position, o = g.sun.target.position, a = Math.atan2(o.x - s.x, o.z - s.z), dia = 1 - noche; let n = 0;
-      for (const c of g.cars) { const m = c.mesh; if (n >= MAXS || !m || !m.visible || c.bike || Math.hypot(c.x - p.x, c.z - p.z) > 70) continue; P.copy(m.position); P.y += .05; P.x += Math.sin(a) * .22 * dia; P.z += Math.cos(a) * .22 * dia; coches.setMatrixAt(n++, M.compose(P, m.quaternion, E.set(2.7, 1, 5.3))); }
-      coches.count = n; if (n) coches.instanceMatrix.needsUpdate = true; n = 0;
+      for (const c of g.cars) { const m = c.mesh; if (n >= MAXS || !m || !m.visible || c.bike || Math.hypot(c.x - p.x, c.z - p.z) > 70) continue; P.copy(m.position); P.y += .05; if (c.vuela) P.y = g.hgt(c.x, c.z) + .38; if (!sm) { P.x += Math.sin(a) * .22 * dia; P.z += Math.cos(a) * .22 * dia; } const e = c.nxF?.e; coches.setMatrixAt(n++, M.compose(P, m.quaternion, e ? E.set(e.ancho * (sm ? 1.28 : 1.42), 1, e.largo * (sm ? 1.12 : 1.18)) : E.set(2.7, 1, 5.3))); }
+      coches.count = n; if (n) coches.instanceMatrix.needsUpdate = true; if (!hay) return; n = 0;
       for (const v of vivos) { if (!v.visible || !v.parent) continue; const L = .85 + .9 * dia; P.copy(v.position); const x = P.x, z = P.z; // la mancha se inclina con la cuesta: plana se quedaba medio enterrada
         P.y += .04; if (!g.S.inside && v.parent === g.scene) { const hx = g.hgt(x + .6, z) - g.hgt(x - .6, z), hz = g.hgt(x, z + .6) - g.hgt(x, z - .6), dx = Math.sin(a) * (L - .85) * .5, dz = Math.cos(a) * (L - .85) * .5; P.x += dx; P.z += dz; P.y += (hx * dx + hz * dz) / 1.2; QI.setFromUnitVectors(Y, E.set(-hx, 1.2, -hz).normalize()); } else QI.identity();
         gente.setMatrixAt(n++, M.compose(P, QI.multiply(Q.setFromAxisAngle(Y, a)), E.set(.95, 1, L))); }

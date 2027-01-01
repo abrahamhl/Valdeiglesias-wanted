@@ -1,7 +1,7 @@
 // Tu casa es la mansión: empiezas arriba, con el garaje lleno. Aquí están el catálogo de coches, las reformas y la piscina en la que se nada.
 
 import { creaPuntos } from './humo.js';
-import { ESTILOS, REFORMAS, PISCINA, PISCINAS, PLAZAS } from './mansion.js';
+import { ESTILOS, REFORMAS, PISCINA, PISCINAS, PLAZAS, ALTO, SALIDA } from './mansion.js';
 import { mejora } from './taller.js';
 const T = window.THREE, D = document, e$ = (n) => Math.round(n).toLocaleString('es-ES', { useGrouping: 'always' }) + ' €', lim = (v, a, b) => Math.max(a, Math.min(b, v));
 /** Con lo que arrancas: el Golf y el Subaru preparados, una berlina ancha y el blindado. */
@@ -16,19 +16,19 @@ export const nota = (caida, carrera) => Math.round(lim(1.5 + caida * .72 + Math.
 
 export function creaCasa(g, op, { prog, flota, taller, obrador, sitios, extra, sonido, ropa }) {
   const S = g.S, s = sitios.S.mansion, agua = creaPuntos(g, op.directo ? 50 : 120, [.86, .96, 1], 1.1, .7, 9), P = PISCINA, M = { on: false }; if (!s) return { on: false, antes() {} };
-  const nx = () => { const n = prog.nx(); n.casa ??= { estilo: 'neon', ref: {} }; if (!n.casa.v7) { n.casa.v7 = 1; (n.casa.est ??= { oro: 1 }).neon = 1; if (n.casa.estilo === 'oro') n.casa.estilo = 'neon'; } return n; }, c0 = Math.cos(s.yaw), n0 = Math.sin(s.yaw), W = (x, z) => [s.x + x * c0 + z * n0, s.z - x * n0 + z * c0], L = (x, z) => { const a = x - s.x, b = z - s.z; return [a * c0 - b * n0, a * n0 + b * c0]; }, lejos = () => Math.hypot(g.player.x - s.x, g.player.z - s.z);
+  const nx = () => { const n = prog.nx(); n.casa ??= { estilo: 'chale', ref: {} }; if (!n.casa.v7) { n.casa.v7 = 1; (n.casa.est ??= { oro: 1 }).neon = 1; } if (!n.casa.v15) { n.casa.v15 = 1; Object.assign(n.casa.est ??= {}, { chale: 1, negra: 1 }); n.casa.estilo = 'chale'; } return n; }, c0 = Math.cos(s.yaw), n0 = Math.sin(s.yaw), W = (x, z) => [s.x + x * c0 + z * n0, s.z - x * n0 + z * c0], L = (x, z) => { const a = x - s.x, b = z - s.z; return [a * c0 - b * n0, a * n0 + b * c0]; }, lejos = () => Math.hypot(g.player.x - s.x, g.player.z - s.z);
   extra.casa = () => nx().casa; let listo = false, lento = 0, cerca = false, super_ = null, onda = 0, cayo = 0, dentro = false, chor = 0, giro = .4, alza = .3, zoom = 1, arr = null;
   // ---------- coches ----------
   const calla = () => { const h = D.getElementById('hint'); if (h) { h.textContent = ''; h.style.opacity = 0; } };
-  function coche(id) { if (!S.cars[id]) return null; let c = g.cars.find((o) => o.ownId === id && !o.burnt); if (!c) { g.spawnOwned(id, g.player.x, g.player.z); calla(); c = g.cars.find((o) => o.ownId === id && !o.burnt); if (!c) return null; c.garaje = true; } if (c.label) { c.mesh.remove(c.label); c.label = null; } c.secOk = true; flota.vistela(c); g.applyMods(c); return c; }
+  function coche(id) { if (!S.cars[id]) return null; let c = g.cars.find((o) => o.ownId === id && !o.burnt); if (!c) { if (window.__next?.coche?.fuera(id)) return null; /* lo dejaste en otro sitio, te lo han robado o está en el depósito */ g.spawnOwned(id, g.player.x, g.player.z); calla(); c = g.cars.find((o) => o.ownId === id && !o.burnt); if (!c) return null; c.garaje = true; } if (c.label) { c.mesh.remove(c.label); c.label = null; } c.secOk = true; flota.vistela(c); g.applyMods(c); return c; }
   const pon = (c, x, z, yaw) => { Object.assign(c, { x, z, yaw, vx: 0, vz: 0, mode: 'parked', driver: false, hp: Math.max(c.hp, 100), dead: false, boomT: 0 }); g.placeCar(c); };
   const orden = () => { const k = Object.keys(S.cars), f = nx().casa.plazas ?? []; return [...f.filter((q) => k.includes(q)), ...k.filter((q) => !f.includes(q))]; };
   function llena() { orden().slice(0, PLAZAS.length).forEach((id, i) => { let c = g.cars.find((o) => o.ownId === id && !o.burnt); if (c && (c === g.player.car || (Math.hypot(c.x - s.x, c.z - s.z) < 130 && !c.garaje))) return; c = coche(id); if (!c) return; const [x, z] = W(...PLAZAS[i]); pon(c, x, z, s.yaw); c.garaje = true; }); }
   function vacia() { for (const c of [...g.cars]) if (c.garaje && c !== g.player.car) g.removeCar(c); }
   /** Te sienta en el coche elegido: en casa sale por la puerta del garaje; fuera te lo acercan. */
   function conduce(id) {
-    if (S.inside || g.player.ocupado) return g.hint('Sal a la calle para sacar un coche', 2); if (S.wanted > 0) return g.hint('Con la policía detrás no te lo pueden acercar', 2.4); const c = coche(id); if (!c) return; c.garaje = false; const p = g.player; if (p.car && p.car !== c) { p.car.vx = p.car.vz = 0; g.enterExit(); } if (p.car === c) return;
-    if (lejos() < 140) { const [x, z] = W(36, 5.5); pon(c, x, z, s.yaw + Math.PI / 2); } else { g.spawnOwned(id, p.x, p.z); calla(); } p.x = c.x; p.z = c.z; p.vy = 0; g.montar(c); nx().casa.ultimo = id; g.save(); g.banner(S.cars[id].n.toUpperCase(), '', 1.8);
+    if (S.inside || g.player.ocupado) return g.hint('Sal a la calle para sacar un coche', 2); if (S.wanted > 0) return g.hint('Con la policía detrás no te lo pueden acercar', 2.4); if (window.__next?.coche?.corta(id)) return; const c = coche(id); if (!c) return; c.garaje = false; const p = g.player; if (p.car && p.car !== c) { p.car.vx = p.car.vz = 0; g.enterExit(); } if (p.car === c) return;
+    if (lejos() < 140) { const [x, z] = W(...SALIDA); pon(c, x, z, s.yaw + Math.PI / 2); } else { g.spawnOwned(id, p.x, p.z); calla(); } p.x = c.x; p.z = c.z; p.vy = 0; g.montar(c); nx().casa.ultimo = id; g.save(); g.banner(S.cars[id].n.toUpperCase(), '', 1.8);
   }
   // ---------- catálogo ----------
   const C = D.createElement('div'); C.id = 'nxCat'; C.className = 'ver gta'; C.setAttribute('role', 'dialog'); C.setAttribute('aria-label', 'Garaje'); D.body.append(C); let tab = 'mio', i = 0, muestra = null, lista = [];
@@ -85,9 +85,11 @@ export function creaCasa(g, op, { prog, flota, taller, obrador, sitios, extra, s
     else if (dentro) { dentro = false; u.nada = false; if (/^Nada/.test(u.accion?.n)) u.accion = null; }
   }
   // ---------- arranque ----------
-  function arriba() { const p = g.player, [x, z] = W(-9, .2); obrador.levanta(s); Object.assign(p, { x, z, y: s.y + 4.25, vx: 0, vz: 0, vy: 0, yaw: s.yaw }); p.g.position.set(x, p.y, z); g.camS.yaw = s.yaw; g.camS.x = x; g.camS.z = z - 4; g.camS.y = p.y + 2; }
+  function arriba() { const p = g.player, [x, z] = W(-2, .4); obrador.levanta(s); Object.assign(p, { x, z, y: s.y + ALTO.y2 + .05, vx: 0, vz: 0, vy: 0, yaw: s.yaw }); p.g.position.set(x, p.y, z); g.camS.yaw = s.yaw; g.camS.x = x; g.camS.z = z - 4; g.camS.y = p.y + 2; }
+  /** La primera vez se empieza en el patio, con los coches delante: el pueblo, a un paso. */
+  function patio() { const p = g.player, [x, z] = W(24, 3.5), [a, b] = W(24, -8); arriba(); const y = g.groundAt?.(x, z, s.y + 1.5) ?? s.y, r = Math.atan2(a - x, b - z); Object.assign(p, { x, z, y, yaw: r }); p.g.position.set(x, y, z); Object.assign(g.camS, { yaw: r, pitch: .24, x, z: z + 4, y: y + 2 }); }
   function presenta() {
-    const y = s.y, q = { x: s.x, z: s.z, y }; g.playCine([g.orbitShot(q, 78, 30, 2.5, 3.3, 5, null, 'San Martín de Valdeiglesias, Madrid. Abajo, el pueblo. Arriba, tú.'), g.orbitShot(q, 46, 10, 3.5, 2.9, 4.6, null, 'La casa, el garaje y la piscina se pagaron pinchando. Lo demás, mejor no preguntar.')], () => { arriba(); g.banner('ISMAJAKI', 'DJ. Vecino. Leyenda del pueblo.', 4); setTimeout(() => g.hint('Esta es tu casa: vestidor detrás, garaje fuera y la piscina justo debajo del trampolín', 5), 4200); });
+    const y = s.y, q = { x: s.x, z: s.z, y }; g.playCine([g.orbitShot(q, 62, 26, 2.5, 3.3, 5, null, 'San Martín de Valdeiglesias, Madrid. Enfrente, el pueblo. Aquí, tú.'), g.orbitShot(q, 40, 12, 3.5, 2.9, 4.6, null, 'La casa, el garaje y la piscina se pagaron pinchando. Lo demás, mejor no preguntar.')], () => { patio(); g.banner('ISMAJAKI', 'DJ. Vecino. Leyenda del pueblo.', 4); setTimeout(() => { if (!window.__next?.facil?.calma) g.hint('Esta es tu casa: garaje delante, y arriba el dormitorio, el vestidor y el trampolín a la piscina', 5); }, 4200); });
   }
   Object.defineProperties(M, { nadando: { get: () => dentro }, abierto: { get: () => M.on || C.classList.contains('on') } });
   return Object.assign(M, {
@@ -95,7 +97,7 @@ export function creaCasa(g, op, { prog, flota, taller, obrador, sitios, extra, s
     camara(cam) { const pa = Rf.querySelector('.pa').getBoundingClientRect(), alto = pa.width > innerWidth * .9, d = (alto ? 74 : 60) * zoom, x = s.x, z = s.z, y = s.y + 3; cam.position.set(x + Math.sin(s.yaw + giro) * Math.cos(alza) * d, y + Math.sin(alza) * d, z + Math.cos(s.yaw + giro) * Math.cos(alza) * d); cam.lookAt(x, y, z); const tv = Math.tan(cam.fov * Math.PI / 360); if (alto) cam.rotateX(-Math.atan(tv * pa.height / innerHeight)); else cam.rotateY(-Math.atan(tv * cam.aspect * pa.width / innerWidth)); cam.updateMatrixWorld(); },
     antes(dt, noche) {
       extra.noche = noche; if (!(dt > 0)) return; const n = nx(), p = g.player;
-      if (!listo) { listo = true; n.mansion = 1; if (!n.cochazos) { n.cochazos = 1; for (const k in COCHAZOS) S.cars[k] ??= { n: COCHAZOS[k][0], mods: { nx: { h: true, ...COCHAZOS[k][1] } } }; g.save(); } if (!S.inside && !p.car && !S.mission) { arriba(); if (!S.chap && !n.presentado) { n.presentado = 1; g.save(); presenta(); } } }
+      if (!listo) { listo = true; n.mansion = 1; if (!n.cochazos) { n.cochazos = 1; for (const k in COCHAZOS) S.cars[k] ??= { n: COCHAZOS[k][0], mods: { nx: { h: true, ...COCHAZOS[k][1] } } }; g.save(); } if (!S.inside && !p.car && !S.mission) { if (!(S.chap && window.__next.ultimo?.vuelve())) arriba(); if (!S.chap && !n.presentado) { n.presentado = 1; g.save(); presenta(); } } }
       agua.antes(dt, 1); nada(dt); const d = lejos(), ve = s.hecho && d < 420 && !S.inside; if (ve && !super_) hazAgua(); if (super_) { for (const o of super_) o.visible = ve; if (ve) { onda += dt; const m = super_[0].material; m.map.offset.set(onda * .03, Math.sin(onda * .5) * .06); m.emissiveIntensity = .22 + noche * .75; for (const o of super_) o.position.y = s.y + P.agua + Math.sin(onda * 1.4) * .015; } }
       if ((lento -= dt) > 0) return; lento = .6; if (s.hecho && !cerca && d < 230) { cerca = true; llena(); } else if (cerca && d > 420) { cerca = false; vacia(); }
       for (const c of g.cars) if (c.garaje && (c === p.car || c.mode !== 'parked')) c.garaje = false;

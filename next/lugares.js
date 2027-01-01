@@ -51,7 +51,7 @@ body.nxSentado #ctl,body.nxSentado #prompt{display:none!important}#nxQu button{f
     g.banner('QUEDADA', `${l.n} · ${van.map((c) => c.name).join(', ')}`, 3); return true;
   }
   function llegan() { // ya están allí, sentados, con su coche al lado
-    Q.fase = 'alli'; Q.van.forEach((c, i) => { const s = Q.l.sitios[[1, 3, 0, 4][i]]; if (!s || g.allies.some((a) => a.c === c)) return; const k = c.look || ['#888', '#e0ac83', '#333', '#222'], m = g.personMesh(k[0], k[1], k[2], k[3], c.opt || {}), n = g.textSprite(c.name, .26, '#ffffff', 'rgba(0,0,0,.5)'); n.position.y = 1.75; m.add(n); m.position.set(s.x, s.y - .4, s.z); m.rotation.y = s.yaw; m.userData.nombre = n; m.userData.seatHip = .5; m.userData.accion = { n: 'SentadoHabla', bucle: true, t: Math.random() * 3 }; Q.gente.push({ c, g: m, s, oculto: c.hidden }); c.hidden = true; if (c.g) c.g.visible = false; });
+    Q.fase = 'alli'; Q.van.forEach((c, i) => { const s = Q.l.sitios[[1, 3, 0, 4][i]]; if (!s || g.allies.some((a) => a.c === c)) return; const k = c.look || ['#888', '#e0ac83', '#333', '#222'], m = g.personMesh(k[0], k[1], k[2], k[3], { mujer: g.esMujer(c.name), ...c.opt }), n = g.textSprite(c.name, .26, '#ffffff', 'rgba(0,0,0,.5)'); n.position.y = 1.75; m.add(n); m.position.set(s.x, s.y - .4, s.z); m.rotation.y = s.yaw; m.userData.nombre = n; m.userData.seatHip = .5; m.userData.accion = { n: 'SentadoHabla', bucle: true, t: Math.random() * 3 }; Q.gente.push({ c, g: m, s, oculto: c.hidden }); c.hidden = true; if (c.g) c.g.visible = false; });
     const [x, z] = hueco(Q.l.x + 9, Q.l.z + 6, 2.8, .4), c = Q.coche = g.makeCar('civil', '#33538a'); c.nxQ = [azar(['bav3', 'conquer', 'eugene']), '#33538a']; c.x = x; c.z = z; c.yaw = Math.random() * 6; c.keep = true; c.secOk = true; g.placeCar(c);
   }
   function deshaz() { if (!Q) return; for (const a of Q.gente) { g.scene.remove(a.g); a.c.hidden = a.oculto; if (a.c.g) a.c.g.visible = !a.oculto; } if (Q.coche && Q.coche !== g.player.car) { Q.coche.keep = false; } Q = null; }
@@ -61,11 +61,11 @@ body.nxSentado #ctl,body.nxSentado #prompt{display:none!important}#nxQu button{f
   function cierra() { bruma = null; g.vistaClara = false; } // el juego devuelve la niebla a su sitio poco a poco
   function levanta() { if (!yo) return; cierra(); const p = g.player, s = yo.s; p.x = s.x + Math.sin(s.yaw) * .7; p.z = s.z + Math.cos(s.yaw) * .7; p.g.userData.seatHip = undefined; p.g.userData.accion = { n: 'Levantarse', v: 1.4 }; p.ocupado = false; yo = null; B.classList.remove('on'); document.body.classList.remove('nxSentado'); g.save(); }
   const cabeza = (m, yaw, f) => { f.set(m.position.x + Math.sin(yaw) * .3, m.position.y + 1.12, m.position.z + Math.cos(yaw) * .3); return f; };
-  function fuma(m, yaw) { m.userData.accion = { n: 'Bebe', v: .9 }; m.userData.fuma = { t: 0, yaw }; }
+  function fuma(m, yaw) { if (window.__limpio?.on) return; m.userData.accion = { n: 'Bebe', v: .9 }; m.userData.fuma = { t: 0, yaw }; }
   function hace(q) {
     if (!yo) return; const p = g.player; if (q === 'fuera') return levanta(); if (q === 'vistas') { yo.modo = yo.modo === 'vistas' ? 'corro' : 'vistas'; plano = 0; B.querySelector('[data-q=vistas]').textContent = yo.modo === 'vistas' ? 'Volver al corro' : 'Ver el paisaje'; return; }
     if (q === 'charla') { const v = [...(Q?.gente ?? [])], a = v.length ? azar(v) : null; if (!a) return g.hint('No hay nadie. Solo tú, la piedra y el pueblo al fondo.', 2.5); return dice(a); }
-    const k = ['maria', 'polen', 'dry', 'hachis', 'tabaco'].find((n) => g.S.inv[n]); fuma(p.g, yo.s.yaw); if (k) g.useItem(k); else g.hint(Q?.gente.length ? `${azar(Q.gente).c.name}: «Toma, anda, del mío.»` : 'No llevas nada para fumar', 2.2);
+    if (q === 'fumar' && window.__limpio?.on) return; const k = ['maria', 'polen', 'dry', 'hachis', 'tabaco'].find((n) => g.S.inv[n]); fuma(p.g, yo.s.yaw); if (k) g.useItem(k); else g.hint(Q?.gente.length ? `${azar(Q.gente).c.name}: «Toma, anda, del mío.»` : 'No llevas nada para fumar', 2.2);
   }
   function dice(a) { const c = a.c.id, F = [...FRASES.todos, ...FRASES[yo?.l.id ?? 'lanchas'], ...(FRASES[c] || [])]; g.hint(`${a.c.name}: «${azar(F)}»`, 3.4); a.g.userData.accion = { n: 'SentadoHabla', bucle: true, v: 1.5 }; if (yo) yo.habla = a; }
   B.addEventListener('click', (e) => { const b = e.target.closest('button'); if (b) hace(b.dataset.q); });

@@ -12,7 +12,7 @@ import sharp from 'sharp';
 
 const DE = process.argv[2], SOLO = process.argv[3], A = 'next/coches/';
 // largo real aproximado en metros de cada tipo de coche
-const LARGO = { zaeta: 4.52, ace: 4.0, asti: 3.9, compact: 2.7, conquer: 4.6, furgon: 4.6, kiri10: 4.45, kiri86: 4.35, lasley: 3.1, lct: 5.6, libeccio: 4.05, milano: 3.8, riverside: 4.7, roadster: 3.8, saba: 4.45, sigil: 4.4, urban: 4.3, gourami: 5.3, bav3: 4.75, bav2: 4.72, suvx: 4.9, titan: 4.85, eugene: 4.35, bokaroo: 4.3, lifted: 4.9, exter: 4.55, pleya: 4.46, padel: 4.22, horiz: 4.6 };
+const LARGO = { zaeta: 4.52, ace: 4.0, asti: 3.9, compact: 2.7, conquer: 4.6, furgon: 4.6, kiri10: 4.45, kiri86: 4.35, lasley: 3.1, lct: 5.6, libeccio: 4.05, milano: 3.8, riverside: 4.7, roadster: 3.8, saba: 4.45, sigil: 4.4, urban: 4.3, gourami: 5.3, bav3: 4.75, bav2: 4.72, suvx: 4.9, titan: 4.85, eugene: 4.35, bokaroo: 4.3, lifted: 4.9, exter: 4.55, pleya: 4.46, padel: 4.22, horiz: 4.6, trasgo: 4.66, cierzo: 4.52, morlaco: 4.58, avispa: 4.28, granito: 5.4, coloso: 4.8, bravia: 4.9 };
 // Los de otros autores no traen piezas con nombre: aquí se dice qué es cada material, hacia dónde mira y si hay que cortarle las puertas.
 const OTROS = {
   gourami: { frente: -1, corta: 1.12, quita: /^(Logo|NumberPlate|Background|Floor)/, m: [[/^Paint/, 'body', 'body'], [/^Glass$/, 'glass', 'window'], [/^LightGlass|IndicatorLED|^material$/, 'light glass', 'headlight'], [/^Rear/, 'light glass', 'taillight'], [/^(Tire|SilverWheel|BlackWheel)/, 'goma', 'wheel']] },
@@ -27,6 +27,16 @@ const OTROS = {
   zaeta: { frente: 1, corta: 1.22, medio: 6000, ruedas: [1.219, -1.271, .335, .6], m: [[/^Paint$/, 'body', 'body'], [/^Glass$/, 'glass', 'window'], [/^(Lights|Indicator)$/, 'light glass', 'headlight'], [/^Taillights$/, 'light glass', 'taillight']] },
   horiz: { frente: 1, corta: 1.3, medio: 5200, quita: /^Material\.(008|032|015)$/, ruedas: [1.376, -1.282, .345, .55], empuja: true, m: [[/^Material\.009$/, 'light glass', 'taillight'], [/^Material\.001$/, 'body', 'body'], [/^Material\.006$/, 'glass', 'window'], [/^Material$/, 'light glass', 'headlight'], [/^Material\.01[012]$/, 'goma', 'wheel']] },
 };
+// exclusivos: `rueda` = piezas del suelo de las que se sacan las ruedas solas (por donde tocan el suelo); `gemelas` quita la chapa repetida debajo del barniz
+Object.assign(OTROS, {
+  trasgo: { frente: -1, corta: 1.15, medio: 6500, quita: /shadow/, rueda: /tire|car_body/, gemelas: [/clearcoat/, /car_body/], donde: (p, c) => p.nm === 'car_glass' && c[2] > 1.35 ? ['light glass', 'headlight'] : p.nm === 'car_body' && c[2] < -1.95 && c[1] > .5 && c[1] < .8 && Math.abs(c[0]) > .35 ? ['light glass', 'taillight'] : null, m: [[/clearcoat/, 'body', 'body'], [/car_glass/, 'glass', 'window'], [/car_body/, 'negro', 'plastico'], [/tire/, 'goma', 'plastico']] },
+  cierzo: { frente: 1, corta: 1.15, medio: 6000, rueda: /lambert10/, donde: (p, c) => p.nm === 'lambert16SG' && c[2] > 1.25 && Math.abs(c[0]) > .45 ? ['light glass', 'headlight'] : null, m: [[/lambert9/, 'body', 'body'], [/lambert16/, 'glass', 'window'], [/lambert13/, 'light glass', 'taillight'], [/lambert12/, 'interior', 'interior']] },
+  morlaco: { frente: 1, corta: 1.2, medio: 4200, rueda: /Material\.00[34]/, donde: (p, c) => p.nm === 'Material.002' && c[1] > .74 && c[2] > -1.1 ? ['glass', 'window'] : null, m: [[/\.001$/, 'body', 'body'], [/\.005$/, 'light glass', 'headlight'], [/\.006$/, 'light glass', 'taillight'], [/\.007$/, 'glass', 'window']] },
+  avispa: { frente: 1, corta: 1.12, medio: 4600, quita: /^(Apollo|16_24|0_0_0_2)/, rueda: /^Material\.(003|020)$/, pinta: /^Material$/, mono: ([a, b, c]) => b > a * 1.25 && b >= c * .95 && b > 45, donde: (p, c) => p.nm === 'Material.006' ? c[2] > 1.2 && c[1] < .9 ? ['light glass', 'headlight'] : ['negro', 'plastico'] : null, m: [[/^(chapa$|0_0_0_4)/, 'body', 'body'], [/Glass/, 'glass', 'window']] },
+  granito: { frente: 1, corta: 1.15, medio: 5200, quita: /^logo$/, rueda: /^Material\.00[24]$/, m: [[/^Material$/, 'body', 'body'], [/^glass$/, 'glass', 'window'], [/^rlights$/, 'light glass', 'taillight'], [/^flights$/, 'light glass', 'headlight'], [/^Material\.00[24]$/, 'goma', 'plastico']] },
+});
+OTROS.bravia = { ...OTROS.suvx, caja: { z: -.62, y: 1.02, mas: .5, sube: .15 } }; // pickup: el todoterreno cortado detrás de las puertas, 50 cm más largo y con caja abierta
+OTROS.coloso = { ...OTROS.titan, gigante: [1.42, .34] }; // el mismo todoterreno sobre ejes altos: ruedas ×1,42 y la carrocería 34 cm más arriba
 OTROS.bav2 = { ...OTROS.bav3, aletas: .1, encoge: .3 };
 const GRIS = /^(eugene|lifted)$/; // la chapa viene pintada en la textura: se pasa a gris claro para poder darle cualquier color
 const FUERA = /^number_?plate|decal/i, DENTRO = /interior|engine|suspension|exhaust|badge|sweeper|doorcard|steer|seat|brake_?disk|brakes?_|caliper|brakedisk|void|inner|dash/i;
@@ -71,6 +81,24 @@ function parte(T, eje, d) {
     for (const G of [A, B]) for (let i = 1; i + 1 < G.length; i++) out.push([nuevo(G[0]), nuevo(G[i]), nuevo(G[i + 1])]);
   } return out;
 }
+/** Quita de «abajo» los triángulos que ya están en «arriba» (chapa bajo el barniz): dos caras en el mismo sitio parpadean. */
+function gemelas(P, arriba, abajo) {
+  const V = verts(P.filter((p) => arriba.test(p.nm))), [a, b] = caja(V), e = Math.max(b[0] - a[0], b[2] - a[2]) / 2500, id = (v) => v.p.map((x) => Math.round(x / e)).join(), H = new Set(); for (const v of V) { const q = v.p.map((x) => Math.round(x / e)); for (let i = -1; i < 2; i++) for (let j = -1; j < 2; j++) for (let k = -1; k < 2; k++) H.add([q[0] + i, q[1] + j, q[2] + k].join()); }
+  for (const p of P) if (abajo.test(p.nm)) { const n = p.t.length; p.t = p.t.filter((t) => !t.every((v) => H.has(id(v)))); console.log('  repetidos fuera', n - p.t.length, 'de', n); }
+}
+/** La chapa pintada en la textura pasa a ser chapa de verdad, para poder darle cualquier color. */
+async function porPintura(P, O) {
+  const Q = []; for (const p of P) {
+    if (!O.pinta.test(p.nm)) { Q.push(p); continue; } const { data, info } = await sharp(p.im).removeAlpha().raw().toBuffer({ resolveWithObject: true }), f = (v, n) => Math.min(n - 1, Math.floor((((v % 1) + 1) % 1) * n)), A = { ...p, nm: 'chapa', im: null, t: [] }, B = { ...p, t: [] };
+    for (const t of p.t) { const u = [0, 1].map((i) => (t[0].u[i] + t[1].u[i] + t[2].u[i]) / 3), o = (f(u[1], info.height) * info.width + f(u[0], info.width)) * 3; (O.mono([data[o], data[o + 1], data[o + 2]]) ? A : B).t.push(t); } Q.push(A, B);
+  } return Q;
+}
+/** Busca las cuatro ruedas por donde tocan el suelo y marca como rueda todo lo que cae dentro de su círculo. */
+function sacaRuedas(P, re, hi) {
+  const V = verts(P.filter((p) => re.test(p.nm0))).filter((v) => Math.abs(v.p[0]) > hi[0] * .6), W = [1, -1].map((q) => { const S = V.filter((v) => v.p[2] * q > 0 && v.p[1] < .035), z = (Math.min(...S.map((v) => v.p[2])) + Math.max(...S.map((v) => v.p[2]))) / 2, r = Math.max(...V.filter((v) => Math.abs(v.p[2] - z) < .09 && v.p[1] < .95).map((v) => v.p[1])) / 2; return [z, Math.min(r, .48)]; }), Q = [];
+  for (const p of P) { if (!re.test(p.nm0)) { Q.push(p); continue; } const A = { ...p, nm: 'goma', n: 'wheel', t: [] }, B = { ...p, t: [] }; for (const t of p.t) (t.every((v) => Math.abs(v.p[0]) > hi[0] * .5 && W.some(([z, r]) => Math.hypot(v.p[2] - z, v.p[1] - r) < r + .012)) ? A : B).t.push(t); Q.push(A, B); }
+  console.log('  ruedas', W.map((w) => w.map((x) => x.toFixed(2)).join('/')).join(' ')); return Q.filter((p) => p.t.length);
+}
 /** Asientos, volante y salpicadero del Bokaroo, ya en metros y mirando a +Z: el interior de los que vienen vacíos. */
 let dentroB = null; async function interior() {
   if (dentroB) return dentroB; const P = (await lee('bokaroo')).filter((p) => /^(seats|dashboard|steering)/i.test(p.n)), [lo, hi] = [[-80.7, -67.4, -35.8], [91.8, 9.2, 38]], k = LARGO.bokaroo / (hi[0] - lo[0]);
@@ -90,15 +118,16 @@ const SUELTAS = { kiri10: { corta: 1.2 }, urban: { corta: 1.02 }, furgon: { z0: 
 
 for (const n of SOLO ? [SOLO] : (await readdir(DE)).filter((f) => f.endsWith('.glb')).map((f) => f.slice(0, -4))) {
   let P = await lee(n), tapa = null; const O = OTROS[n];
-  if (O) { P = P.filter((p) => !O.quita?.test(p.nm)); for (const p of P) { p.nm0 = p.nm; const r = O.m.find(([re]) => re.test(p.nm)); if (/^wheel_f|^wheel_r/i.test(p.n)) p.n = 'wheel'; else if (r) { [, p.nm, p.n] = r; } else { p.n = 'plastico'; if (/light/i.test(p.nm)) p.nm = 'plastico'; } if (p.nm === 'body' || p.nm === 'glass') p.im = null; } }
+  if (O) { P = P.filter((p) => !O.quita?.test(p.nm)); if (O.gemelas) gemelas(P, ...O.gemelas); if (O.mono) P = await porPintura(P, O); for (const p of P) { p.nm0 = p.nm; const r = O.m.find(([re]) => re.test(p.nm)); if (/^wheel_f|^wheel_r/i.test(p.n)) p.n = 'wheel'; else if (r) { [, p.nm, p.n] = r; } else { p.n = 'plastico'; if (/light/i.test(p.nm)) p.nm = 'plastico'; } if (p.nm === 'body' || p.nm === 'glass') p.im = null; if (p.nm === 'negro') p.f = [.03, .03, .032, 1]; if (O.rueda && /tire/.test(p.nm0)) p.f = [.018, .018, .02, 1]; } }
     // tamaño real, centrado y mirando a +Z (los faros delante)
   let [lo, hi] = caja(verts(P)); if (hi[0] - lo[0] > hi[2] - lo[2]) { for (const v of new Set(verts(P))) { v.p = [-v.p[2], v.p[1], v.p[0]]; v.n = [-v.n[2], v.n[1], v.n[0]]; } [lo, hi] = caja(verts(P)); }
   const luz = (re) => { const V = verts(P.filter((p) => re.test(p.n))); if (!V.length) return null; const [a, b] = caja(V); return (a[2] + b[2]) / 2; };
   const zc = (lo[2] + hi[2]) / 2, fr = luz(/headl|healight|hood|bumper_?front|front_?bumper/i), gira = O ? O.frente : (fr !== null && fr < zc ? -1 : 1) * (/^(compact|furgon)$/.test(n) ? -1 : 1) /* sin piezas de delante con nombre */, k = LARGO[n] / (hi[2] - lo[2]);
   for (const v of new Set(verts(P))) { v.p = [(v.p[0] - (lo[0] + hi[0]) / 2) * k * gira, (v.p[1] - lo[1]) * k, (v.p[2] - zc) * k * gira]; v.n = [v.n[0] * gira, v.n[1], v.n[2] * gira]; }
   [lo, hi] = caja(verts(P));
+  if (O?.rueda) P = sacaRuedas(P, O.rueda, hi);
   if (O?.ruedas || O?.donde) { // piezas que solo se distinguen por el sitio que ocupan
-    const Q = []; for (const p of P) { const m = new Map(); for (const t of p.t) { const c = [0, 1, 2].map((i) => (t[0].p[i] + t[1].p[i] + t[2].p[i]) / 3), [a, b, r, x] = O.ruedas ?? [9, 9, 0, 9], ru = p.nm !== 'body' && Math.abs(c[0]) > x && Math.min(Math.hypot(c[2] - a, c[1] - r), Math.hypot(c[2] - b, c[1] - r)) < r + .01, e = ru ? ['goma', 'wheel'] : O.donde?.({ ...p, nm: p.nm0 ?? p.nm }, c) ?? [p.nm, p.n], id = e.join('|'); if (e[0] === 'no') continue; if (!m.has(id)) m.set(id, { ...p, nm: e[0], n: e[1], im: e[0] === 'glass' ? null : p.im, ...(e[0] === 'negro' ? { f: [.02, .02, .02] } : {}), t: [] }); m.get(id).t.push(t); } Q.push(...m.values()); } P = Q;
+    const Q = []; for (const p of P) { const m = new Map(); for (const t of p.t) { const c = [0, 1, 2].map((i) => (t[0].p[i] + t[1].p[i] + t[2].p[i]) / 3), [a, b, r, x] = O.ruedas ?? [9, 9, 0, 9], ru = O.ruedas && p.nm !== 'body' && Math.abs(c[0]) > x && Math.min(Math.hypot(c[2] - a, c[1] - r), Math.hypot(c[2] - b, c[1] - r)) < r + .01, e = ru ? ['goma', 'wheel'] : O.donde?.({ ...p, nm: p.nm0 ?? p.nm }, c) ?? [p.nm, p.n], id = e.join('|'); if (e[0] === 'no') continue; if (!m.has(id)) m.set(id, { ...p, nm: e[0], n: e[1], im: /^(glass|negro)$/.test(e[0]) || e[0] === 'light glass' && O.rueda ? null : p.im, ...(e[0] === 'negro' ? { f: [.02, .02, .02] } : {}), t: [] }); m.get(id).t.push(t); } Q.push(...m.values()); } P = Q;
     // caras del revés (el modelo venía con anverso y reverso) y pilotos a ras de la chapa
     if (O.vuelve) for (const p of P) if (/^(body|glass)$/.test(p.nm)) p.t = p.t.map((t) => { const c = [0, 1, 2].map((i) => (t[0].p[i] + t[1].p[i] + t[2].p[i]) / 3), n = [0, 1, 2].map((i) => t[0].n[i] + t[1].n[i] + t[2].n[i]); return n[0] * c[0] + n[1] * (c[1] - .7) + n[2] * c[2] * .45 < 0 ? [t[0], t[2], t[1]].map((v) => ({ ...nuevo(v), n: v.n.map((x) => -x) })) : t; });
     if (O.empuja) for (const v of new Set(verts(P.filter((p) => p.n === 'taillight')))) v.p[2] -= .014;
@@ -106,13 +135,28 @@ for (const n of SOLO ? [SOLO] : (await readdir(DE)).filter((f) => f.endsWith('.g
   if (O) {
     if (O.encoge) { const W = verts(P.filter(esRueda)), a = caja(W.filter((v) => v.p[2] > 0))[0][2], b = caja(W.filter((v) => v.p[2] < 0))[1][2]; for (const v of new Set(verts(P))) { const f = Math.min(1, Math.max(0, (v.p[2] - b) / (a - b))); v.p[2] -= O.encoge * (f - .5); } } // batalla más corta: se recoge entre ejes
     if (O.aletas) { const W = P.filter(esRueda), z = [1, -1].map((q) => { const [a, b] = caja(verts(W).filter((v) => v.p[2] * q > 0)); return (a[2] + b[2]) / 2; }), an = (hi[0] - lo[0]) / 2; for (const v of new Set(verts(P))) { const e = Math.min(...z.map((c) => Math.abs(v.p[2] - c))), k = Math.exp(-((e / .48) ** 2)) * Math.min(1, Math.max(0, (Math.abs(v.p[0]) / an - .55) / .3)) * Math.min(1, Math.max(0, 1.15 - v.p[1])); v.p[0] += Math.sign(v.p[0]) * O.aletas * k; } }
+    if (O.caja) {
+      const { z, y, mas, sube } = O.caja, an = hi[0] - .1, R = new Set(verts(P.filter(esRueda))), F = (a, b, c, d, n) => [[a, b, c], [a, c, d]].map((t) => t.map((x) => ({ p: [...x], n, u: [.5, .5] })));
+      for (const p of P) { if (esRueda(p)) continue; p.t = parte(parte(p.t, 2, z), 1, y).filter((t) => { const c = [0, 1, 2].map((i) => (t[0].p[i] + t[1].p[i] + t[2].p[i]) / 3); return c[2] > z || c[1] < y && !(Math.abs(c[0]) < an - .12 && c[1] > .6 && c[2] > lo[2] + .3) && !(p.nm === 'interior'); }); }
+      for (const v of new Set(verts(P))) { if (v.p[2] < z) v.p[2] -= mas * Math.min(1, (z - v.p[2]) / .45); if (!R.has(v)) v.p[1] += sube; }
+      const Y = y + sube, f = .62 + sube, a = lo[2] - mas + .1, b = z, x = an - .1, e = hi[0] - .045, pon = (nm, n, t, c) => P.push({ n, nm, im: null, f: c ?? [1, 1, 1, 1], t }), N = [.05, .05, .055, 1];
+      pon('negro', 'plastico', [...F([-x, f, a], [-x, f, b], [x, f, b], [x, f, a], [0, 1, 0]), ...F([-x, f, b], [-x, Y, b], [x, Y, b], [x, f, b], [0, 0, -1]), ...F([-x, f, a], [x, f, a], [x, Y, a], [-x, Y, a], [0, 0, 1]), ...F([-x, f, a], [-x, Y, a], [-x, Y, b], [-x, f, b], [1, 0, 0]), ...F([x, f, a], [x, f, b], [x, Y, b], [x, Y, a], [-1, 0, 0])], N);
+      pon('negro', 'plastico', [...F([x, Y, a], [x, Y, b], [e, Y, b], [e, Y, a], [0, 1, 0]), ...F([-e, Y, a], [-e, Y, b], [-x, Y, b], [-x, Y, a], [0, 1, 0]), ...F([-e, Y, a - .09], [-e, Y, a], [e, Y, a], [e, Y, a - .09], [0, 1, 0])], N); // cantos de la caja
+      const T = (q) => { const V = verts(P.filter((p) => p.nm === 'body')).filter((v) => Math.abs(v.p[2] - z) < .02 && Math.abs(v.p[1] - q) < .12); return V.length ? Math.max(...V.map((v) => Math.abs(v.p[0]))) : x * .8; }, h = Math.max(...verts(P.filter((p) => p.nm === 'body')).filter((v) => Math.abs(v.p[2] - z) < .02).map((v) => v.p[1])), w0 = T(Y + .1), w1 = T(h - .12) , m = .16;
+      pon('body', 'body', [...F([-w0, Y, z], [-w1, h, z], [-w1 + m, h - m, z], [-w0 + m, Y + .1, z], [0, 0, -1]), ...F([w0 - m, Y + .1, z], [w1 - m, h - m, z], [w1, h, z], [w0, Y, z], [0, 0, -1]), ...F([-w1 + m, h - m, z], [-w1, h, z], [w1, h, z], [w1 - m, h - m, z], [0, 0, -1]), ...F([-w0, Y, z], [-w0 + m, Y + .1, z], [w0 - m, Y + .1, z], [w0, Y, z], [0, 0, -1])]);
+      // parrilla propia, ancha y con barras, en vez de la del original
+      const bloque = (x0, x1, y0, y1, z0, z1, nm, c) => pon(nm, nm === 'body' ? 'body' : 'plastico', [...F([x0, y0, z1], [x1, y0, z1], [x1, y1, z1], [x0, y1, z1], [0, 0, 1]), ...F([x0, y1, z0], [x0, y1, z1], [x1, y1, z1], [x1, y1, z0], [0, 1, 0]), ...F([x0, y0, z0], [x1, y0, z0], [x1, y0, z1], [x0, y0, z1], [0, -1, 0]), ...F([x1, y0, z0], [x1, y1, z0], [x1, y1, z1], [x1, y0, z1], [1, 0, 0]), ...F([x0, y0, z0], [x0, y0, z1], [x0, y1, z1], [x0, y1, z0], [-1, 0, 0])], c);
+      const zf = hi[2]; bloque(-.56, .56, .6 + sube, .98 + sube, zf - .5, zf + .01, 'negro', [.02, .02, .022, 1]); for (const k of [.66, .79, .92]) bloque(-.5, .5, k - .018 + sube, k + .018 + sube, zf, zf + .03, 'negro', [.35, .36, .38, 1]);
+      pon('glass', 'window', F([-w0 + m, Y + .1, z], [-w1 + m, h - m, z], [w1 - m, h - m, z], [w0 - m, Y + .1, z], [0, 0, -1])); [lo, hi] = caja(verts(P)); const c = (lo[2] + hi[2]) / 2; for (const v of new Set(verts(P))) v.p[2] -= c;
+    }
+    if (O.gigante) { const [e, s] = O.gigante, W = P.filter(esRueda), R = [1, -1].flatMap((q) => [1, -1].map((x) => { const L = new Set(verts(W).filter((v) => v.p[2] * q > 0 && v.p[0] * x > 0)), [a, b] = caja(L); return { L, c: [0, 1, 2].map((i) => (a[i] + b[i]) / 2), r: (b[1] - a[1]) / 2, x }; })), D = new Set(W.flatMap((p) => verts([p]))); for (const v of new Set(verts(P))) if (!D.has(v)) v.p[1] += s; for (const { L, c, r, x } of R) for (const v of L) { v.p = [c[0] + (v.p[0] - c[0]) * 1.35 + x * .09, r * e + (v.p[1] - c[1]) * e, c[2] + (v.p[2] - c[2]) * e]; } }
     [lo, hi] = caja(verts(P));
     const z1 = cortaPuertas(P, { corta: O.corta }, hi);
     if (!P.some((p) => p.n === 'interior')) { const an = (hi[0] - lo[0]), alto = hi[1]; for (const p of await interior()) P.push({ ...p, n: 'interior_' + p.n, t: p.t.map((t) => t.map((v) => ({ ...nuevo(v), p: [v.p[0] * an / 1.95, (v.p[1] - .62) * .8 * alto / 1.45 + .3, v.p[2] - .32 + z1 - .1] }))) }); } // el salpicadero queda a la altura del canto delantero de la puerta
     P = P.filter((p) => p.t.length);
   }
   if (SUELTAS[n]) cortaPuertas(P, SUELTAS[n], hi);
-  for (const p of P) { if (n === 'suvx' && p.im) p.im = tapa ??= new Uint8Array(await sharp(p.im).composite([{ input: { create: { width: 172, height: 52, channels: 3, background: '#111' } }, left: 852, top: 658 }]).png().toBuffer()); } // sin la matrícula pintada
+  for (const p of P) { if (/^(suvx|bravia)$/.test(n) && p.im) p.im = tapa ??= new Uint8Array(await sharp(p.im).composite([{ input: { create: { width: 172, height: 52, channels: 3, background: '#111' } }, left: 852, top: 658 }]).png().toBuffer()); } // sin la matrícula pintada
   // ruedas: cada triángulo a su esquina, y el eje en el centro de esa esquina
   const esq = (t) => 1 + (t[0].p[2] + t[1].p[2] + t[2].p[2] > 0 ? 0 : 2) + (t[0].p[0] + t[1].p[0] + t[2].p[0] > 0 ? 0 : 1), ejes = [];
   const R = P.filter(esRueda).flatMap((p) => p.t);

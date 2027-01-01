@@ -9,7 +9,7 @@ export const seVe = (dist, radio, corte, estaba) => dist < radio * corte * (esta
 
 export function creaPoda(g, op) {
   let lista = [], hijos = 0, t = 0, i = 0, fuera = 0;
-  const vale = (o) => o.isMesh && !o.isInstancedMesh && !o.isSkinnedMesh && !o.isBatchedMesh && o.layers.mask === 1 && o.frustumCulled && o.geometry?.attributes.position && !o.userData.nxP;
+  const vale = (o) => o.isMesh && !o.isInstancedMesh && !o.isSkinnedMesh && !o.isBatchedMesh && o.layers.mask === 1 && o.frustumCulled && o.geometry?.attributes.position && !o.userData.nxP && (!g.heli || o.parent !== g.heli.g); // el helicóptero vuela: si se poda, desaparece
   function repasa() { // las que el juego haya añadido desde la última vez
     const viva = new Set(), coches = new Set(g.cars.map((c) => c.mesh)); for (const e of lista) { if (coches.has(e.o)) { e.o.layers.mask = 1; continue; } // los coches se mueven: no se podan nunca
       let o = e.o; while (o.parent) o = o.parent; if (o === g.scene) viva.add(e); }

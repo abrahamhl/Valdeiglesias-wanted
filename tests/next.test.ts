@@ -7,7 +7,7 @@ import { presupuesto } from '../next/mecanico.js';
 // @ts-expect-error módulo de JavaScript sin tipos
 import { enOrden, esHalloween, oleada, SELLOS } from '../next/muertos.js';
 // @ts-expect-error módulo de JavaScript sin tipos
-import { P, conduce, creaCuerpo, inercia, muelle, mueveCuerpo } from '../next/fisica.js';
+import { P, conduce, creaCuerpo, cojea, dano, trompo, inercia, muelle, mueveCuerpo, punta } from '../next/fisica.js';
 
 // @ts-expect-error módulo de JavaScript sin tipos
 import { creaRitmo, ESCALAS, VISTAS } from '../next/ritmo.js';
@@ -49,7 +49,12 @@ describe('conducción de Next', () => {
     const t = (acc: number, max: number) => { const c = coche(); let s = 0; while (c.fw < 27.8 && s < 30) { conduce(c, { ...base, gas: 1, acc, max }, 1 / 60); s += 1 / 60; } return s; };
     expect(t(9, 42)).toBeGreaterThan(8); expect(t(9, 42)).toBeLessThan(13); expect(t(24, 80)).toBeLessThan(5.5);
   });
-  it.each([[1 / 144], [1 / 60], [1 / 20]])('la curva sale igual con fotogramas de %f s', (dt) => { const c = corre(coche(14), { giro: 1, gas: .3 }, 1.5, dt); expect(c.yaw).toBeGreaterThan(1.4); expect(c.yaw).toBeLessThan(2.4); });
+  it.each([[1 / 144], [1 / 60], [1 / 20]])('la curva sale igual con fotogramas de %f s', (dt) => { const c = corre(coche(14), { giro: 1, gas: .3 }, 1.5, dt); expect(c.yaw).toBeGreaterThan(1.35); expect(c.yaw).toBeLessThan(1.8); });
+  it('las ruedas agarran como las de un coche: entre el giro de feria (2,3 g) y el que no doblaba una esquina (1,3 g)', () => {
+    for (const v of [5, 8, 14, 22, 30]) { const c = corre(coche(v), { giro: 1, gas: .3 }, 1.2) as ReturnType<typeof coche> & { gir: number }, s = Math.hypot(c.vx, c.vz); expect(s * c.gir / 9.8, `${v} m/s`).toBeLessThan(1.8); if (v >= 14) expect(s * c.gir / 9.8, `${v} m/s`).toBeGreaterThan(1.45); expect(s / c.gir, `${v} m/s`).toBeGreaterThan(3.4); }
+  });
+  it('la punta se comprime sin dar la vuelta al orden de los coches', () => { expect(punta(13)).toBe(13); for (let m = 14; m < 95; m++) expect(punta(m)).toBeGreaterThan(punta(m - 1)); expect(punta(33) * 3.6).toBeLessThan(110); expect(punta(88) * 3.6).toBeLessThan(260); });
+  it('el daño crece con la energía del golpe: rozar no hace nada y ningún choque mata de una', () => { expect(dano(4)).toBe(0); expect(dano(14)).toBeLessThan(5); expect(dano(28)).toBeGreaterThan(dano(14) * 4); expect(dano(33)).toBeLessThan(40); expect(dano(28, 2.5)).toBeLessThan(dano(28) / 2); });
   it('a más velocidad la curva se abre, sin trompo ni hielo', () => {
     const lento = corre(coche(8), { giro: 1, gas: .3 }, 1), rapido = corre(coche(30), { giro: 1, gas: .3 }, 1); expect(rapido.yaw).toBeLessThan(lento.yaw * .55); expect(lado(rapido)).toBeLessThan(2.5);
     corre(rapido, { gas: .3 }, .6); expect(lado(rapido)).toBeLessThan(.25); expect(Math.abs((rapido as { gir?: number }).gir ?? 0)).toBeLessThan(.05); // al soltar el volante sale recto
@@ -134,8 +139,8 @@ describe('coches, taller, peleas y carreras de Next', async () => {
 
   it('cada coche del reparto tiene su modelo para ordenador y para móvil, y está en los créditos', () => {
     const n = new Set(Object.values(REPARTO as Record<string, Record<string, number>>).flatMap((x) => Object.keys(x))), cred = readFileSync('CREDITOS.md', 'utf8');
-    expect(n.size).toBe(29); for (const k of n) for (const f of ['', '-m']) expect(existsSync(`next/coches/${k}${f}.glb`), k + f).toBe(true);
-    expect(cred.match(/sketchfab\.com\/3d-models\/[0-9a-f]{32}/g)).toHaveLength(28); // las dos Baviera S salen del mismo modelo
+    expect(n.size).toBe(36); for (const k of n) for (const f of ['', '-m']) expect(existsSync(`next/coches/${k}${f}.glb`), k + f).toBe(true);
+    expect(cred.match(/sketchfab\.com\/3d-models\/[0-9a-f]{32}/g)).toHaveLength(33); // las dos Baviera S salen del mismo modelo
   });
   it('el reparto da siempre un modelo del tipo pedido', () => {
     for (const t of Object.keys(REPARTO)) for (const a of [0, .3, .77, 1, 5]) expect(Object.keys(REPARTO[t])).toContain(elige(t, a));
@@ -218,6 +223,53 @@ describe('guía, policía y vida baja', () => {
   it('los trabajillos pagan más cuanto más lejos y más nivel', async () => {
     // @ts-expect-error módulo del navegador, sin tipos
     const { alPie, cobra, lejos } = await import('../next/guia.js'); expect(cobra(100, 800)).toBeGreaterThan(cobra(100, 200)); expect(cobra(100, 200, 8)).toBeGreaterThan(cobra(100, 200, 1)); expect(lejos(154)).toBe('150 m'); expect(lejos(2340)).toBe('2,3 km');
-    expect(alPie(3, false)).toBe(true); expect(alPie(5, false)).toBe(false); expect(alPie(5, true, 2)).toBe(true); expect(alPie(5, true, 20)).toBe(false);
+    expect(alPie(2, false)).toBe(true); expect(alPie(5, false)).toBe(false); expect(alPie(4, true, 1)).toBe(true); expect(alPie(4, true, 6)).toBe(false); /* en coche hay que parar: pasar por encima ya no abre nada */ expect(alPie(5, true, 20)).toBe(false);
   });
+});
+
+describe('escalar, fijar blancos y voz de cada motor', async () => {
+  // @ts-expect-error módulo de JavaScript sin tipos
+  const { busca } = await import('../next/postura.js');
+  // @ts-expect-error módulo de JavaScript sin tipos
+  const { ritmo, trepable } = await import('../next/escalada.js');
+  // @ts-expect-error módulo de JavaScript sin tipos
+  const { nota, persigue, ARMAS } = await import('../next/fijador.js');
+  // @ts-expect-error módulo de JavaScript sin tipos
+  const { vozDe } = await import('../next/timbre.js');
+  // @ts-expect-error módulo de JavaScript sin tipos
+  const { LLEGA, tarda } = await import('../next/golpeo.js');
+  it('la mano se queda agarrada hasta que el cuerpo se aleja y luego busca otra presa', () => {
+    const m: { p?: number[] } = {}; busca(m, [0, 0, 0], [0, 1, 0], .3, .03, true); expect(m.p).toEqual([0, 0, 0]);
+    busca(m, [0, .2, 0], [0, 1, 0], .3, .03, true); expect(m.p![1]).toBe(0);
+    expect(busca(m, [0, .35, 0], [0, 1, 0], .3, .03, true)).toBe(true); for (let i = 0; i < 20; i++) busca(m, [0, .35, 0], [0, 0, 0], .3, .03, true); expect(m.p![1]).toBeGreaterThan(.35);
+  });
+  it('subir cansa, correr cansa más y parar descansa; un bordillo no se escala', () => { expect(ritmo(true, true, false).ag).toBeLessThan(ritmo(true, false, false).ag); expect(ritmo(false, false, false).ag).toBeGreaterThan(0); expect(trepable(1)).toBe(false); expect(trepable(12)).toBe(true); });
+  it('el rombo prefiere a quien te persigue y no mira fuera del cono', () => { const A = ARMAS.caza; expect(nota(1, 200, A, true)).toBeNull(); expect(nota(.1, 2000, A, true)).toBeNull(); expect(nota(.2, 300, A, true)!).toBeLessThan(nota(.1, 300, A, false)!); });
+  it('el misil gira hacia su blanco sin cambiar de velocidad ni pasarse', () => { let v = [0, 0, 100]; v = persigue(v, [100, 0, 0], 1, .1); expect(Math.hypot(...v)).toBeCloseTo(100); expect(Math.atan2(v[0], v[2])).toBeCloseTo(.1); v = persigue(v, [100, 0, 0], 50, 1); expect(v[0]).toBeCloseTo(100); });
+  it('el golpe llega cuando llega el puño, y de más lejos tarda un poco más', () => { expect(tarda('jab', .9, 1.8)).toBeCloseTo(LLEGA.jab.t / 1.8); expect(tarda('jab', 2.3, 1.8)).toBeGreaterThan(tarda('jab', .9, 1.8)); expect(tarda('directo', 2.3, 1.7)).toBeLessThan(.25); });
+  it('cada coche suena a lo suyo: el todoterreno gordo, más grave que el japonés', () => { const a = vozDe('v8', 'titan', 1, 1), b = vozDe('seis', 'kiri86', 1, 1); expect(a.t).toBeLessThan(b.t); expect(a.g).toBeGreaterThan(b.g); });
+});
+
+describe('farmear, primer día y enemigos con sitio', async () => {
+  // @ts-expect-error módulo de JavaScript sin tipos
+  const { cae, caeFino } = await import('../next/ruedas.js');
+  // @ts-expect-error módulo de JavaScript sin tipos
+  const { trozos } = await import('../next/suelto.js');
+  // @ts-expect-error módulo de JavaScript sin tipos
+  const { frente, asienta, guarda } = await import('../next/cantera.js');
+  // @ts-expect-error módulo de JavaScript sin tipos
+  const { aLaVista, porDonde } = await import('../next/cuadrilla.js');
+  // @ts-expect-error módulo de JavaScript sin tipos
+  const { paso, calor, DIA } = await import('../next/rumores.js');
+  it('el coche cae con su peso, avisa del golpe y no se hunde en el suelo', () => { let y = 3, vy = 0, golpe = 0; for (let i = 0; i < 90; i++) { const q = cae(y, vy, 0, .033); y = q.y; vy = q.vy; golpe = Math.max(golpe, q.golpe); expect(y).toBeGreaterThanOrEqual(0); } expect(y).toBeCloseTo(0, 1); expect(golpe).toBeGreaterThan(4); });
+  it('los baches los traga la suspensión, a 60 y a 15 fotogramas', () => { for (const dt of [.016, .066]) { let y = 0, vy = 0, x = 0, v = 0, dano = 0; const s = (q: number) => Math.sin(q / 4) * .12, sl = (q: number) => Math.cos(q / 4) * .03; for (let t = 0; t < 10; t += dt) { x += 28 * dt; const q = cae(y, vy, s(x), dt, 28 * sl(x)); y = q.y; vy = q.vy; if (q.aire) v += dt; dano += Math.max(0, q.golpe - 10); } expect(v).toBeLessThan(.3); expect(dano).toBe(0); } });
+  it('bajar una cuesta fuerte no es caerse', () => { let y = 0, vy = 0, x = 0, golpe = 0; for (let t = 0; t < 6; t += .033) { x += 35 * .033; const s = x < 100 ? -x * .3 : -30, q = cae(y, vy, s, .033, x < 100 ? -10.5 : 0); y = q.y; vy = q.vy; golpe = Math.max(golpe, q.golpe); } expect(golpe).toBeLessThan(11); });
+  it('bajando a 20 imágenes por segundo el coche no vuela más que a 60', () => { const alto = (dt: number) => { let y = 0, vy = 0, x = 0, s0 = 0, m = 0; const s = (q: number) => -q * .15 + Math.sin(q / 9) * .7, sl = (q: number) => -.15 + Math.cos(q / 9) * .7 / 9; while (x < 400) { x += 30 * dt; const q = caeFino(y, vy, s0, s(x), dt, 30 * sl(x), 19, false); s0 = s(x); y = q.y; vy = q.vy; m = Math.max(m, y - s0); } return m; }; expect(alto(1 / 60)).toBeLessThan(.4); expect(alto(1 / 20)).toBeLessThan(.6); expect(alto(1 / 12)).toBeLessThan(.8); });
+  it('un golpe en la esquina hace girar; de frente y centrado, no; y el pesado gira menos', () => { expect(trompo(0, 1.25, 8, 0)).toBeGreaterThan(1); expect(trompo(0, -1.25, 8, 0)).toBeLessThan(-1); expect(Math.abs(trompo(0, 1.25, 0, -12))).toBeLessThan(.01); expect(trompo(0, 1.25, 8, 0, 2.6)).toBeLessThan(trompo(0, 1.25, 8, 0) / 2); });
+  it('el coche tocado pierde punta poco a poco, pero nunca te deja tirado', () => { expect(cojea(100)).toBe(1); expect(cojea(55)).toBe(1); expect(cojea(25)).toBeLessThan(1); expect(cojea(0)).toBeGreaterThan(.5); });
+  it('lo que suelta un bloque se reparte en trozos sin perder nada', () => { for (const n of [1, 4, 7, 23]) expect(trozos(n).reduce((a: number, b: number) => a + b, 0)).toBe(n); expect(trozos(0)).toEqual([]); expect(trozos(100).length).toBeLessThanOrEqual(5); });
+  it('al volar un bloque, los de encima bajan', () => { const B = [0, 1, 2].map((h) => ({ c: 1, h, vivo: true })); B[0].vivo = false; expect(asienta(B)).toHaveLength(2); expect(B.slice(1).map((b) => b.h)).toEqual([0, 1]); expect(asienta(B)).toHaveLength(0); });
+  it('en la cantera hay sobre todo piedra, y el mismo día sale lo mismo', () => { const L = frente().map((_: unknown, i: number) => guarda(i, 3)); expect(L.filter((k: string) => k === 'piedra').length).toBeGreaterThan(L.length / 2); expect(guarda(9, 4)).toBe(guarda(9, 4)); });
+  it('los enemigos llegan andando desde fuera de cámara, nunca aparecen delante', () => { const q = porDonde(0, 0, 0, 5, 20, 34)!; expect(Math.hypot(q.x, q.z)).toBeCloseTo(34); expect(aLaVista(q.x, q.z, 0)).toBe(false); expect(aLaVista(0, 10, 0)).toBe(true); });
+  it('el primer día sigue su orden, se salta lo que ya tienes y termina', () => { const v: Record<string, boolean> = {}; expect(paso({}, v)).toBe('solar'); expect(paso({ solar: 1 }, { piedra: true })).toBe('madera'); for (const [k] of DIA) v[k as string] = true; expect(paso({}, v)).toBeNull(); expect(calor(2)).toBeGreaterThan(calor(50)); });
 });

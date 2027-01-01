@@ -21,7 +21,7 @@ export function creaParche(g, u) {
   return {
     get malla() { return malla; }, basta: (x, z) => basta(g.hgt, x, z, s),
     antes(x, z, vale) {
-      if (!malla && (!vale || !empieza())) return; const ok = vale && !g.S.inside && (g.COM ? x > -1800 + MEDIO && x < 8900 - MEDIO && z > -6500 + MEDIO && z < (x > 1800 + MEDIO ? 2900 : 1800) - MEDIO : Math.max(Math.abs(x), Math.abs(z)) < 1800 - MEDIO); malla.visible = ok; u.kPar.value.z = ok ? MEDIO - s - 1 : -1; if (!ok) return;
+      if (!malla && (!vale || !empieza())) return; const ok = vale && !g.S.inside && (g.COM ? x > -5400 + MEDIO && x < 8900 - MEDIO && z > -6500 + MEDIO && z < (Math.abs(x) > 1800 + MEDIO ? 2900 : 1800) - MEDIO : Math.max(Math.abs(x), Math.abs(z)) < 1800 - MEDIO); malla.visible = ok; u.kPar.value.z = ok ? MEDIO - s - 1 : -1; if (!ok) return;
       const X = Math.round(x / 10) * 10, Z = Math.round(z / 10) * 10; if (X === cx && Z === cz) return; cx = X; cz = Z; u.kPar.value.x = X; u.kPar.value.y = Z;
       const P = malla.geometry.attributes.position, Q = malla.geometry.attributes.normal, A = P.array, B = Q.array, i0 = Math.round(X / PASO) - LADO / 2, j0 = Math.round(Z / PASO) - LADO / 2; let k = 0;
       for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) {
