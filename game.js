@@ -3049,7 +3049,7 @@ addEventListener('keydown', e => {
   if (e.code === 'Space' && !player.car) doJump(); // saltar; se pega y se dispara con el clic o con V (Control no: Control+W cierra la pestaña). Q abre la rueda de armas
   if (e.code === 'KeyV' && !player.car) punchQ = true;
   if (e.code === 'KeyM') toggleMap();
-  if (e.code === 'KeyC') { if (window.__next?.vista) window.__next.vista.siguiente(); else S.cam = (S.cam + 1) % 3; }
+  if (e.code === 'KeyC' && !player.nada) { if (window.__next?.vista) window.__next.vista.siguiente(); else S.cam = (S.cam + 1) % 3; }
   if (e.code === 'KeyI') { if ($('ovInv').classList.contains('on')) $('ovInv').classList.remove('on'); else openInv(); }
   if (e.code === 'KeyR' && !window.__next?.cargador?.recarga()) cycleWeap();
   if (e.code === 'KeyX' && !uiOpen()) cycleCons(1);
