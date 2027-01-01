@@ -412,4 +412,11 @@ Pensado para quien no ha jugado nunca: pocos botones, una cosa cada vez y siempr
 - **Vinilos y sombra** (`libreas.js`), **figuras de avión y helicóptero** (`acro.js`).
 - **Coches exclusivos** (`scripts/next-coches.mjs`): trasgo, cierzo, morlaco, avispa, granito, coloso y bravia. Nombres inventados; algunos recuerdan a coches reales (`docs/steam.md`).
 - **Jugador automático** (`scripts/juega.mjs`): empieza de cero solo con los mandos y apunta dónde se atasca. `node scripts/juega.mjs 25 --seg=290 --semilla=1 --rastro --fotos=carpeta`.
-- **Primeros capítulos**: sin emboscadas al azar ni ataques de otros pueblos hasta acabar lo básico (`stepGate` en `game.js`, `frente.js`).
+- **Primeros capítulos**, ajustados con el jugador automático:
+  - Sin emboscadas al azar (`stepGate` en `game.js`) hasta el tercero ni ataques de otros pueblos (`frente.js`) hasta el cuarto.
+  - Daño a la mitad en los tres primeros y un tercio menos en los dos siguientes (`perdona` en `facil.js`); la mitad más de tiempo en los cuatro primeros.
+  - En la primera pelea no acude la policía por los golpes (`estrellas` en `ley.js`). Los rivales rodean también las paredes de cerca (`tapado50`).
+  - El avance de capítulo se guarda al acabar la misión, no al final de la escena (`storyMk.escena`).
+  - El GPS marca solo el capítulo siguiente, y el círculo de la misión es mayor si llegas en coche (`EN_COCHE` en `faro.js`).
+- **Coche encajado** (`salida.js`): si pisas y no sales del sitio, vuelve a la calle. Hacer rueda o esperar parado no cuenta.
+- **Comprobar un paquete**: `node scripts/paquete-arranca.mjs <carpeta>`; con la edición de tienda falla si queda alguna emisora en directo.

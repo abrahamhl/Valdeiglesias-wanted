@@ -9,3 +9,4 @@ describe('coche encajado', () => {
   });
   it('un semáforo de vez en cuando no suma', () => { expect(corre(120, (t) => t % 20 < 2 ? [t * 9, 0, 1, 1, false] : [t * 9, 0, 9, 1, false])).toBe(-1); });
 });
+describe('vaivén', () => { it('ir y venir en un hueco de siete metros también se nota', () => { const t = corre(60, (q) => [Math.abs((q * 2.5) % 14 - 7), 0, 2.5, q % 5 < 2.5 ? 1 : -1, false]); expect(t).toBeGreaterThan(8); expect(t).toBeLessThan(25); }); });

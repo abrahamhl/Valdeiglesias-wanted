@@ -11,6 +11,8 @@ export const PASOS = [
   ['salta', 'Toca SALTAR', 'Salta con la barra espaciadora', 'bJump', 'Salta con A'], ['coche', 'Sigue las flechas del suelo hasta el coche y toca el botón amarillo', 'Sigue las flechas del suelo hasta el coche y pulsa F', '', 'Sigue las flechas del suelo hasta el coche y pulsa Y'],
   ['conduce', 'Pisa ACELERAR, gira con el pulgar izquierdo y sigue las flechas', 'Acelera con W, gira con A y D y sigue las flechas', 'bGas', 'Acelera con RT, frena con LT, gira con la palanca y sigue las flechas'],
 ];
+/** Parte del daño que se perdona según el capítulo: la mitad al empezar, un tercio después, nada desde el sexto. */
+export const perdona = (cap) => cap < 3 ? .5 : cap < 5 ? .33 : 0;
 /** Dónde se despierta: el sitio de confianza más cercano; si todos quedan lejos, por allí mismo. L: [{ id, x, z }]. */
 export function despierta(x, z, L, tope = 900) { let m = null, d = tope; for (const q of L) { const e = Math.hypot(q.x - x, q.z - z); if (e < d) { d = e; m = q; } } return m; }
 /** n puntos repartidos cada `paso` metros por la ruta, empezando a `desde`: [x, z, rumbo]. */
@@ -71,6 +73,7 @@ export function creaFacil(g, op, { guia, prog, camino: ruta }) {
 
   // ---------- ¿y ahora qué? ----------
   function cierra() { qh.classList.remove('on'); ab = null; }
+  let capi = null, hpA = 0;
   const historia = () => { guia.junta(); return guia.puntos.filter((q) => q.tipo === 'historia').sort((a, b) => dist(a) - dist(b))[0]; };
   function pregunta(tit, txt) {
     if (S.mission || S.inside) return; const h = historia(), c = g.STORY?.[S.chap || 0], casa = guia.sitios().find((q) => q.tipo === 'casa'); qh.innerHTML = ''; const h3 = D.createElement('h3'), par = D.createElement('p'); h3.textContent = tit; par.textContent = txt; qh.append(h3, par);
@@ -110,6 +113,9 @@ export function creaFacil(g, op, { guia, prog, camino: ruta }) {
       if (!dentro && g.running !== false && $('start')?.style.display === 'none') { dentro = true; if (si) { ult = S.eq; if (S.eq !== 'puno') g.equip('puno'); } if ((S.chap || 0) > 0 && !S.mission) { quieto = 25; setTimeout(() => { if (!S.mission && !S.inside && !g.cine) pregunta('¿Qué hacemos hoy?', resumen()); }, 2600); } }
       if (S.eq !== 'puno') ult = S.eq; if (S.over > 0) { over = 1; cierra(); if (pas >= 0) { pas = -1; pa.classList.remove('on'); ilumina(''); } } else if (over) { over = 0; quieto = 40; const r = reap; reap = null; if (!S.inside && !p.car) { const c = dejaCoche(9); g.camS.yaw = p.yaw = Math.atan2(c.x - p.x, c.z - p.z); g.camS.pitch = .22; pregunta(r?.id === 'mansion' ? 'Te despiertas en casa' : r?.id === 'salud' ? 'Estás en el Centro de Salud' : 'Ya estás en pie', 'Curado y sin policía. Te han dejado un coche delante.'); } }
       if (ab && (S.mission || S.inside || g.cine || Math.hypot(p.x - ab.x, p.z - ab.z) > 30)) cierra(); if (pas >= 0 && g.cine && m && !m.c) { m.x = p.x; m.z = p.z; m.yaw = g.camS.yaw; } else if (pas >= 0 && !g.uiOpen()) mira(dt);
+      const pd = perdona(S.chap || 0); if (pd && S.hp > 0 && S.hp < hpA && S.over <= 0) S.hp += (hpA - S.hp) * pd; hpA = S.hp;
+      // al acabar un capítulo, el GPS ya marca el siguiente (si no has puesto tú otro destino)
+      if (capi === null) capi = S.chap || 0; else if ((S.chap || 0) > capi && !g.storyMk?.escena && !S.mission && !S.inside && !g.cine && !g.uiOpen() && S.over <= 0) { capi = S.chap; if (!g.ruta) { const h = historia(); if (h) guia.ve({ ...h, n: g.STORY?.[capi]?.title ?? h.n }); } }
       if ((t -= dt) <= 0) { t = .3; B.classList.toggle('nxSin', !tiene().length); const pel = si && S.eq === 'puno' && pas < 0 && tiene().length > 0 && !p.car && g.brawlers.some((b) => b.st === 'fight' && b.armed && !b.ally && Math.hypot(b.x - p.x, b.z - p.z) < 28); if (bw && bw.classList.contains('nxLuz') !== pel) bw.classList.toggle('nxLuz', pel); }
       if ((tF -= dt) <= 0) { tF = .05; pinta(performance.now()); }
     },

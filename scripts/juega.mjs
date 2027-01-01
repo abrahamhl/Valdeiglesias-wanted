@@ -36,7 +36,7 @@ await page.evaluate(() => {
       if (pas === 1) { g.camS.yaw += 1.1 * dt; return; } if (pas === 2) { toca('Space'); esp = 1; return; }
       const F = g.brawlers.filter((o) => o.st === 'fight' && !o.ally && Math.hypot(o.x - p.x, o.z - p.z) < 24).sort((a, c) => Math.hypot(a.x - p.x, a.z - p.z) - Math.hypot(c.x - p.x, c.z - p.z))[0];
       if (F && p.car && (F.mission || F.gate)) { pon('KeyW', false); pon('KeyS', Math.hypot(p.car.vx, p.car.vz) > 2); if (Math.hypot(p.car.vx, p.car.vz) < 2) { suelta(); toca('KeyF'); esp = 1.5; } return; } // los de la misión se pelean a pie
-      if (F && !p.car) { const a = Math.atan2(F.x - p.x, F.z - p.z), d = Math.hypot(F.x - p.x, F.z - p.z); g.camS.yaw = a; pon('KeyW', d > 1.5); pon('ShiftLeft', d > 5); if (d < 2.1 && (ciclo += dt) > .35) { ciclo = 0; toca('KeyV'); } quieto.t = 0; return; }
+      if (F && !p.car) { const w = Math.hypot(F.x - p.x, F.z - p.z) > 1.9 && g.rodea(p, F), a = w ? Math.atan2(w.x - p.x, w.z - p.z) : Math.atan2(F.x - p.x, F.z - p.z), d = Math.hypot(F.x - p.x, F.z - p.z); if (Math.hypot(p.x - quieto.x, p.z - quieto.z) > 1.5) quieto = { x: p.x, z: p.z, t: 0, n: 0 }; else quieto.t += dt; if (d > 1.9 && quieto.t > 1.5) { rodeo = 1.6; lado = -lado; quieto.t = 0; toca('Space'); } if (rodeo > 0) rodeo -= dt; g.camS.yaw = a + (rodeo > 0 && d > 2 ? 1.25 * lado : 0); pon('KeyW', d > 1.5); pon('ShiftLeft', d > 5); if (d < 2.1 && (ciclo += dt) > .35) { ciclo = 0; toca('KeyV'); } if (d <= 1.9) quieto.t = 0; return; }
       // a por el coche de la lección, o a por uno cercano si queda lejos
       let M = meta(); const r = g.ruta, lec = n.facil.coche; if (pas === 3) { if (lec && Math.hypot(lec.x - p.x, lec.z - p.z) < 3.4) { suelta(); toca('KeyF'); esp = 1.5; return; } }
       else if (!p.car && r && Math.hypot(r.x - p.x, r.z - p.z) > 180) { let m = null, md = 45; for (const c of g.cars) { if (c.driver || c.burnt || c.police || c.hidden || c.aire || c.agua || c.tren || c.tanque || (c.mode !== 'parked' && c.mode !== 'free')) continue; const d = Math.hypot(c.x - p.x, c.z - p.z); if (d < md && !(c.__no > t)) { md = d; m = c; } } if (m) { M = m; if (md < 3.4) { suelta(); toca('KeyF'); m.__no = t + 20; esp = 2; return; } } }
@@ -56,11 +56,12 @@ await page.evaluate(() => {
     },
   };
 });
+if (+arg('cap', 0)) await page.evaluate((c) => { const g = window.__game, n = window.__next; n.prog.nx().ense = 1; n.facil.cierra(); g.S.chap = c; document.querySelector('#nxPa button')?.click(); }, +arg('cap', 0)); // --cap=2: empieza en el capítulo 3
 await page.clock.pauseAt(Date.now() + 1000); const t0 = Date.now(); let foto = 0, visto = 0, j = 0;
-const E = () => page.evaluate(() => { const q = window.__jugador, p = window.__game.player; return { t: q.t, d: q.diario, a: q.atascos, x: p.x | 0, z: p.z | 0, hp: p.hp, car: !!p.car }; });
+const E = () => page.evaluate(() => { const q = window.__jugador, p = window.__game.player; return { t: q.t, d: q.diario, a: q.atascos, x: p.x | 0, z: p.z | 0, hp: window.__game.S.hp, cap: window.__game.S.chap || 0, est: [p.ocupado && 'ocupado', window.__game.S.inside && 'dentro', window.__game.uiOpen() && 'ventana', (window.__game.isPaused?.() || window.__game.pausado) && 'PAUSA', document.querySelector('.ov.on,.gta.on,#dlg.on')?.id, p.vy && 'vy' + p.vy.toFixed(1), 'y' + (p.y - window.__game.hgt(p.x, p.z)).toFixed(1), window.__game.brawlers.filter((o) => o.mission && o.st !== 'down').map((o) => o.st + Math.hypot(o.x - p.x, o.z - p.z).toFixed(0)).join()].filter(Boolean).join(' '), car: !!p.car }; });
 while (j < minutos * 60 && Date.now() - t0 < limite) {
   await page.evaluate(() => { window.__ciego = true; }); for (let i = 0; i < 20; i++) { await page.evaluate(() => window.__jugador.paso(.25)); await page.clock.runFor(250); } const e = await E(); j = e.t;
-  if (process.argv.includes('--rastro') && (e.t | 0) % 10 < 5) console.log(`   ${e.t | 0} s · ${e.x},${e.z} ${e.car ? 'coche' : 'pie'} · vida ${e.hp | 0}`);
+  if (process.argv.includes('--rastro') && (e.t | 0) % 10 < 5) console.log(`   ${e.t | 0} s · ${e.x},${e.z} ${e.car ? 'coche' : 'pie'} · vida ${e.hp | 0} · cap ${e.cap} · ${e.est}`);
   for (; visto < e.d.length; visto++) { console.log(e.d[visto]); if (fotos && /ATASCO|tarjeta|aprender|misión|muerto/.test(e.d[visto]) && foto < 24) { await page.evaluate(() => { window.__ciego = false; }); await page.clock.runFor(60); await page.screenshot({ path: `${fotos}/${String(++foto).padStart(2, '0')}-${e.t | 0}.png` }); } }
 }
 const e = await E(); console.log(`\n${(e.t / 60).toFixed(1)} min de juego en ${((Date.now() - t0) / 1000).toFixed(0)} s · acaba en ${e.x},${e.z} ${e.car ? 'en coche' : 'a pie'} · atascos ${e.a.length} · errores ${errores.length}`); for (const x of errores.slice(0, 5)) console.log('ERROR', x);

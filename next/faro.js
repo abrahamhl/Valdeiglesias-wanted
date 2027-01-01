@@ -24,7 +24,7 @@ export function creaFaro(g, op, { retratos }) {
     get lleva() { return t / TARDA; }, get quien() { return cara; },
     antes(dt) {
       const h = g.storyMk, ch = g.STORY[S.chap || 0], Q = D.getElementById('nxQue'); if (!(dt > 0) || !h) return; for (const o of h.g.children) o.visible = false; Q?.classList.toggle('cara', !!ch && !S.mission && !!de);
-      if (!ch) { if (luz) luz.visible = disco.visible = pin.visible = false; return; }
+      if (!ch || h.escena) { t = 0; if (luz) luz.visible = disco.visible = pin.visible = false; return; }
       if (de !== ch.id && (tc -= dt) <= 0) { tc = .5; const id = quienDa(ch, new Set(g.CHARS.map((c) => c.id))) ?? 'papi'; cara = g.CHARS.find((c) => c.id === id)?.name ?? null; const u = cara && retratos.de(cara, true); if (u) { if (!luz) monta(); de = ch.id; chapa(u, (S.chap || 0) + 1); } }
       const d = Math.hypot(p.x - h.x, p.z - h.z), ve = !S.mission && !S.inside && !g.cine; if (!ya) { ya = true; if (d < 7) h.armed = false; } else if (d > 7) h.armed = true;
       if (!luz) monta(); luz.visible = ve && d < 700; disco.visible = ve && t > 0; pin.visible = ve && d < 700 && !!pin.material.map; if (!ve) { t = 0; return; }

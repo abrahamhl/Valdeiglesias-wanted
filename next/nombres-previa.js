@@ -12,6 +12,7 @@
   };
   /** Negocios: nombres de pueblo, inventados. */
   const SITIOS = {
+    Telemadrid: 'Tele Sierra', Hacendado: 'La Talega', Amazon: 'Mandadero', Instagram: 'Postalea', WhatsApp: 'Recado',
     'Bar Las Vegas': 'Bar La Vega', 'Las Vegas': 'La Vega', 'IES Pedro de Tolosa': 'Instituto del Pueblo', 'del Tolosa': 'del Instituto', 'al Tolosa': 'al Instituto', 'el Tolosa': 'el Instituto', 'El Tolosa': 'El Instituto', "Pub Lillo's": 'Pub La Verbena', "Lillo's": 'La Verbena', 'Pub Valleyglesias': 'Pub El Relente', Valleyglesias: 'El Relente', 'Talleres Pasa y Monta': 'Talleres La Biela', 'Pasa y Monta': 'La Biela', 'Taller Dámaso': 'Taller Tuercas', 'Super Alimentación Ayu': 'Súper La Despensa', 'Alimentación Ayu': 'La Despensa', 'Carrefour Market': 'Súper El Carro', Carrefour: 'El Carro', Supeco: 'El Carro', Mercadona: 'Súper La Cesta', 'Maxi Dia': 'Súper El Ahorro', Repsol: 'La Manguera', Iberdrola: 'La compañía de la luz',
     'Chocolates Quevedo': 'Chocolates El Cacao', 'El Rifino': 'El Medina', Rifino: 'Medina', 'Alimentación Lili': 'Alimentación La Persiana', Lili: 'Persiana', 'Burguer El Castillo': 'Burguer La Almena', 'Café Burguer El Castillo': 'Café Burguer La Almena', 'Hacienda La Coracera': 'Hacienda El Adarve', 'Barbería El Tijeras': 'Barbería El Tijeretazo', 'Hotel Rural Las Conchas': 'Hotel Rural La Vereda', 'Gimnasio C.A.R.': 'Gimnasio La Yunta',
     'La Esquinita de Tay': 'La Esquina del Aire', 'Bioko Taberna': 'Taberna La Higuera', 'Bar BB': 'Bar El Botijo', 'Punto Kfé': 'Café La Cuesta', 'Bar La Plaza': 'Bar Los Soportales', 'Bar Cafetería Muñoz': 'Cafetería La Fragua', 'Bar Restaurante Casa Pepe': 'Casa Eulogio', 'Zipi Bar': 'Bar El Trillo', 'Cafetería Sol': 'Cafetería El Poyete', 'Eneldo Nature': 'El Romeral', Eneldo: 'El Romeral', 'Bar Poincaré': 'Bar La Pizarra', 'Massa Smash Burger': 'Burguer La Brasa', 'La Parrilla de Corona': 'La Parrilla del Olmo',
@@ -28,7 +29,7 @@
   /** El texto con los nombres del juego. */
   function pon(t) {
     if (typeof t !== 'string' || t.length < 4) return t; let r = visto.get(t); if (r !== undefined) return r;
-    r = t.replace(RE, (m) => libres.has(m) ? m : M.get(m)); if (visto.size > 4000) visto.clear(); visto.set(t, r); return r;
+    r = t.replace(RE, (m) => libres.has(m) ? m : M.get(m)); if (r !== t) r = r.replace(/\b([Dd]|[Aa]|[Ee])l (?=La [A-ZÁÉÍÓÚ])/g, (_, a) => ({ d: 'de ', D: 'De ', a: 'a ', A: 'A ', e: '', E: '' })[a]); /* «en el Lillo's» → «en La Verbena», no «en el La Verbena» */ if (visto.size > 4000) visto.clear(); visto.set(t, r); return r;
   }
   /** Cómo se llama un jugador de verdad: su nombre no se toca, aunque coincida con el de un vecino. */
   const suyo = (n) => { for (const q of [n, String(n).toUpperCase()]) if (n && M.has(q) && !libres.has(q)) { libres.add(q); visto.clear(); } };

@@ -12,10 +12,11 @@ describe('nombres', () => {
     expect([...D].filter(([, a]) => a.length > 1).flatMap(([, a]) => a).sort()).toEqual(['Bar Araceli', 'Bar David-Araceli', 'Carrefour', 'Eneldo', 'Eneldo Nature', 'Joyería Relojería Rubí', 'Joyería Rubí', 'Supeco'].sort());
   });
   it('no queda ninguno de los de antes, ni en mayúsculas', () => {
-    const VIEJOS = /\b(mamelo|daperez|yisus|furti|igli|gusa|congui|jareto|wisimis?|otmane|gorito|cacharra|porroncho|carrefour|mercadona|maxi dia|lillo's|pasa y monta|quevedo|lastras)\b/i, mal: string[] = [];
+    const VIEJOS = /\b(mamelo|daperez|yisus|furti|igli|gusa|congui|jareto|wisimis?|otmane|gorito|cacharra|porroncho|carrefour|mercadona|maxi dia|lillo's|pasa y monta|quevedo|lastras|telemadrid|hacendado|amazon|instagram|whatsapp|repsol)\b/i, mal: string[] = [];
     for (const [f, sourceType] of [['game.js', 'script'] as const, ...readdirSync('next').filter((f) => /\.js$/.test(f) && f !== 'nombres-previa.js').map((f) => ['next/' + f, 'module'] as const)])
       acorn.parse(readFileSync(f, 'utf8'), { ecmaVersion: 'latest', sourceType, onToken: (t) => { const v = (t as unknown as { value?: unknown }).value; if ((t.type.label === 'string' || t.type.label === 'template') && typeof v === 'string' && /[A-ZÁÉÍÓÚ]/.test(v) && VIEJOS.test(N.pon(v))) mal.push(f + ': ' + v.slice(0, 90)); } });
     for (const v of readFileSync('historia/personajes.yaml', 'utf8').split('\n')) if (v.trim().startsWith('- ') && VIEJOS.test(N.pon(v))) mal.push(v); expect(mal).toEqual([]);
   });
   it('el nombre de quien juega no se toca', () => { expect(N.pon('Rocío está aquí')).toBe('Jacinta está aquí'); N.suyo('Rocío'); expect(N.pon('Rocío está aquí')).toBe('Rocío está aquí'); });
+  it('el artículo casa con el nombre nuevo', () => { expect(N.pon("Noche en el Lillo's")).toBe('Noche en La Verbena'); expect(N.pon("Ven al Lillo's")).toBe('Ven a La Verbena'); expect(N.pon("la puerta del Lillo's")).toBe('la puerta de La Verbena'); });
 });

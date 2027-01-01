@@ -2000,7 +2000,7 @@ function updBrawlers(dt) {
       }
     }
     if (b.cop && !b.mission && !b.temp && S.wanted <= 1 && d > 40) { b.st = 'patrol'; continue; } // con 1 estrella, si te alejas lo dejan
-    b.yaw = b.yaw + wrapA((b.nav && d > 4 ? Math.atan2(b.nav.x - b.x, b.nav.z - b.z) : Math.atan2(dx, dz)) - b.yaw) * (1 - Math.exp(-10 * dt)); // b.nav: esquina por la que rodear las casas (bloque 50)
+    b.yaw = b.yaw + wrapA((b.nav && (d > 4 || b.tapa50) ? Math.atan2(b.nav.x - b.x, b.nav.z - b.z) : Math.atan2(dx, dz)) - b.yaw) * (1 - Math.exp(-10 * dt)); // b.nav: esquina por la que rodear las casas (bloque 50)
     b.cd -= dt; b.punchT -= dt; if (b.quieto > 0) b.quieto -= dt;
     let sp = 0;
     const calma = b.cop && window.__next?.patrulla?.paciente(b);
@@ -2691,8 +2691,10 @@ function buildStreetDetails() {
     if (R() < .35 && nb < 160) {
       const t = rr(8, s.len - 8), side = R() < .5 ? 1 : -1, off = s.w / 2 - .7, x0 = s.ax + s.dx * t - s.dz * off * side, z0 = s.az + s.dz * t + s.dx * off * side;
       if (roadHitEx(x0, z0, .5, s) || roadHitEx(x0 + s.dx * 4.5, z0 + s.dz * 4.5, .5, s)) continue;
+      // con una casa justo detrás quedaría un hueco donde se encaja un coche: ahí no se ponen (los números al azar se gastan igual, para no mover lo demás)
+      const trampa = [0, 1.5, 3, 4.5].some(a => { const hay = e => { const x = x0 + s.dx * a - s.dz * e * side, z = z0 + s.dz * a + s.dx * e * side; let h = false; bGrid.each(x - .5, z - .5, x + .5, z + .5, b => { if (!h && bInside(b, x, z)) h = true; }); return h; }; return !hay(.9) && !hay(1.6) && [2.2, 2.8, 3.4, 4, 4.6].some(hay); });
       const cols = ['#2e6b34', '#e0b31c', '#1f5fa8', '#7a7a7a']; let k = 0;
-      for (const c of cols) { if (R() < .3 && k > 0) continue; const x = x0 + s.dx * k * 1.5, z = z0 + s.dz * k * 1.5, y = hgt(x, z); G.box(x, y, z, .65, 1.25, .5, s.dx, s.dz, col(c), tint(col(c), .8)); addBld({ x, z, hw: .65, hd: .5, c: s.dx, s: s.dz, top: y + 1.3 }); k++; }
+      for (const c of cols) { if (R() < .3 && k > 0) continue; if (trampa) { k++; continue; } const x = x0 + s.dx * k * 1.5, z = z0 + s.dz * k * 1.5, y = hgt(x, z); G.box(x, y, z, .65, 1.25, .5, s.dx, s.dz, col(c), tint(col(c), .8)); addBld({ x, z, hw: .65, hd: .5, c: s.dx, s: s.dz, top: y + 1.3 }); k++; }
       nb++;
     }
     // señal de stop en cruces
@@ -3160,7 +3162,7 @@ function setWanted(w) {
   w = clamp(w, 0, 5); if (w > S.wanted) { const st = $('stars'); st.classList.add('flash'); setTimeout(() => st.classList.remove('flash'), 2500); }
   S.wanted = w; S.lost = 0; $('stars').innerHTML = '<b>' + STAR_SVG.repeat(w) + '</b>' + STAR_SVG.repeat(5 - w);
 }
-function crime(n, severe) { if (S.inside) return; if (n > 0 && !severe && S.wanted === 0 && !policeSeen(player.x, player.z) && Math.random() > .22 + (S.gang || 0) * .004) return; setWanted(Math.max(S.wanted, Math.min(5, S.wanted + n))); if (n > 0 && Math.random() < .6) daperezPost(Math.floor(Math.random() * 5)); }
+function crime(n, severe) { if (S.inside) return; if (window.__next && !severe && (S.chap || 0) < 3 && S.mission?.steps[S.step]?.gang) return; /* en la primera pelea de la historia no viene nadie más */ if (n > 0 && !severe && S.wanted === 0 && !policeSeen(player.x, player.z) && Math.random() > .22 + (S.gang || 0) * .004) return; setWanted(Math.max(S.wanted, Math.min(5, S.wanted + n))); if (n > 0 && Math.random() < .6) daperezPost(Math.floor(Math.random() * 5)); }
 const STAR_SVG = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.6l2.85 6.05 6.65.8-4.9 4.55 1.28 6.55L12 17.3l-5.88 3.25 1.28-6.55-4.9-4.55 6.65-.8z"/></svg>';
 function updMoney() { $('money').textContent = S.money.toLocaleString('es-ES') + ' €'; }
 
@@ -3217,7 +3219,7 @@ function beginStep() {
   else if (st.fight) { S.wave = 0; spawnWave(); S.tLeft = 0; }
   else if (st.fire) { startFire(); S.tLeft = 0; }
   else if (st.gang) { S.tLeft = 0; const p = POI[st.at || 'chopera']; for (let i = 0; i < (st.n || 5); i++) { const b = newPelayero(p.x + mr(-12, 12), p.z + mr(-12, 12), i < 2 && !st.foe); b.mission = true; b.st = 'fight'; if (st.foe) foeLabel(b, st.foe); } banner(st.foe ? '¡SE LÍA!' : '¡LOS PELAYEROS!', st.foe ? st.foe + 's a la vista' : 'Vienen a por los de San Martín', 2); }
-  else if (!m.race) { const t = target(); S.tLeft = Math.round((Math.hypot(t.x - player.x, t.z - player.z) * 1.5 / (window.__next ? 8.8 : 10) + 22) * (st.k || 1)); }
+  else if (!m.race) { const t = target(); S.tLeft = Math.round((Math.hypot(t.x - player.x, t.z - player.z) * 1.5 / (window.__next ? 8.8 : 10) + 22) * (st.k || 1) * (window.__next && (S.chap || 0) < 4 ? 1.5 : 1)); /* al empezar, margen para equivocarse de calle */ }
   routeTimer = 0;
 }
 function spawnWave() {
@@ -4299,12 +4301,12 @@ function buildStoryMarker() {
 }
 function curChap() { return STORY[S.chap || 0]; }
 function placeStoryMarker() {
-  const ch = curChap(); if (!storyMk) return;
+  const ch = curChap(); if (!storyMk) return; storyMk.escena = false;
   if (!ch) { storyMk.g.visible = false; return; }
   const p = ch.at(); storyMk.x = p.x; storyMk.z = p.z; storyMk.g.position.set(p.x, hgt(p.x, p.z), p.z); storyMk.g.visible = !S.mission;
 }
 function startChapter() {
-  const ch = curChap(); if (!ch || S.mission) return;
+  const ch = curChap(); if (!ch || S.mission || storyMk?.escena) return;
   if (ch.night && nightK < .6) clockT = DAY_LEN * .9; if (ch.day && nightK > .3) clockT = DAY_LEN * .4;
   updDayNight(0);
   storyMk.g.visible = false;
@@ -4313,8 +4315,10 @@ function startChapter() {
 }
 function storyDone(m) {
   const ch = m.story; gangAdd(6);
+  // el avance se guarda ya: si no, al acabar dentro del propio círculo el capítulo volvía a empezar, y cerrar el juego en la escena lo perdía
+  S.chap = STORY.indexOf(ch) + 1; save(); if (storyMk) { storyMk.escena = true; setTimeout(() => { if (storyMk.escena) placeStoryMarker(); }, 60000); }
   setTimeout(() => playCine(ch.outro(), () => {
-    S.chap = STORY.indexOf(ch) + 1; save(); placeStoryMarker();
+    placeStoryMarker();
     const nx = curChap(); if (nx) hint('Historia: siguiente capítulo «' + nx.title + '». Busca la marca naranja H', 4);
   }), 2600);
 }
@@ -11954,7 +11958,7 @@ function updJumpAnim(dt) { if (!(player.jumpT > 0) || !player.g.userData.arms) r
 const GATE = { key: null, k: null, on: false, run: 0, mis: null };
 function stepGate(m, st, t) {
   if (st.noGate || m.noGate || m.jobStory) return true;
-  if (window.__next && (S.chap || 0) < 2) return true; // los dos primeros capítulos enseñan a jugar: sin emboscadas al azar
+  if (window.__next && (S.chap || 0) < 3) return true; // los tres primeros capítulos enseñan a jugar: sin emboscadas al azar
   if (GATE.mis !== S.mission) { GATE.mis = S.mission; GATE.run++; }
   const key = m.id + ':' + S.step + ':' + GATE.run;
   if (GATE.key !== key) { GATE.key = key; const last = S.step === m.steps.length - 1; GATE.k = Math.random() < (last ? .7 : .45) ? pickM(['emboscada', 'emboscada', 'tiroteo', 'chivato']) : null; GATE.on = false; }
@@ -14359,7 +14363,7 @@ function mission46() {
 // ---------- 3 · giros en las demás misiones ----------
 const TWIST46 = { car: null, max: 0 };
 function twist46() {
-  const m = S.mission, st = m && m.steps[S.step];
+  const m = S.mission, st = m && m.steps[S.step]; if (window.__next && (S.chap || 0) < 3) return;
   if (TWIST46.car) { TWIST46.car.max = TWIST46.max; TWIST46.car = null; }
   if (!m || !st || m === MIS_ROOF || m.race || m.noGate || m.jobStory || st.custom || st.wanted || st.fight || st.fire || st.gang || S.step === 0) return;
   if (Math.random() > .3) return;
@@ -15066,7 +15070,7 @@ function updNav50(dt) {
   const end = { x: player.x, y: hgt(player.x, player.z), z: player.z }, he = { x: 3, y: 4, z: 3 };
   for (const b of brawlers) {
     if (!(b.mission || b.gate || b.st === 'fight') || b.st === 'down' || b.room) { b.nav = null; continue; }
-    const d = Math.hypot(player.x - b.x, player.z - b.z); if (d < 4 || d > NAV50.R * .9 || Math.hypot(b.x - NAV50.cx, b.z - NAV50.cz) > NAV50.R - 2) { b.nav = null; continue; }
+    const d = Math.hypot(player.x - b.x, player.z - b.z); b.tapa50 = d < 4 && d > 1.2 && tapado50(b, player); if (d < 4 && !b.tapa50 || d > NAV50.R * .9 || Math.hypot(b.x - NAV50.cx, b.z - NAV50.cz) > NAV50.R - 2) { b.nav = null; continue; }
     try {
       const r = NAV50.q.computePath({ x: b.x, y: hgt(b.x, b.z), z: b.z }, end, { halfExtents: he }), P = r && (r.path || r);
       if (P && P.length > 2) { const c = P[1]; b.nav = Math.hypot(c.x - b.x, c.z - b.z) < .8 && P[2] ? { x: P[2].x, z: P[2].z } : { x: c.x, z: c.z }; } else b.nav = null;
@@ -15075,6 +15079,8 @@ function updNav50(dt) {
 }
 
 /** Siguiente esquina para ir de a hasta b sin chocar con las casas, o null si no hace falta o no se sabe (next/tropa.js). */
+/** ¿Hay una pared entre los dos? De cerca, cada medio metro: si no, se quedaban empujando la esquina por los dos lados. */
+function tapado50(a, b) { const n = Math.ceil(Math.hypot(b.x - a.x, b.z - a.z) / .4); for (let i = 1; i < n; i++) { const x = a.x + (b.x - a.x) * i / n, z = a.z + (b.z - a.z) * i / n; let h = false; bGrid.each(x - .5, z - .5, x + .5, z + .5, q => { if (!h && bInside(q, x, z)) h = true; }); if (h) return true; } return false; }
 function rodea50(a, b) {
   if (!NAV50.q || S.inside || Math.hypot(a.x - NAV50.cx, a.z - NAV50.cz) > NAV50.R - 2) return null; const l = Math.hypot(b.x - NAV50.cx, b.z - NAV50.cz), k = l > NAV50.R - 3 ? (NAV50.R - 3) / l : 1, x = NAV50.cx + (b.x - NAV50.cx) * k, z = NAV50.cz + (b.z - NAV50.cz) * k;
   try { const r = NAV50.q.computePath({ x: a.x, y: hgt(a.x, a.z), z: a.z }, { x, y: hgt(x, z), z }, { halfExtents: { x: 3, y: 4, z: 3 } }), P = r && (r.path || r); if (!P || P.length < 3) return null; const c = Math.hypot(P[1].x - a.x, P[1].z - a.z) < .8 ? P[2] : P[1]; return { x: c.x, z: c.z }; } catch (e) { return null; }

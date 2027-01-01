@@ -134,7 +134,7 @@ export function creaFrente(g, op, { conquista: C, tropa, bandas, salas, prog, ex
     /** Se deja como estaba (al entrar en otra sala, por ejemplo). */ limpia() { if (X) { guardaGente(); cierra(false); X = null; } espera = TIEMPOS.entre[0]; },
     antes(dt) {
       if (!(dt > 0) || g.running === false) return; if (X?.T.length || X?.coches.length) paso(dt); else if ((X ? X.ac = (X.ac ?? 0) + dt : 0) > .2) { const q = X.ac; X.ac = 0; paso(q); }
-      if ((t1 -= dt) > 0) return; t1 = .25; pinta(); if (!X) { espera -= .25; if (espera <= 0) { if (libre() && manda() && (enSala() || (g.S.chap || 0) > 0)) { /* nadie ataca el pueblo antes de que hayas hecho la primera misión */ espera = 60; lanza(); } else espera = 25; } if ((tO -= .25) <= 0) { tO = 260; consolidan(); } }
+      if ((t1 -= dt) > 0) return; t1 = .25; pinta(); if (!X) { espera -= .25; if (espera <= 0) { if (libre() && manda() && (enSala() || (g.S.chap || 0) > 2)) { /* nadie ataca el pueblo hasta que has hecho las tres primeras misiones */ espera = 60; lanza(); } else espera = 25; } if ((tO -= .25) <= 0) { tO = 260; consolidan(); } }
     },
   };
   function paso(dt) {

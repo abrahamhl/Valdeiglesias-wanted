@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 // @ts-expect-error los módulos de Next son JavaScript sin tipos
-import { FACIL, PASOS, despierta, migas } from '../next/facil.js';
+import { FACIL, PASOS, despierta, migas, perdona } from '../next/facil.js';
 // @ts-expect-error los módulos de Next son JavaScript sin tipos
 import { muda } from '../next/ultimo.js';
 // @ts-expect-error los módulos de Next son JavaScript sin tipos
@@ -36,4 +36,5 @@ describe('la casa, cerca del pueblo', () => {
 describe('el botín viene hacia ti', () => {
   it('de cerca, no desde la otra acera', () => { expect(IMAN.pie).toBeGreaterThan(2.5); expect(IMAN.coche).toBeLessThan(6); });
   it('sale de donde está, hace un arco y acaba en la mano sin dar marcha atrás', () => { expect(vuelo(0)).toEqual([0, 0]); const [a, s] = vuelo(1); expect(a).toBeCloseTo(1); expect(s).toBeCloseTo(0); expect(vuelo(.5)[1]).toBeGreaterThan(.5); for (let u = 0, q = -1; u <= 1; u += .05) { const v = vuelo(u)[0]; expect(v).toBeGreaterThan(q); q = v; } });
+  it('al empezar se perdona parte del daño y luego ya no', () => { expect([0, 2, 3, 4, 5, 20].map(perdona)).toEqual([.5, .5, .33, .33, 0, 0]); });
 });
