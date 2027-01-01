@@ -3,7 +3,7 @@
 const T = globalThis.window?.THREE;
 export const NARANJA = '#ff7b00', DENTRO = 2.1, TARDA = 1.1;
 /** Quién da un capítulo: el primer personaje conocido que se nombra en su escena de entrada. */
-export const quienDa = (ch, ids) => { for (const m of String(ch?.intro ?? '').matchAll(/\(\s*['"`](\w+)['"`]\s*\)/g)) if (ids.has(m[1])) return m[1]; return null; };
+export const quienDa = (ch, ids) => { if (ch?.id === 'h1' && ids.has('fonsi')) return 'fonsi'; for (const m of String(ch?.intro ?? '').matchAll(/\(\s*['"`](\w+)['"`]\s*\)/g)) if (ids.has(m[1])) return m[1]; return null; };
 /** Lo que llevas dentro del círculo: sube si te quedas quieto en él y se vacía al salir. */
 export const espera = (t, d, v, dt) => d < DENTRO && v < 2.5 ? Math.min(TARDA, t + dt) : Math.max(0, t - dt * 2);
 

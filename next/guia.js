@@ -1,6 +1,7 @@
 // Que siempre sepas qué hacer: círculos en la calle donde hay algo, una tarjeta para aceptar o pasar, trabajillos que van saliendo
 // cerca de ti, los avisos del pueblo marcados en el mapa y una lista con todo (misiones, trabajillos, tu casa, armas, mecánico…).
 const T = window.THREE, R = Math.random, D = window.document, ID = 'curro-';
+import { RECUERDA } from './mensajes.js';
 import { DONDE } from './retos.js';
 import { creaDescubre, ritmoOfertas } from './descubre.js';
 import { TRATOS, posibles, punto, paga } from './tratos.js';
@@ -104,7 +105,6 @@ export function creaGuia(g, op, { guion: G, cronica, incendio, prog, extra }) {
   const figuras = new Map(), llamado = new Set(); let globo = null, tG = 0, tSil = 0;
   const ritmo = () => ritmoOfertas(S.chap || 0, g.STORY.length, op.encargos), espera = () => { const [a, b] = ritmo().llamada; return a + R() * b; }; let tLl = espera(); const descubre = creaDescubre(g, { prog, ofrece, ve: (q) => ve(q), libre: () => !of1, ruta: () => ruta0() });
   function silba() { const A = g.AC; if (!A || !g.master || !S.snd) return; const t = A.currentTime, o = A.createOscillator(), v = A.createGain(); o.type = 'sine'; for (const [d, f] of [[0, 1500], [.1, 2500], [.2, 2350], [.27, 1500], [.42, 2750], [.62, 1250]]) o.frequency.linearRampToValueAtTime(f, t + d + .001); v.gain.setValueAtTime(0, t); v.gain.linearRampToValueAtTime(.09, t + .04); v.gain.setValueAtTime(.09, t + .2); v.gain.linearRampToValueAtTime(.01, t + .25); v.gain.linearRampToValueAtTime(.1, t + .33); v.gain.linearRampToValueAtTime(0, t + .64); o.connect(v); v.connect(g.master); o.start(t); o.stop(t + .7); }
-  function suena() { for (let i = 0; i < 3; i++) setTimeout(() => { for (const [d, f] of [[0, 1046], [90, 1318], [180, 1568]]) setTimeout(() => g.beep(f, .08, 'triangle', .13), d); }, i * 620); }
   function habla(q, txt) { if (!globo) { const c = D.createElement('canvas'); c.width = 512; c.height = 128; globo = new T.Sprite(new T.SpriteMaterial({ map: new T.CanvasTexture(c), transparent: true, depthWrite: false })); globo.material.map.colorSpace = T.SRGBColorSpace; globo.scale.set(3.4, .85, 1); globo.renderOrder = 5; g.scene.add(globo); } const m = globo.material.map, C = m.image.getContext('2d'); C.clearRect(0, 0, 512, 128); let f = 46; C.textAlign = 'center'; C.textBaseline = 'middle'; do C.font = `700 ${f}px "Barlow Condensed","Arial Narrow",sans-serif`; while (C.measureText(txt).width > 460 && (f -= 3) > 18); const w = C.measureText(txt).width + 40; C.fillStyle = '#fffdf6'; C.beginPath(); C.roundRect(256 - w / 2, 14, w, 74, 10); C.fill(); C.beginPath(); C.moveTo(240, 86); C.lineTo(256, 118); C.lineTo(276, 86); C.fill(); C.fillStyle = '#14181c'; C.fillText(txt, 256, 52); m.needsUpdate = true; globo.position.set(q.x, q.y, q.z); globo.visible = true; tG = 4.5; }
   function duenos(dt) {
     if (globo && (tG -= dt) <= 0) globo.visible = false; const ve = !S.inside && !S.mission, p = g.player, v = Math.hypot(p.vx || 0, p.vz || 0) * (p.car ? 0 : 1) + (p.car ? Math.hypot(p.car.vx, p.car.vz) : 0);
@@ -119,13 +119,13 @@ export function creaGuia(g, op, { guion: G, cronica, incendio, prog, extra }) {
   /** De vez en cuando suena el móvil: un trabajo, un chivatazo del monte… Se coge o se cuelga. */
   function llamada() {
     const h = cerca('historia'), k = cap(); // mientras quede historia, quien llama es la historia
-    if (h && k && !op.encargos) { if (dist(h) < 60) return; suena(); return ofrece({ tipo: 'historia', n: g.pickM(['Llama Fonsi', 'Llama Papi']), txt: `«¿Vienes o qué? Te están esperando.» Capítulo ${(S.chap || 0) + 1}: ${k.title}, a ${lejos(dist(h))}.`, si: 'Llévame', no: 'Luego', seg: 15, al: () => ve(h) }); }
+    if (h && k && !op.encargos) { if (dist(h) < 60) return; return window.__next?.mensajes?.llega({ de: window.__next.faro?.quien ?? 'Fonsi', t: g.pickM(RECUERDA), ir: { x: h.x, z: h.z, n: k.title } }); }
     const u = window.__next?.cumbres, c = u?.cuenta(), L = []; const q = curros[0] ?? null; if (q) L.push({ n: q.quien ?? 'Número oculto', txt: `«${(VOCES[q.k] ?? ['Tengo algo para ti'])[0]}.» ${q.n}, a ${lejos(dist(q))}.`, pay: q.pay, si: 'Voy', al: () => ve(q) });
     const pm = window.__next?.promotor; if (pm) { const bar = pm.SOLARES.find((s) => !pm.de(s.id).mio && pm.mercado(s.id, S.dayN) < .92); if (bar) L.push({ n: 'Llama El Chispas', txt: `«${bar.n} está hoy tirado de precio. Si lo pillas, metes la grúa y lo decoras, te forras.»`, si: 'Llévame', al: () => ve({ x: bar.x, z: bar.z, n: bar.n }) }); }
     if (c && c.cimas < c.de) { const n = prog.nx().cimas ?? {}, w = u.CIMAS.filter(([id]) => n[id] !== 2).map(([id, m]) => ({ id, m, x: P[id].x, z: P[id].z })).sort((a, b) => dist(a) - dist(b))[0]; if (w) L.push({ n: 'Llama La Trini', txt: `«Hay un cofre arriba de ${w.m}. Se sube escalando y se baja volando. ¿Te atreves o te da cosita?»`, si: 'Llévame', al: () => ve({ x: w.x, z: w.z, n: w.m }) }); }
     if (c && c.secretos < c.sde) { const w = u.cerca(); if (w && w.d > 60) L.push({ n: 'Llama El Nano', txt: '«He perdido una cosa por el monte y no te voy a decir qué. Si te acercas, pita.»', si: 'Voy a mirar', al: () => ve({ x: w.q.x + 24, z: w.q.z - 18, n: 'Algo perdido' }) }); }
     const ru = window.__next?.rumores?.llamada(); if (ru) L.push(ru);
-    if (!L.length) return; suena(); ofrece({ tipo: 'curro', no: 'Colgar', seg: 15, ...g.pickM(L) });
+    if (!L.length) return; const q1 = g.pickM(L); window.__next?.mensajes?.llega({ de: q1.n.replace(/^Llama /, ''), t: q1.txt.replace(/[«»]/g, ''), ir: { x: g.player.x, z: g.player.z, n: q1.n } }, q1.al);
   }
 
   // ---------- qué hay y dónde ----------
@@ -133,7 +133,7 @@ export function creaGuia(g, op, { guion: G, cronica, incendio, prog, extra }) {
   function junta() {
     puntos = []; if (!S.mission) { const h = g.storyMk, c = cap(); if (h && c) puntos.push({ tipo: 'historia', x: h.x, z: h.z, n: `Capítulo ${(S.chap || 0) + 1}: ${c.title}`, txt: 'Sigue la historia.', pay: c.pay ?? c.m?.pay, al: () => g.startChapter() }); for (const m of g.MISSIONS) { const k = g.markers[m.id]; if (k) puntos.push({ tipo: 'mision', id: m.id, x: k.x, z: k.z, n: m.name, txt: m.steps[0]?.txt ?? '', pay: m.pay, hecha: S.done[m.id], al: () => g.startMission2(m) }); } puntos.push(...curros); }
     const e = g.evt.cur; if (e) puntos.push({ tipo: 'suceso', x: e.x, z: e.z, n: e.E.n, txt: e.E.sub }); const f = incendio.activo; if (f && !S.mission) puntos.push({ tipo: 'suceso', x: f.c.x, z: f.c.z, n: 'Incendio en el monte', txt: 'Hidroavión, manguera o avisar al pueblo' });
-    gente = []; for (const m of g.MISSIONS) if (m.side && !m.noOffer && !S.done[m.id]) { const c = g.CHARS.find((q) => q.id === m.giver); if (c?.g && !c.room && !c.hidden && !gente.some((q) => q.c === c)) gente.push({ tipo: 'gente', c, x: c.x, z: c.z, n: c.name, txt: S.known?.[m.id] ? m.name : 'Tiene algo que contarte' }); }
+    gente = []; if ((S.chap || 0) >= 2 || op.encargos) for (const m of g.MISSIONS) if (m.side && !m.noOffer && !S.done[m.id]) { const c = g.CHARS.find((q) => q.id === m.giver); if (c?.g && !c.room && !c.hidden && !gente.some((q) => q.c === c)) gente.push({ tipo: 'gente', c, x: c.x, z: c.z, n: c.name, txt: S.known?.[m.id] ? m.name : 'Tiene algo que contarte' }); }
     const casa = sitios()[0]; radar = [...(casa ? [{ x: casa.x, z: casa.z, c: TIPOS.casa.c, s: TIPOS.casa.s }] : []), ...(S.mission ? [] : pocos([...puntos.filter((q) => q.tipo !== 'historia'), ...gente], g.player)).map((q) => ({ x: q.x, z: q.z, c: TIPOS[q.tipo ?? 'gente'].c, s: TIPOS[q.tipo ?? 'gente'].s })), ...(extra.radar?.() ?? [])];
   }
   function sitios() {

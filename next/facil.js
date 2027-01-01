@@ -89,6 +89,8 @@ export function creaFacil(g, op, { guia, prog }) {
   function encara(n = 0) { const L = migas(camino(), 8, 4, 1)[0]; if (!L) return n < 8 && void setTimeout(() => encara(n + 1), 120); if (p.car || S.mission) return; g.camS.yaw = p.yaw = Math.atan2(L[0] - p.x, L[1] - p.z); g.camS.pitch = .26; }
   function aprende(f = null) { cierra(); alFin = f; paso(0); }
 
+  /** Al abrir el juego: por dónde ibas, en una línea. */
+  const resumen = () => { const G = window.__next?.mensajes?.banda ?? [], c = S.chap || 0, n = g.STORY.length; return [c < n ? `Vas por el capítulo ${c + 1} de ${n}` : 'Historia terminada', G.length ? `conoces a ${G.filter((q) => q.ya).length} de la banda` : '', `nivel ${prog.nivel}`, `${Math.round(S.money).toLocaleString('es-ES')} €`].filter(Boolean).join(' · '); };
   return {
     pregunta, aprende, cierra, dejaCoche, get paso() { return pas; }, get abierta() { return !!ab; },
     /** Mientras aprendes, eliges o acabas de reaparecer, el pueblo no te cuenta nada más. */ get calma() { return pas >= 0 || !!ab || quieto > 0; },
@@ -97,7 +99,7 @@ export function creaFacil(g, op, { guia, prog }) {
     vuelve(where) { if (where !== 'salud') return null; const L = ['salud', 'mansion'].filter((k) => g.POI[k]).map((k) => ({ id: k, x: g.POI[k].x, z: g.POI[k].z })), q = despierta(p.x, p.z, L); reap = q ? { id: q.id } : { id: '' }; if (q) return g.POI[q.id]; const a = Math.random() * 6.283; return { x: p.x + Math.sin(a) * 90, z: p.z + Math.cos(a) * 90 }; },
     antes(dt) {
       const si = tac && op.facil !== false; if (B.classList.contains('nxFa') !== si) B.classList.toggle('nxFa', si); if (!(dt > 0)) return; quieto -= dt; if (B.classList.contains('nxCalma') !== (pas >= 0 || !!ab)) B.classList.toggle('nxCalma');
-      if (!dentro && g.running !== false && $('start')?.style.display === 'none') { dentro = true; if (si) { ult = S.eq; if (S.eq !== 'puno') g.equip('puno'); } if ((S.chap || 0) > 0 && !S.mission) { quieto = 25; setTimeout(() => { if (!S.mission && !S.inside && !g.cine) pregunta('¿Qué hacemos hoy?', 'Elige y sigue las flechas del suelo.'); }, 2600); } }
+      if (!dentro && g.running !== false && $('start')?.style.display === 'none') { dentro = true; if (si) { ult = S.eq; if (S.eq !== 'puno') g.equip('puno'); } if ((S.chap || 0) > 0 && !S.mission) { quieto = 25; setTimeout(() => { if (!S.mission && !S.inside && !g.cine) pregunta('¿Qué hacemos hoy?', resumen()); }, 2600); } }
       if (S.eq !== 'puno') ult = S.eq; if (S.over > 0) { over = 1; cierra(); if (pas >= 0) { pas = -1; pa.classList.remove('on'); ilumina(''); } } else if (over) { over = 0; quieto = 40; const r = reap; reap = null; if (!S.inside && !p.car) { const c = dejaCoche(9); g.camS.yaw = p.yaw = Math.atan2(c.x - p.x, c.z - p.z); g.camS.pitch = .22; pregunta(r?.id === 'mansion' ? 'Te despiertas en casa' : r?.id === 'salud' ? 'Estás en el Centro de Salud' : 'Ya estás en pie', 'Curado y sin policía. Te han dejado un coche delante.'); } }
       if (ab && (S.mission || S.inside || g.cine || Math.hypot(p.x - ab.x, p.z - ab.z) > 30)) cierra(); if (pas >= 0 && !g.cine && !g.uiOpen()) mira(dt);
       if ((t -= dt) <= 0) { t = .3; B.classList.toggle('nxSin', !tiene().length); const pel = si && S.eq === 'puno' && pas < 0 && tiene().length > 0 && !p.car && g.brawlers.some((b) => b.st === 'fight' && b.armed && !b.ally && Math.hypot(b.x - p.x, b.z - p.z) < 28); if (bw && bw.classList.contains('nxLuz') !== pel) bw.classList.toggle('nxLuz', pel); }
