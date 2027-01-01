@@ -38,7 +38,7 @@ export function creaHoy(g, { prog, ley }) {
     antes(dt) {
       if (!(dt > 0) || g.running === false) return; const c = p.car; if (c && c === con && clave(c)) { const d = Math.hypot(c.x - ax, c.z - az); if (d < 5) { const k = km(), a = k[c.ownId] ?? 13; k[c.ownId] = a + d / 1000; if (a < 36 && k[c.ownId] >= 36) g.hint('El motor empieza a ir pesado: pásate por el garaje', 3); } } con = c; if (c) { ax = c.x; az = c.z; }
       if (prueba) { const a = prueba, d = Math.hypot(a.q.x - a.x, a.q.z - a.z), antes = a.t; a.t -= dt; if (d > 40) a.fuera = true; if (!g.cars.includes(a.q) || a.q.burnt) { prueba = null; ley.mueve(-3); g.hint('Has destrozado el coche de prueba. Te lo van a recordar', 3); } else if (a.fuera && d < 16 && Math.hypot(a.q.vx, a.q.vz) < 1.5) acabaPrueba(a.q.hp > 80); else if (antes > 30 && a.t <= 30) g.hint('Quedan 30 segundos: vuelve al concesionario', 3); else if (a.t <= 0) acabaPrueba(d < 24 && a.q.hp > 80); }
-      if ((t -= dt) > 0) return; t = 1; if (dia !== S.dayN) { if (tA > 0 || window.__next?.facil?.calma || S.mission || g.uiOpen() || S.wanted > 0) { tA -= 1; return; } dia = S.dayN; tA = 6; const h = hoy(); if ((S.chap || 0) > 0 && g.POI[h[1]]) g.hint(`Hoy: ${h[2].toLowerCase()}. ${h[3]}`, 4.5); }
+      if ((t -= dt) > 0) return; t = 1; if (dia !== S.dayN) { if (tA > 0 || window.__next?.facil?.calma || S.mission || g.uiOpen() || S.wanted > 0 || +(document.getElementById('banner')?.style.opacity || 0) > 0) { tA -= 1; return; } dia = S.dayN; tA = 6; const h = hoy(); if ((S.chap || 0) > 0 && g.POI[h[1]]) g.hint(`Hoy: ${h[2].toLowerCase()}. ${h[3]}`, 4.5); }
     },
   };
 }

@@ -1,6 +1,7 @@
 // Monta «web-next/»: Valdeiglesias Next listo para colgar en cualquier alojamiento de archivos y jugar desde un enlace.
 //   node scripts/next-navegador.mjs            copia para probar
 //   node scripts/next-navegador.mjs --paquete  la que se cuelga: todo el código de next/ en un archivo
+//   … --tienda                                 edición de tienda: sin las radios de internet de otras empresas
 // Es el mismo juego, con index.html ya montado (sin el paso de next.html) y sin lo que solo sirve en la web oficial.
 import { execFileSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
@@ -16,6 +17,7 @@ html = html.replace(/<title>[^<]*<\/title>/, '<title>Valdeiglesias Next</title>'
   .replace(/^<meta (property="og:|name="twitter:).*\n/gm, '')
   .replace(/<link rel="preload" href="assets\/title[^>]*>/, '<link rel="preload" href="next/portada.webp" as="image" fetchpriority="high">').replace('</head>', '<link rel="stylesheet" href="next/interfaz.css">\n</head>'); // la tarjeta al compartir es de la web oficial
 html = html.replace('<script src="game.js"', '<script src="next/ausente-previa.js"></script>\n<script src="next/nombres-previa.js"></script>\n<script src="next/limpio-previa.js"></script>\n<script src="next/comarca-previa.js"></script>\n<script src="game.js"');
+if (process.argv.includes('--tienda')) html = html.replace('<script src="next/ausente-previa.js"', '<script>window.__tienda = true;</script>\n<script src="next/ausente-previa.js"'); // sin emisoras de otros: para Steam y otras tiendas
 html = html.replace('<div id="start">', '<script src="next/carga.js"></script>\n<div id="start">');
 const fin = html.lastIndexOf('</body>'); if (fin < 0) throw new Error('index.html no tiene </body>');
 writeFileSync(resolve(sal, 'index.html'), html.slice(0, fin) + '<script type="module" src="next/main.js"></script>\n' + html.slice(fin));

@@ -6,6 +6,8 @@ export const LISTA = [
   ['roto', (e) => e.coche && e.chapa < 45, 'Tu coche va tocado. Llévalo a un taller antes de que eche humo'],
   ['vida', (e) => !e.coche && e.vida < 40, 'Andas mal de vida. Come algo de la mochila o pásate por el centro de salud'],
   ['agua', (e) => e.nada, 'Bajo el agua el aire se gasta. En el fondo del pantano hay cofres, y una cueva'],
+  ['figura', (e) => e.vuela, 'Con altura, toca FIGURA: el avión hace toneles y rizos. Cuanto mejor el motor, más aguanta', 'Con altura, pulsa R: el avión hace toneles y rizos. Cuanto mejor el motor, más aguanta'],
+  ['rueda', (e) => e.coche && !e.vuela && e.rato > 150, 'Parado, pisa freno y gas a la vez: el coche hace rueda. Suelta el freno y sale disparado', 'Parado, pisa S y W a la vez: el coche hace rueda. Suelta la S y sale disparado'],
   ['monte', (e) => e.coche && e.monte && !e.todo, 'Por el monte un turismo se atasca en las piedras. El 4x4 sube por donde quiera'],
   ['tren', (e) => e.via < 45 && !e.coche, 'Por aquí pasa el tren. Llámalo desde el andén y sube; también caben coches en la plataforma'],
   ['cofre', (e) => e.cofre < 60, 'Ese haz de luz es un cofre. El color dice lo bueno que es: el naranja es lo mejor'],
@@ -25,7 +27,7 @@ export function creaConsejos(g, op, { prog, luces }) {
   const tactil = () => B.classList.contains('touch'), ocupado = () => S.mission || S.inside || S.over > 0 || g.cine || p.ocupado || /menuopen|phoneon|nxCalma/.test(B.className) || $('nxPa')?.classList.contains('on') || $('nxQh')?.classList.contains('on') || +($('hint')?.style.opacity || 0) > 0;
   function estado() {
     const n = window.__next, c = p.car, C = n.comarca, L = n.botin.lista?.() ?? [], v = n.tren?.c; let d = 1e9; for (const q of L) d = Math.min(d, Math.hypot(q.x - p.x, q.z - p.z));
-    return { estrellas: S.wanted | 0, coche: !!c, chapa: c ? c.hp : 100, vida: S.hp, nada: !!p.nada, todo: /lifted|titan|suvx/.test(c?.nxF?.n ?? ''), monte: !g.nearSeg(p.x, p.z, 40) && !C.pista?.(p.x, p.z), via: v ? Math.hypot(v.x - p.x, v.z - p.z) : 1e9, cofre: d, material: Object.values(prog.nx().gue?.mo ?? {}).reduce((a, b) => a + (+b || 0), 0), obra: !!prog.nx().gue?.nb, noche: luces.noche, dinero: S.money, rato, amigos: n.mensajes?.banda?.filter((q) => q.ya).length ?? 9 };
+    return { estrellas: S.wanted | 0, coche: !!c, vuela: !!c?.aire, chapa: c ? c.hp : 100, vida: S.hp, nada: !!p.nada, todo: /lifted|titan|suvx/.test(c?.nxF?.n ?? ''), monte: !g.nearSeg(p.x, p.z, 40) && !C.pista?.(p.x, p.z), via: v ? Math.hypot(v.x - p.x, v.z - p.z) : 1e9, cofre: d, material: Object.values(prog.nx().gue?.mo ?? {}).reduce((a, b) => a + (+b || 0), 0), obra: !!prog.nx().gue?.nb, noche: luces.noche, dinero: S.money, rato, amigos: n.mensajes?.banda?.filter((q) => q.ya).length ?? 9 };
   }
   return {
     estado,

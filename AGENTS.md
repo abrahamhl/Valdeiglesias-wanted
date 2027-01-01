@@ -38,12 +38,14 @@ npm run -s mapa -- libre            siguiente número de bloque y de interior
 | Guerra de barrios con IA, controles, guardas, animales, plaza de toros, pesca, villa y tercera parte de la historia | `docs/next.md`, «Dos pueblos y una central» |
 | Edificios y piezas de Blender, decorados de misiones, cofres, conducción, puntería, manos al volante, salir de la app, botín en el suelo | `docs/next.md`, «Decorado con peso» |
 | Pantalla fácil, camino, consejos, mensajes, tren por dentro, nadar y bucear, trialeras, láminas de carga | `docs/next.md`, «Más fácil, con hilo y con caminos» |
+| Mando de consola, créditos, edición de tienda, motores grabados, hacer rueda, vinilos, figuras de avión, coches exclusivos, jugador automático | `docs/next.md`, «Con mando y con motor» |
+| Steam, cobrar y lo legal | `docs/steam.md` |
 | Rincones, planos de edificios, cochera municipal, La Caja, choques, lo especial de cada día | `docs/next.md`, «Reformar el pueblo» |
 | Next: coches, taller, casas, amigos, app de Android | `.agents/skills/next/SKILL.md` y `docs/next.md` |
 | Potencial, licencias y colaborar con otros juegos | `docs/estrategia.md` |
 | Hacia dónde va el juego: pueblo compartido, misiones de equipo, bosque | `docs/plan-1.0.md` |
 | Versión de Unreal para ordenador potente, Blender | `docs/gemini-unreal.md` y `unreal/` |
-| Llevar el juego a Xbox 360 (Antigravity) | `docs/port-xbox360.md` |
+| Versión de Xbox 360 (ya hay una jugable, en C) | `xbox360/LEEME.md` y `docs/port-xbox360.md` |
 | Motor de pruebas Babylon | `src/`, `docs/GUIA.md` («Motor nuevo de pruebas») |
 | Por qué se decidió algo | `docs/decisiones/` |
 | Dejar el trabajo a otro | `.claude/skills/relevo/SKILL.md` |

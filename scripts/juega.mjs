@@ -23,7 +23,7 @@ await page.evaluate(() => {
   const diario = [], di = (x) => diario.push(`${(t / 60 | 0)}:${String(t % 60 | 0).padStart(2, '0')} ${x}`), ult = {}; const cambia = (k, v) => { if (ult[k] === v) return; ult[k] = v; if (v) di(`${k}: ${v}`); };
   let quieto = { x: p.x, z: p.z, t: 0 }, rodeo = 0, lado = 1, esp = 0, marcha = 0, atascos = [], ciclo = 0;
   const gira = (a) => Math.atan2(Math.sin(a), Math.cos(a));
-  function meta() { const R = p.car ? g.recorrido : n.facil.camino(); if (R && R.length > 1) { let k = 1; const lejos = p.car ? 9 + Math.hypot(p.car.vx, p.car.vz) * .7 : 2.5; for (let i = 1; i < R.length; i++) { k = i; if (Math.hypot(R[i].x - p.x, R[i].z - p.z) > lejos) break; } return R[k]; } return null; }
+  function meta() { const R = p.car && g.recorrido?.length > 1 ? g.recorrido : n.facil.camino(); if (R && R.length > 1) { ult.meta = R[R.length - 1]; let k = 1; const lejos = p.car ? 9 + Math.hypot(p.car.vx, p.car.vz) * .7 : 2.5; for (let i = 1; i < R.length; i++) { k = i; if (Math.hypot(R[i].x - p.x, R[i].z - p.z) > lejos) break; } return R[k]; } const q = g.gpsGoal?.(); if (q) return { x: q.x, z: q.z }; const H = S.mission ? null : n.guia?.puntos?.filter((o) => o.tipo === 'historia').sort((a, c) => Math.hypot(a.x - p.x, a.z - p.z) - Math.hypot(c.x - p.x, c.z - p.z))[0]; if (H && Math.hypot(H.x - p.x, H.z - p.z) < 90) return { x: H.x, z: H.z }; const u = ult.meta; return u && Math.hypot(u.x - p.x, u.z - p.z) < 60 ? { x: u.x, z: u.z } : null; } // cerca del final ya no hay línea: se ve el círculo
   window.__jugador = {
     diario, atascos, tecla, get t() { return t; },
     paso(dt) {
@@ -35,6 +35,7 @@ await page.evaluate(() => {
       if (S.over > 0) return suelta(); const pas = n.facil.paso;
       if (pas === 1) { g.camS.yaw += 1.1 * dt; return; } if (pas === 2) { toca('Space'); esp = 1; return; }
       const F = g.brawlers.filter((o) => o.st === 'fight' && !o.ally && Math.hypot(o.x - p.x, o.z - p.z) < 24).sort((a, c) => Math.hypot(a.x - p.x, a.z - p.z) - Math.hypot(c.x - p.x, c.z - p.z))[0];
+      if (F && p.car && (F.mission || F.gate)) { pon('KeyW', false); pon('KeyS', Math.hypot(p.car.vx, p.car.vz) > 2); if (Math.hypot(p.car.vx, p.car.vz) < 2) { suelta(); toca('KeyF'); esp = 1.5; } return; } // los de la misión se pelean a pie
       if (F && !p.car) { const a = Math.atan2(F.x - p.x, F.z - p.z), d = Math.hypot(F.x - p.x, F.z - p.z); g.camS.yaw = a; pon('KeyW', d > 1.5); pon('ShiftLeft', d > 5); if (d < 2.1 && (ciclo += dt) > .35) { ciclo = 0; toca('KeyV'); } quieto.t = 0; return; }
       // a por el coche de la lección, o a por uno cercano si queda lejos
       let M = meta(); const r = g.ruta, lec = n.facil.coche; if (pas === 3) { if (lec && Math.hypot(lec.x - p.x, lec.z - p.z) < 3.4) { suelta(); toca('KeyF'); esp = 1.5; return; } }
@@ -45,6 +46,7 @@ await page.evaluate(() => {
       if (Math.hypot(p.x - quieto.x, p.z - quieto.z) > 3) quieto = { x: p.x, z: p.z, t: 0, n: 0 }; else quieto.t += dt;
       if (p.car) {
         const c = p.car, v = Math.hypot(c.vx, c.vz), e = gira(a - c.yaw); if (marcha > 0) { marcha -= dt; pon('KeyW', false); pon('KeyS', true); pon('KeyA', e < 0); pon('KeyD', e > 0); return; }
+        const K = S.mission ? null : g.storyMk; if (K && Math.hypot(K.x - p.x, K.z - p.z) < 4.6) { pon('KeyW', false); pon('KeyS', v > 1.5); pon('KeyA', false); pon('KeyD', false); quieto.t = 0; return; } // el círculo de la misión: se para dentro
         const tope = Math.abs(e) > .9 ? 4 : Math.abs(e) > .35 ? 9 : 17; if (fin < 9 && v < 2) { suelta(); if (fin < 9 && quieto.t > 4) { toca('KeyF'); esp = 2; quieto.t = 0; } return; }
         pon('KeyS', v > tope + 3 || fin < 12 && v > 4); pon('KeyW', !tecla.KeyS && v < (fin < 20 ? 5 : tope)); pon('KeyA', e > .06); pon('KeyD', e < -.06);
         if (quieto.t > 4) { marcha = 1.8; quieto.t = 0; quieto.n = (quieto.n || 0) + 1; if (quieto.n === 4) { atascos.push([t | 0, 'coche', p.x | 0, p.z | 0, fin | 0]); di(`ATASCO en coche en ${p.x | 0},${p.z | 0}, a ${fin | 0} m`); } if (quieto.n > 5) { toca('KeyF'); esp = 2; quieto.n = 0; } }
@@ -58,6 +60,7 @@ await page.clock.pauseAt(Date.now() + 1000); const t0 = Date.now(); let foto = 0
 const E = () => page.evaluate(() => { const q = window.__jugador, p = window.__game.player; return { t: q.t, d: q.diario, a: q.atascos, x: p.x | 0, z: p.z | 0, hp: p.hp, car: !!p.car }; });
 while (j < minutos * 60 && Date.now() - t0 < limite) {
   await page.evaluate(() => { window.__ciego = true; }); for (let i = 0; i < 20; i++) { await page.evaluate(() => window.__jugador.paso(.25)); await page.clock.runFor(250); } const e = await E(); j = e.t;
+  if (process.argv.includes('--rastro') && (e.t | 0) % 10 < 5) console.log(`   ${e.t | 0} s · ${e.x},${e.z} ${e.car ? 'coche' : 'pie'} · vida ${e.hp | 0}`);
   for (; visto < e.d.length; visto++) { console.log(e.d[visto]); if (fotos && /ATASCO|tarjeta|aprender|misión|muerto/.test(e.d[visto]) && foto < 24) { await page.evaluate(() => { window.__ciego = false; }); await page.clock.runFor(60); await page.screenshot({ path: `${fotos}/${String(++foto).padStart(2, '0')}-${e.t | 0}.png` }); } }
 }
 const e = await E(); console.log(`\n${(e.t / 60).toFixed(1)} min de juego en ${((Date.now() - t0) / 1000).toFixed(0)} s · acaba en ${e.x},${e.z} ${e.car ? 'en coche' : 'a pie'} · atascos ${e.a.length} · errores ${errores.length}`); for (const x of errores.slice(0, 5)) console.log('ERROR', x);

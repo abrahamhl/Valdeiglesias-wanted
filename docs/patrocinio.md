@@ -26,7 +26,7 @@ Solo se toca `next/patrocinios.json`:
 1. Lo pagado lleva **«Publicidad»** a la vista. El código ya lo pone; no se quita.
 2. Nombre y logotipo, solo con permiso por escrito del negocio.
 3. Nada de tabaco, alcohol como reclamo, apuestas ni crédito rápido: juega gente menor de edad.
-4. **Pendiente antes de cobrar:** el juego ya usa unos 80 nombres reales de tiendas y bares. Hay que pedir permiso o cambiarlos. También son la primera lista de clientes. Conviene que lo mire alguien que lleve lo legal.
+4. Los negocios del pueblo salen con nombre inventado (`next/nombres-previa.js`). Quien quiera salir con el suyo lo pide por escrito; esa es la primera lista de clientes.
 
 ## Qué se puede enseñar al negocio
 El juego cuenta segundos mirando cada valla y visitas a cada local (`__next.comercio.informe`). Se queda en la partida de cada uno: **no se manda a ningún sitio**. Para dar cifras a un cliente haría falta sumarlas en un servidor, y eso pide consentimiento y aviso de privacidad. Está sin hacer a propósito, lo decide la persona.

@@ -402,3 +402,14 @@ Pensado para quien no ha jugado nunca: pocos botones, una cosa cada vez y siempr
 - **Choques** (`collideCar` y choque entre coches en `game.js`, `trompo` en `fisica.js`): se dañan los dos, y un golpe fuera del centro los hace girar.
 - **Ritmo** (`ritmo.js`): si el móvil no llega a 60, se queda fijo en 30 en vez de ir a saltos.
 - **Ojo**: `flota.saca(n, color)` te sienta en el coche; para dejarlo aparcado, tercer parámetro a `true`. Un peatón sin calle (`seg` nulo) para el juego: usa `echar()`.
+
+## Con mando y con motor (01-01, app 0.22.0)
+- **Mando** (`pad.js`): cualquier mando estándar. Los botones se vuelven las teclas de siempre, así que lo nuevo que tenga tecla ya funciona; el gas, el freno y el giro van con todo su recorrido. En las ventanas, la cruceta salta entre botones (solo los que de verdad se ven), A pulsa y B cierra. Una ventana nueva debe llevar `role="dialog"` para que el mando la encuentre, y su botón de cerrar, la clase `close`.
+- **Créditos** (`creditos.js`): en la portada y en Pausa. Salen de `CREDITOS.md`: no hay otra lista que mantener.
+- **Edición de tienda**: `npm run -s app:pc -- --tienda` pone `window.__tienda` y quita las emisoras de internet.
+- **Motores** (`motor.js`, `motores-datos.js`, `scripts/motores-reales.py`): grabaciones reales (CC0) enderezadas a varios regímenes. En `GRABADOS`, `b` son muestras a 32.000 Hz, no segundos.
+- **Turbo y hacer rueda** (`brio.js`, `fisica.js`): cada motor con su empuje; freno y gas a la vez, rueda.
+- **Vinilos y sombra** (`libreas.js`), **figuras de avión y helicóptero** (`acro.js`).
+- **Coches exclusivos** (`scripts/next-coches.mjs`): trasgo, cierzo, morlaco, avispa, granito, coloso y bravia. Nombres inventados; algunos recuerdan a coches reales (`docs/steam.md`).
+- **Jugador automático** (`scripts/juega.mjs`): empieza de cero solo con los mandos y apunta dónde se atasca. `node scripts/juega.mjs 25 --seg=290 --semilla=1 --rastro --fotos=carpeta`.
+- **Primeros capítulos**: sin emboscadas al azar ni ataques de otros pueblos hasta acabar lo básico (`stepGate` en `game.js`, `frente.js`).

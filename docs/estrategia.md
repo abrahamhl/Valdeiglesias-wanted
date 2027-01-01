@@ -36,6 +36,8 @@ No hay ninguna fuente que cuente juegos de mundo abierto de un pueblo real, hech
 
 **Medir antes de crecer:** cuántos vuelven al día siguiente, cuántos entran con un amigo y cuántos minutos juegan. Medirlo pide aviso de privacidad y permiso.
 
+Steam, cobrar y lo legal, punto por punto: [steam.md](steam.md).
+
 ## 2. Gratis, pero nuestro
 **«Open source» y «todo bajo nuestra autoría» se contradicen.** Una licencia abierta deja que otro copie, cambie y venda el juego. Lo que se quiere se llama **gratis para jugar, con derechos reservados**.
 
@@ -55,7 +57,7 @@ Propuesta por partes:
 - **Mapas de OpenStreetMap (ODbL):** hay que citarlos, y si se publica una base de datos derivada puede tocar compartirla con la misma licencia. Hay que mirarlo antes de vender nada.
 - **IA:** puede que lo generado solo por una máquina no tenga derechos de autor. Guardad pruebas de lo que decide cada persona: ideas, textos, diseños y cambios.
 - **Son tres autores.** Hace falta un acuerdo firmado: porcentajes, quién decide, qué pasa si uno se va y a nombre de quién está la marca.
-- **Nombres reales:** unos 80 negocios, la Policía Local, la Guardia Civil y personas del pueblo. Pedir permiso o cambiarlos antes de cobrar. Los vinilos se parecen a los reales, pero la placa es inventada: el escudo oficial no se usa.
+- **Nombres reales:** desde la 0.17.0, la gente y los negocios salen con nombre inventado. Siguen con el suyo la Policía Local, la Guardia Civil y los monumentos: hay que preguntarlo antes de cobrar. Los vinilos se parecen a los reales, pero la placa es inventada: el escudo oficial no se usa.
 - **«GTA» no puede salir** en el nombre ni en la publicidad.
 
 ### En este orden

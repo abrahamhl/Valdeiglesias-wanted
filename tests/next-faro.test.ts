@@ -11,4 +11,5 @@ describe('misión principal', () => {
     const anda = (d: number, v: number) => { let t = 0; for (let i = 0; i < 60; i++) t = espera(t, d, v, 1 / 30); return t; };
     expect(anda(1, 0)).toBe(TARDA); expect(anda(1, 9)).toBe(0); expect(anda(4, 0)).toBe(0); expect(espera(.5, 5, 0, .1)).toBeCloseTo(.3);
   });
+  it('en coche basta con parar cerca', () => { let t = 0; for (let i = 0; i < 15; i++) t = espera(t, 4, 3, .1, true); expect(t).toBe(TARDA); expect(espera(0, 4, 0, .1)).toBe(0); expect(espera(0, 4, 9, .1, true)).toBe(0); });
 });
