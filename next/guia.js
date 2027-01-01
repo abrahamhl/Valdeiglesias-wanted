@@ -13,6 +13,8 @@ export const TIPOS = {
 export const cobra = (base, metros, nivel = 1) => Math.round((base + metros * .28) * (1 + Math.min(12, nivel - 1) * .06) / 10) * 10;
 /** Distancia para leerla de un vistazo. */
 export const lejos = (m) => m < 1000 ? Math.round(m / 10) * 10 + ' m' : (m / 1000).toFixed(1).replace('.', ',') + ' km';
+/** Lo que cabe en el minimapa sin marear: lo más cercano de cada clase y, como mucho, tres cosas. */
+export function pocos(L, p, r = 260, n = 3) { const V = new Set(); return L.map((q) => [Math.hypot(q.x - p.x, q.z - p.z), q]).filter(([d, q]) => d < r && Number.isFinite(q.x)).sort((a, b) => a[0] - b[0]).filter(([, q]) => { const k = q.tipo ?? 'gente'; if (V.has(k)) return false; V.add(k); return true; }).slice(0, n).map(([, q]) => q); }
 /** ¿Está tan cerca (y tan despacio, si va en coche) como para ofrecérselo? */
 export const alPie = (d, enCoche, v = 0) => enCoche ? d < 5 && v < 1.5 : d < 2.6;
 
@@ -34,6 +36,7 @@ export function creaGuia(g, op, { guion: G, cronica, incendio, prog, extra }) {
   // ---------- la tarjeta ----------
   /** o: { tipo, n, txt, si, no, al(), alNo(), seg } */
   function ofrece(o) {
+    if (window.__next?.facil?.calma && o.tipo !== 'historia') { if ((o.esp = (o.esp || 0) + 1) < 12 && (o.tipo === 'sitio' || o.tipo === 'casa')) setTimeout(() => ofrece(o), 5000); return; } // una tarjeta cada vez
     const E1 = o.est ?? { historia: 'cine', suceso: 'radio', sitio: 'postal', gente: 'postal', mision: 'albaran', curro: 'movil' }[o.tipo] ?? 'postal', q = TIPOS[o.tipo]; of1 = o; o.t = o.seg ?? 0; of.dataset.e = E1; of.style.setProperty('--c', q.c); of.innerHTML = `<span class="im" aria-hidden="true"></span><section><small></small><b></b><p></p></section><div><button class="si"></button><button class="no"></button></div>${o.seg ? '<i></i>' : ''}`;
     of.querySelector('.im').textContent = { cine: String((S.chap || 0) + 1), radio: '112', albaran: '€', calle: '✕', reto: '⚑', movil: '☎', postal: '⌖' }[E1]; of.querySelector('small').textContent = [o.quien ?? { cine: 'Capítulo', radio: 'Aviso', movil: 'Llamada entrante' }[E1] ?? q.n, o.pay ? o.pay.toLocaleString('es-ES') + ' €' : ''].filter(Boolean).join(' · '); of.querySelector('b').textContent = E1 === 'cine' ? o.n.replace(/^Capítulo \d+: /, '') : o.n; of.querySelector('p').textContent = o.txt ?? ''; const [a, b] = of.querySelectorAll('button'), si = o.si ?? 'Aceptar', no = o.no ?? 'Ahora no';
     for (const [e, s1, k] of [[a, si, 'Intro'], [b, no, '⌫']]) { e.textContent = s1; if (!tactil) { const t1 = D.createElement('kbd'); t1.textContent = k; e.append(t1); } } a.onclick = () => contesta(true); b.onclick = () => contesta(false); of.classList.add('on'); D.body.classList.add('conOferta'); if (E1 !== 'albaran') g.beep(E1 === 'radio' ? 520 : 740, .05, 'triangle', .08);
@@ -131,7 +134,7 @@ export function creaGuia(g, op, { guion: G, cronica, incendio, prog, extra }) {
     puntos = []; if (!S.mission) { const h = g.storyMk, c = cap(); if (h && c) puntos.push({ tipo: 'historia', x: h.x, z: h.z, n: `Capítulo ${(S.chap || 0) + 1}: ${c.title}`, txt: 'Sigue la historia.', pay: c.pay ?? c.m?.pay, al: () => g.startChapter() }); for (const m of g.MISSIONS) { const k = g.markers[m.id]; if (k) puntos.push({ tipo: 'mision', id: m.id, x: k.x, z: k.z, n: m.name, txt: m.steps[0]?.txt ?? '', pay: m.pay, hecha: S.done[m.id], al: () => g.startMission2(m) }); } puntos.push(...curros); }
     const e = g.evt.cur; if (e) puntos.push({ tipo: 'suceso', x: e.x, z: e.z, n: e.E.n, txt: e.E.sub }); const f = incendio.activo; if (f && !S.mission) puntos.push({ tipo: 'suceso', x: f.c.x, z: f.c.z, n: 'Incendio en el monte', txt: 'Hidroavión, manguera o avisar al pueblo' });
     gente = []; for (const m of g.MISSIONS) if (m.side && !m.noOffer && !S.done[m.id]) { const c = g.CHARS.find((q) => q.id === m.giver); if (c?.g && !c.room && !c.hidden && !gente.some((q) => q.c === c)) gente.push({ tipo: 'gente', c, x: c.x, z: c.z, n: c.name, txt: S.known?.[m.id] ? m.name : 'Tiene algo que contarte' }); }
-    const casa = sitios()[0]; radar = [...(casa ? [{ x: casa.x, z: casa.z, c: TIPOS.casa.c, r: 7 }] : []), ...gente.map((q) => ({ x: q.x, z: q.z, c: TIPOS.gente.c, r: 4 })), ...puntos.filter((q) => q.tipo === 'curro' || q.tipo === 'suceso').map((q) => ({ x: q.x, z: q.z, c: TIPOS[q.tipo].c, r: 6 })), ...(extra.radar?.() ?? [])];
+    const casa = sitios()[0]; radar = [...(casa ? [{ x: casa.x, z: casa.z, c: TIPOS.casa.c, s: TIPOS.casa.s }] : []), ...(S.mission ? [] : pocos([...puntos.filter((q) => q.tipo !== 'historia'), ...gente], g.player)).map((q) => ({ x: q.x, z: q.z, c: TIPOS[q.tipo ?? 'gente'].c, s: TIPOS[q.tipo ?? 'gente'].s })), ...(extra.radar?.() ?? [])];
   }
   function sitios() {
     const L = [], pon = (id, n, txt, tipo = 'sitio', s) => { const p = typeof id === 'string' ? P[id] : id; if (p) L.push({ id: typeof id === 'string' ? id : p.id, tipo, x: p.rp?.x ?? p.x, z: p.rp?.z ?? p.z, n, txt, s }); }, tienda = (id) => g.DOORS.find((d) => d.room === undefined && d.id === id) ?? P[id];
@@ -188,7 +191,7 @@ export function creaGuia(g, op, { guion: G, cronica, incendio, prog, extra }) {
   return {
     on: true, ofrece, llamada, figuras, get globo() { return globo; }, abre, cierra, contesta, ve, sitios, desc: (id) => sitios().find((q) => q.id === id)?.txt, /** Turno de reparto o de la banda, desde donde estés. */ trabaja(k) { if (S.mission || S.inside) { g.hint(S.mission ? 'Termina antes la misión' : 'Sal a la calle primero', 2); return false; } const m = CURROS[k](g.player); if (!m) { g.hint('Aquí no hay a quién repartir: acércate al pueblo', 2.6); return false; } empieza(k, m); return true; }, curros, CURROS, get abierto() { return ab; }, get oferta() { return of1; }, get puntos() { return puntos; }, get gente() { return gente; }, get radar() { return radar; }, junta, repone,
     /** Primera partida: en vez de empezar la historia de golpe, se pregunta. */
-    bienvenida() { junta(); const c = cap(); if (!c) return false; ofrece({ tipo: 'historia', n: `Capítulo 1: ${c.title}`, txt: 'Empieza la historia o date una vuelta. Lo que toca ahora sale siempre debajo del radar.', si: 'Empezar', no: 'A mi aire', seg: 20, al: () => g.startChapter(), alNo: () => { pasa.add('historia'); ruta0(); } }); return true; },
+    bienvenida(ya) { if (!ya && window.__next?.facil?.estrena(() => this.bienvenida(true))) return true; junta(); const c = cap(); if (!c) return false; ofrece({ tipo: 'historia', n: `Capítulo 1: ${c.title}`, txt: 'Empieza la historia o date una vuelta. Lo que toca ahora sale siempre debajo del radar.', si: 'Empezar', no: 'A mi aire', seg: 20, al: () => g.startChapter(), alNo: () => { pasa.add('historia'); ruta0(); } }); return true; },
     descubre, /** Segundos hasta el próximo suceso. */ pausaSuceso: () => { const [a, b] = ritmo().suceso; return a + R() * b; },
     /** Algo pasa en el pueblo: se marca y, si la historia ya ha arrancado, se pregunta. */
     suceso(c) { junta(); if (!ritmo().tarjetas) return; ofrece({ tipo: 'suceso', n: c.E.n, txt: `${c.E.sub} · a ${lejos(dist(c))}`, si: 'Voy', no: 'Paso', seg: 16, al: () => ve({ x: c.x, z: c.z, n: c.E.n }), alNo: () => { if (g.evt.cur === c) g.endEvent(); } }); },
@@ -205,12 +208,12 @@ export function creaGuia(g, op, { guion: G, cronica, incendio, prog, extra }) {
       if ((t -= dt) <= 0) {
         t = .3; junta(); for (const id in g.markers) g.markers[id].g.children[0].visible = false; // el cilindro de antes sobra: ahora hay aro
         const f = incendio.activo; if (f && f !== fuAnt && !f.mio && !S.mission) ofrece({ tipo: 'suceso', n: 'Incendio en el monte', txt: `Hay fuego a ${lejos(dist(f.c))}. Puedes ir a apagarlo.`, si: 'Voy', no: 'Que vayan otros', seg: 16, al: () => ve({ ...f.c, n: 'Incendio' }) }); fuAnt = f;
-        if (S.mission) { if (of1 && !of1.seg) cierraOf(); quiet = 3; } else if ((quiet -= .3) <= 0 && !S.inside && !g.cine && S.over <= 0 && !g.uiOpen()) {
+        if (S.mission) { if (of1 && !of1.seg) cierraOf(); quiet = 3; } else if ((quiet -= .3) <= 0 && !window.__next?.facil?.abierta && !S.inside && !g.cine && S.over <= 0 && !g.uiOpen()) {
           const c = p.car, v = c ? Math.hypot(c.vx, c.vz) : 0; let q0 = null; for (const q of puntos) { if (q.tipo === 'suceso') continue; const d = dist(q), k = q.id ?? q.tipo + (q.k ?? ''); if (d > 11) pasa.delete(k); else if (alPie(d, !!c, v) && !pasa.has(k) && !(p.y > g.hgt(q.x, q.z) + 3)) q0 = q; if (of1?.q === q.n && d > 12) cierraOf(); }
           if (q0 && !of1 && !tapa) { const k = q0.id ?? q0.tipo + (q0.k ?? ''); ofrece({ ...q0, q: q0.n, al: () => q0.al(), alNo: () => { pasa.add(k); quiet = 20; if (q0.k) { vetos.set(q0.k, performance.now() + 300000); quitaCurro(q0); } } }); }
         }
       }
-      descubre.antes(dt); duenos(dt); if (!S.mission && !S.inside && !g.cine && !of1 && !g.uiOpen() && !g.player.ocupado && S.wanted === 0 && (tLl -= dt) <= 0) { tLl = espera(); llamada(); }
+      descubre.antes(dt); duenos(dt); if (!S.mission && !S.inside && !g.cine && !of1 && !g.uiOpen() && !g.player.ocupado && S.wanted === 0 && !window.__next?.facil?.calma && (tLl -= dt) <= 0) { tLl = espera(); llamada(); }
       pintaAros(ms); if ((tQ -= dt) <= 0) { tQ = .5; toca(); }
     },
   };

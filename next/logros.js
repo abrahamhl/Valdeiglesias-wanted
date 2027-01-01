@@ -50,7 +50,7 @@ export function creaLogros(g, { prog, comarca }) {
       if (!(dt > 0) || g.running === false) return; if (S0.wanted > max) max = S0.wanted; if (max && !S0.wanted) { if (S0.hp > 0 && !(S0.over > 0)) { if (max >= 3) apunta('humo'); if (max >= 5) apunta('humo5'); } max = 0; }
       const c = p.car; if (c !== coche) { coche = c; if (c && !c.mine && !c.ownId && !c.camion && !vistos.has(c) && !S0.mission) { vistos.add(c); apunta('ajeno'); } }
       if (c?.agua && !S0.wanted && (g.hora > 21 || g.hora < 6) && comarca.enLago?.(p.x, p.z)) agua += dt; else if (!c?.agua) { if (agua > 45 && window.__next?.oscuro?.on && valores().carga >= 5) apunta('contrabando'); agua = 0; }
-      if ((t -= dt) <= 0) { t = 3; mira(); } if (tC > 0) tC -= dt; else if (cola.length && !g.cine && !g.uiOpen()) { const l = cola.shift(); tC = 4.5; g.uiSnd('success'); g.banner('ÉXITO: ' + l.n.toUpperCase(), `${l.d}${l.e ? ` · +${l.e.toLocaleString('es-ES')} €` : ''}`, 4); }
+      if ((t -= dt) <= 0) { t = 3; mira(); } if (tC > 0) tC -= dt; else if (cola.length && !window.__next?.facil?.calma && !g.cine && !g.uiOpen()) { const l = cola.shift(); tC = 4.5; g.uiSnd('success'); g.banner('ÉXITO: ' + l.n.toUpperCase(), `${l.d}${l.e ? ` · +${l.e.toLocaleString('es-ES')} €` : ''}`, 4); }
     },
   };
 }

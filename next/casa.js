@@ -86,8 +86,10 @@ export function creaCasa(g, op, { prog, flota, taller, obrador, sitios, extra, s
   }
   // ---------- arranque ----------
   function arriba() { const p = g.player, [x, z] = W(-2, .4); obrador.levanta(s); Object.assign(p, { x, z, y: s.y + ALTO.y2 + .05, vx: 0, vz: 0, vy: 0, yaw: s.yaw }); p.g.position.set(x, p.y, z); g.camS.yaw = s.yaw; g.camS.x = x; g.camS.z = z - 4; g.camS.y = p.y + 2; }
+  /** La primera vez se empieza en el patio, con los coches delante: el pueblo, a un paso. */
+  function patio() { const p = g.player, [x, z] = W(24, 3.5), [a, b] = W(24, -8); arriba(); const y = g.groundAt?.(x, z, s.y + 1.5) ?? s.y, r = Math.atan2(a - x, b - z); Object.assign(p, { x, z, y, yaw: r }); p.g.position.set(x, y, z); Object.assign(g.camS, { yaw: r, pitch: .24, x, z: z + 4, y: y + 2 }); }
   function presenta() {
-    const y = s.y, q = { x: s.x, z: s.z, y }; g.playCine([g.orbitShot(q, 62, 26, 2.5, 3.3, 5, null, 'San Martín de Valdeiglesias, Madrid. Abajo, el pueblo. Arriba, tú.'), g.orbitShot(q, 40, 12, 3.5, 2.9, 4.6, null, 'La casa, el garaje y la piscina se pagaron pinchando. Lo demás, mejor no preguntar.')], () => { arriba(); g.banner('ISMAJAKI', 'DJ. Vecino. Leyenda del pueblo.', 4); setTimeout(() => g.hint('Esta es tu casa: dormitorio y vestidor a tu espalda, garaje en el patio y la piscina justo debajo del trampolín', 5), 4200); });
+    const y = s.y, q = { x: s.x, z: s.z, y }; g.playCine([g.orbitShot(q, 62, 26, 2.5, 3.3, 5, null, 'San Martín de Valdeiglesias, Madrid. Abajo, el pueblo. Arriba, tú.'), g.orbitShot(q, 40, 12, 3.5, 2.9, 4.6, null, 'La casa, el garaje y la piscina se pagaron pinchando. Lo demás, mejor no preguntar.')], () => { patio(); g.banner('ISMAJAKI', 'DJ. Vecino. Leyenda del pueblo.', 4); setTimeout(() => { if (!window.__next?.facil?.calma) g.hint('Esta es tu casa: garaje delante, y arriba el dormitorio, el vestidor y el trampolín a la piscina', 5); }, 4200); });
   }
   Object.defineProperties(M, { nadando: { get: () => dentro }, abierto: { get: () => M.on || C.classList.contains('on') } });
   return Object.assign(M, {

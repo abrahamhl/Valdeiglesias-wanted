@@ -44,7 +44,7 @@ export function creaDescubre(g, { prog, ofrece, ve, libre, ruta }) {
     pon,
     antes(dt) {
       if ((tC += dt) < .5) return; const d = tC; tC = 0;
-      if (S.mission || S.inside || g.cine || S.over > 0 || S.wanted > 0 || g.player.ocupado || g.player.car?.aire || g.uiOpen() || !libre()) { calma = 0; return; }
+      if (S.mission || window.__next?.facil?.calma || S.inside || g.cine || S.over > 0 || S.wanted > 0 || g.player.ocupado || g.player.car?.aire || g.uiOpen() || !libre()) { calma = 0; return; }
       const n = prog.nx(), i = toca(S.chap || 0, n.vitrina); if (i < 0) return; if ((calma += d) < 5) return; calma = 0; n.vitrina = S.chap; g.save();
       if (!pon(i)) ruta();
     },

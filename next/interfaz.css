@@ -115,7 +115,11 @@ body.nxh #knob{border:1.5px solid rgba(255,255,255,.4)!important;background:rgba
 body.nxh #radarw{opacity:.94}
 body.nxh #radar{border:0!important;border-radius:9px!important;box-shadow:0 2px 10px rgba(0,0,0,.4)!important;opacity:.88}
 #nxV{display:flex;gap:4px;margin-top:5px;width:252px}#nxV #hp,#nxV #hun48{box-sizing:border-box;flex:1 1 0;width:auto!important;min-width:0;height:6px!important;margin:0!important;border:0!important;border-radius:3px!important;background:rgba(0,0,0,.5)!important;overflow:hidden}#nxV #hp{flex-grow:1.6}
-#nxV #hp i{background:#7fd08a!important}body.floja #nxV #hp i{background:#ff5b4a!important}
+/* la vida se lee de un vistazo: barra gorda, corazón y número; el hambre solo cuando aprieta */
+#nxV #hp{position:relative;height:18px!important;border-radius:6px!important;background:rgba(0,0,0,.62)!important;box-shadow:0 0 0 1.500px rgba(255,255,255,.45)}#nxV #hp i{display:block;height:100%;background:#2fae4d!important}body.floja #nxV #hp i{background:#e0352b!important}
+#nxV #hp::before{content:"";position:absolute;left:6px;top:3px;width:13px;height:12px;background:#fff;-webkit-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 22'%3E%3Cpath d='M12 21 2.500 11.500a6 6 0 0 1 9.500-7.200 6 6 0 0 1 9.500 7.200z'/%3E%3C/svg%3E") center/contain no-repeat;mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 22'%3E%3Cpath d='M12 21 2.500 11.500a6 6 0 0 1 9.500-7.200 6 6 0 0 1 9.500 7.200z'/%3E%3C/svg%3E") center/contain no-repeat;z-index:1}
+body.incar #nxV #hp::before{-webkit-mask-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 22'%3E%3Cpath d='M2 12l3-7h14l3 7v7h-4v-3H6v3H2z'/%3E%3C/svg%3E");mask-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 22'%3E%3Cpath d='M2 12l3-7h14l3 7v7h-4v-3H6v3H2z'/%3E%3C/svg%3E")}
+#nxV #hp::after{content:attr(data-v);position:absolute;left:25px;top:0;font:700 15px/18px "Barlow Condensed","Arial Narrow",sans-serif;color:#fff;text-shadow:0 1px 2px #000}body:not(.hambre) #nxV #hun48{display:none}#nxV{align-items:center}
 body.nxh #street,body.nxh #place{opacity:0;transition:opacity .5s}body.ve-calle #street,body.ve-calle #place{opacity:1}
 body.nxh #mis:not(:empty){background:none!important;padding:0!important;border:0!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important;text-shadow:0 1px 3px #000,0 0 8px rgba(0,0,0,.6)}
 body.nxh #mis .t,body.nxh #mis .st{max-height:40px;overflow:hidden;transition:max-height .4s,opacity .4s;color:#ffd9a0!important}body.nxh:not(.ve-mision) #mis .t,body.nxh:not(.ve-mision) #mis .st{max-height:0;opacity:0;margin:0!important}
@@ -141,7 +145,7 @@ body.nxh:not(.touch) #speed{bottom:26px}
 
 /* móvil: el sitio de los botones de jugar está en next/tactil.js */
 body.nxh.touch #radarw{top:max(12px,env(safe-area-inset-top))!important;left:max(12px,env(safe-area-inset-left))!important;flex-direction:column!important}
-body.nxh.touch #radar{order:1}body.nxh.touch #nxV{order:2;width:112px}body.nxh.touch #street{order:3;margin-top:5px!important}body.nxh.touch #place{order:4;margin:1px 0 0!important}
+body.nxh.touch #radar{order:1}body.nxh.touch #nxV{order:2;width:150px}body.nxh.touch #street{order:3;margin-top:5px!important}body.nxh.touch #place{order:4;margin:1px 0 0!important}
 body.nxh.touch #menu{left:auto!important;right:max(8px,env(safe-area-inset-right))!important;top:max(8px,env(safe-area-inset-top))!important}
 body.nxh.touch #menu #mTog{width:44px;height:44px;margin-left:auto;background:none!important;border:0!important;filter:var(--so);color:#fff!important}
 body.nxh.touch.menuopen #menu #mTog{justify-self:end}
