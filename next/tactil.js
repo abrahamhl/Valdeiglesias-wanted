@@ -66,6 +66,8 @@ export function creaTactil(g, op, clase) {
   return {
     /** Mandos de vuelo a partir del joystick y los pedales. gas: lo que ya pide el juego, con el teclado incluido. */
     vuela(c, gas) { const pedal = M.ped.gas - M.ped.brk, tecla = lim(gas - pedal, -1, 1), v = vuelo(clase(c), M.joy.y, pedal, op.arribaSube === true); v.gas = lim(v.gas + tecla, -1, 1); return v; },
+    /** La palanca de subir o bajar, de -1 a 1. */
+    palanca() { const c = g.player.car; return c?.aire ? vuelo(clase(c), M.joy.y, 0, op.arribaSube === true).mando : 0; },
     antes() {
       const c = g.player.car; if (c !== antes) { antes = c; suelta(); corre(false); const k = c?.aire && !c.tren ? clase(c) : ''; if (k !== tipo) { tipo = k; B.classList.toggle('nxPlanea', k === 'delta'); B.classList.toggle('nxRotor', k === 'rotor'); } B.classList.toggle('nxArma', !!k && ['heli', 'caza', 'guerra', 'hidro'].includes(c.tipo)); }
     },

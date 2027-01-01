@@ -1,5 +1,6 @@
 // Los coches de la calle: 27 modelos (CC BY, ver CREDITOS.md) con ruedas que giran, volante, luces, interior y dos puertas.
 // El juego fabrica y mueve sus coches como siempre; aquí se les cambia la carrocería, y se mueven sus piezas (subir y bajar está en robo.js).
+import { esLibrea, pinta } from './libreas.js';
 import { VOLANTE, arrima } from './volante.js';
 import { ACABADOS, DE_SERIE } from './taller.js';
 import { viste as yermo } from './yermo.js';
@@ -70,9 +71,11 @@ export function creaFlota(g, op) {
     if (gc) { x.fillStyle = A; x.fillRect(0, 768, 215, 384); } for (const [X, t, px, c, w] of [[130, gc ? 'GUARDIA CIVIL' : 'POLICÍA', 62, gc ? '#fff' : A, 250], [600, gc ? 'GC 28' : 'PL 07', 100, A, 260]]) { x.save(); x.translate(X, 960); x.rotate(-Math.PI / 2); letra(t, 0, 0, px, c, w); x.restore(); } // capó y techo
     const t = new T.CanvasTexture(cv); t.colorSpace = T.SRGBColorSpace; t.anisotropy = op.directo ? 2 : 8; document.fonts?.load('900 40px "Barlow Condensed"').then(() => { }); return libreas[k] = t;
   }
-  function material(e, color, vidrio, servicio = null) {
+  /** La misma chapa, pero con un vinilo entero por encima. Cada combinación se pinta una vez. */
+  const vestidos = new Map(); function vestido(m, n) { const k = [m.vin, m.pint, m.vcol, n].join('|'); let t = vestidos.get(k); if (!t) { t = new T.CanvasTexture(pinta(m.vin, m.pint || '#d9d9d2', m.vcol || '#ffd23f', n)); t.colorSpace = T.SRGBColorSpace; t.anisotropy = op.directo ? 2 : 8; vestidos.set(k, t); if (vestidos.size > 6) { const [k0, t0] = vestidos.entries().next().value; t0.dispose(); vestidos.delete(k0); } } return t; }
+  function material(e, color, vidrio, servicio = null, previo = null) {
     const mc = g.matCar, comun = { map: e.mapa, vertexColors: true, transparent: vidrio, opacity: vidrio ? .5 : 1, depthWrite: !vidrio, side: vidrio ? T.DoubleSide : T.FrontSide }, simple = op.directo, m = simple ? new T.MeshLambertMaterial(comun) : new T.MeshStandardMaterial({ map: e.mapa, vertexColors: true, roughness: vidrio ? .06 : .7, metalness: 0, envMap: mc.envMap, envMapIntensity: mc.envMapIntensity, transparent: vidrio, opacity: vidrio ? .5 : 1, depthWrite: !vidrio, side: vidrio ? T.DoubleSide : T.FrontSide });
-    const u = m.userData.u = { nxEje: e.uEje, nxBis: e.uBis, nxMov: { value: new T.Vector4(0, 0, 0, 0) }, nxPint: { value: new T.Color(color) }, nxLuz: { value: new T.Vector3(0, 0, 1) }, nxRu: { value: new T.Vector4(1, 0, 0, 0) }, nxLl: { value: new T.Vector4(0, 0, 0, 0) }, nxAc: { value: new T.Vector3(.24, .18, 0) }, nxVi: { value: new T.Vector4(0, 0, 0, 0) }, nxRo: { value: new T.Vector2(0, 0) }, nxDi: e.uDi, nxAl: { value: 0 } }; if (servicio) { u.nxLb = { value: librea(servicio === 'gc') }; u.nxLg = { value: new T.Vector2(e.largo, e.alto) }; }
+    const u = m.userData.u = previo ?? { nxEje: e.uEje, nxBis: e.uBis, nxMov: { value: new T.Vector4(0, 0, 0, 0) }, nxPint: { value: new T.Color(color) }, nxLuz: { value: new T.Vector3(0, 0, 1) }, nxRu: { value: new T.Vector4(1, 0, 0, 0) }, nxLl: { value: new T.Vector4(0, 0, 0, 0) }, nxAc: { value: new T.Vector3(.24, .18, 0) }, nxVi: { value: new T.Vector4(0, 0, 0, 0) }, nxRo: { value: new T.Vector2(0, 0) }, nxDi: e.uDi, nxAl: { value: 0 } }; if (servicio) { u.nxLb = { value: servicio.isTexture ? servicio : librea(servicio === 'gc') }; u.nxLg = { value: new T.Vector2(e.largo, e.alto) }; }
     m.onBeforeCompile = (sh) => {
       Object.assign(sh.uniforms, u);
       sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\n' + VERT).replace('#include <beginnormal_vertex>', '#include <beginnormal_vertex>\nnxPieza(); objectNormal=nxM*objectNormal;').replace('#include <begin_vertex>', '#include <begin_vertex>\ntransformed-=nxC; if(nxR>.5) transformed.yz*=nxRu.x; transformed=nxM*transformed+nxC; if(nxR>.5){ transformed.x+=nxRu.y*sign(nxC.x); transformed.y+=nxC.y*(nxRu.x-1.); } else transformed.y+=nxRu.w; if(nxRt>.5) transformed=vec3(0.,.4,0.);');
@@ -106,6 +109,7 @@ float nxVinilo(vec3 p,float t){ float x=abs(p.x),z=p.z/nxDi.z,y=p.y/nxDi.y;
   function monta(c, m) {
     const F = c.nxF; if (!F || !m) return; const e = F.e, u = F.mat.userData.u, q = JSON.stringify(m); if (F.montado === q) return; F.montado = q;
     if (m.pint) { F.look[1] = m.pint; u.nxPint.value.set(m.pint); } u.nxAc.value.set(...(ACABADOS[m.acab] ?? ACABADOS.brillo)); const co = new T.Color(m.vcol || '#ffffff'); u.nxVi.value.set(co.r, co.g, co.b, m.vin || 0);
+    { const v = esLibrea(m.vin), M0 = F.lisa ?? F.mat; if (v) { const tx = vestido({ ...m, pint: m.pint || F.look[1] }, (m.placa ?? '').replace(/\D/g, '').slice(0, 2) || '28'); if (!F.lisa) { F.lisa = F.mat; F.mat = material(e, F.look[1], false, tx, u); c.mesh.traverse((o) => { if (o.material === F.lisa) o.material = F.mat; }); } else u.nxLb.value = tx; } else if (F.lisa) { const q0 = F.mat; c.mesh.traverse((o) => { if (o.material === q0) o.material = M0; }); F.mat = M0; F.lisa = null; const S1 = window.STREET.mats, i = S1.indexOf(q0); if (i >= 0) S1.splice(i, 1); q0.dispose(); } }
     if (m.llanta) { co.set(m.llanta); u.nxLl.value.set(co.r, co.g, co.b, 1); } else u.nxLl.value.set(0, 0, 0, 0);
     const baja = [.12, 0, -.055, -.095][(m.alto ?? 0) + 1]; u.nxRu.value.set(1 + .06 * (m.talla || 0), .035 * (m.via || 0), .06 * (m.caida || 0), baja); F.tinte = [.5, .74, .94][m.cris || 0]; if (F.vid) F.vid.material.opacity = F.tinte;
     F.tubos = null; if (F.kit) { c.mesh.remove(F.kit); F.kit.traverse((o) => o.geometry?.dispose()); } const G = F.kit = new T.Group(), L = e.largo, W = e.ancho; G.position.y = baja; G.userData.nx = 1;
@@ -172,7 +176,7 @@ float nxVinilo(vec3 p,float t){ float x=abs(p.x),z=p.z/nxDi.z,y=p.y/nxDi.y;
     const G = F.kit = new T.Group(); G.userData.nx = 1; const y = F.e.alto; caja(G, 1.1, .1, .24, 0, y + .05, -.1); c.mesh.add(G);
     if (c.lA) { c.realTop = y + .09; c.lA.parent.position.y = c.realTop; c.lA.parent.position.z = -.1; for (const l of [c.lA, c.lB]) l.scale.set(.42, .1, .22); c.lA.position.x = -.3; c.lB.position.x = .3; }
   }
-  function suelta(c) { const F = c.nxF; if (!F) return; if (F.kit) c.mesh.remove(F.kit); if (F.vid) { c.mesh.remove(F.vid); quitaMat(F.vid.material); } quitaMat(F.mat); vivos.delete(c); c.nxF = null; }
+  function suelta(c) { const F = c.nxF; if (!F) return; if (F.kit) c.mesh.remove(F.kit); if (F.vid) { c.mesh.remove(F.vid); quitaMat(F.vid.material); } quitaMat(F.mat); if (F.lisa) quitaMat(F.lisa); vivos.delete(c); c.nxF = null; }
 
   function anima(c, F, cam, dt, noche, bollo) {
     const me = c.mesh, u = F.mat.userData.u, d = me.visible ? L.copy(me.position).distanceTo(cam.position) : 1e9; if (d > 260) return;

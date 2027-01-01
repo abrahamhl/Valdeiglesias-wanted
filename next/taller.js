@@ -1,21 +1,23 @@
 // Taller de personalización: el coche gira en un plató y se prueba todo antes de pagar.
 // Lo que se monta se guarda con el coche (S.cars[…].mods.nx) y cambia de verdad cómo corre, agarra y frena. Y el nitro.
+import { LIBREAS } from './libreas.js';
+import { CORAZONES } from './brio.js';
 import { YERMO, lastre } from './yermo.js';
 const T = window.THREE;
-export const DE_SERIE = { pint: null, acab: 'brillo', vin: 0, vcol: '#f2f2ee', llanta: null, talla: 0, via: 0, caida: 0, alto: 0, aler: 0, kit: 0, cris: 0, neon: null, placa: null, motor: 0, turbo: 0, gomas: 0, frenos: 0, nitro: 0, esc: 0, bajo: 0, cent: 0, libre: 0, blin: 0, arie: 0, jaula: 0, chim: 0, firma: null, fcol: '#f2f2ee' };
+export const DE_SERIE = { pint: null, acab: 'brillo', vin: 0, vcol: '#f2f2ee', llanta: null, talla: 0, via: 0, caida: 0, alto: 0, aler: 0, kit: 0, cris: 0, neon: null, placa: null, cor: 0, motor: 0, turbo: 0, gomas: 0, frenos: 0, nitro: 0, esc: 0, bajo: 0, cent: 0, libre: 0, blin: 0, arie: 0, jaula: 0, chim: 0, firma: null, fcol: '#f2f2ee' };
 export const ACABADOS = { brillo: [.24, .18, 0], mate: [.85, 0, 0], metal: [.3, .75, 0], perla: [.22, .35, 1], cromo: [.06, 1, 0] };
 const COLORES = ['#e6e6e1', '#1b1b1d', '#6c7176', '#b8140f', '#ff4a12', '#ffb400', '#ffe21f', '#5fc21e', '#0c6b3c', '#00a7b5', '#1469d6', '#13255c', '#6a25b8', '#e0218a', '#7a4a26', '#c9a227'];
 /** Qué se puede montar: [clave, título, tipo, opciones [valor, nombre, precio]] por pestañas. */
 export const PIEZAS = {
   Pintura: [['pint', 'Color', 'color', 200], ['acab', 'Acabado', 'lista', [['brillo', 'Brillo', 0], ['metal', 'Metalizado', 150], ['mate', 'Mate', 250], ['perla', 'Perlado', 400], ['cromo', 'Cromo', 900]]]],
-  Vinilos: [['vin', 'Diseño', 'lista', [[0, 'Sin vinilo', 0], [1, 'Doble raya', 120], [2, 'Raya lateral', 100], [3, 'Bicolor', 180], [4, 'Llamas', 260], [5, 'Cuadros', 220], [6, 'Zarpazo', 240], [7, 'Ismajaki.com Pro', 480], [8, 'Ismajaki.com Oro', 950]]], ['vcol', 'Color del vinilo', 'color', 40]],
+  Vinilos: [['vin', 'Diseño', 'lista', [[0, 'Sin vinilo', 0], [1, 'Doble raya', 120], [2, 'Raya lateral', 100], [3, 'Bicolor', 180], [4, 'Llamas', 260], [5, 'Cuadros', 220], [6, 'Zarpazo', 240], [7, 'Ismajaki.com Pro', 480], [8, 'Ismajaki.com Oro', 950], ...Object.entries(LIBREAS).map(([v, [n, p]]) => [+v, n, p])]], ['vcol', 'Color del vinilo', 'color', 40]],
   Ruedas: [['llanta', 'Color de llanta', 'color', 180], ['talla', 'Tamaño', 'lista', [[0, 'De serie', 0], [1, '+1 pulgada', 300], [2, '+2 pulgadas', 550]]], ['via', 'Ancho de vía', 'lista', [[0, 'De serie', 0], [1, 'Separadores', 150], [2, 'Ancho total', 320]]], ['caida', 'Caída', 'lista', [[0, 'Recta', 0], [1, 'Deportiva', 90], [2, 'Extrema', 160]]]],
   Carrocería: [['alto', 'Suspensión', 'lista', [[0, 'De serie', 0], [1, 'Rebajada', 250], [2, 'A ras de suelo', 600], [-1, 'Elevada', 300]]], ['aler', 'Alerón', 'lista', [[0, 'Ninguno', 0], [1, 'Labio', 150], [2, 'Deportivo', 350], [3, 'De competición', 700], [4, 'Doble plano', 950]]], ['kit', 'Kit de carrocería', 'lista', [[0, 'De serie', 0], [1, 'Faldones', 400], [2, 'Faldones y labio', 750]]]],
   Luces: [['neon', 'Neón', 'color', 300, true], ['cris', 'Cristales', 'lista', [[0, 'De serie', 0], [1, 'Tintados', 120], [2, 'Negros', 200]]], ['placa', 'Matrícula', 'texto', 90]],
   Yermo: YERMO,
   Escape: [['esc', 'Tubo de escape', 'lista', [[0, 'De serie', 0], [1, 'Doble salida', 350], [2, 'Cañón ancho', 600], [3, 'Doble cañón de titanio', 1200], [4, 'Cuádruple', 1800], [5, 'Lateral', 1500]]]],
   Sonido: [['bajo', 'Equipo de graves', 'lista', [[0, 'De serie', 0], [1, 'Subwoofer', 700], [2, 'Doble de 15 pulgadas', 1700], [3, 'Muro de graves', 3600]]]],
-  Motor: [['motor', 'Motor', 'lista', [[0, 'De serie', 0], [1, 'Admisión', 600], [2, 'Preparado', 1400], [3, 'De carreras', 3200]]], ['turbo', 'Turbo', 'lista', [[0, 'No lleva', 0], [1, 'Baja presión', 800], [2, 'Alta presión', 1900], [3, 'Doble turbo', 3600]]], ['gomas', 'Neumáticos', 'lista', [[0, 'De calle', 0], [1, 'Deportivos', 350], [2, 'Semilisos', 900]]], ['frenos', 'Frenos', 'lista', [[0, 'De serie', 0], [1, 'Ventilados', 300], [2, 'Cerámicos', 1100]]], ['nitro', 'Nitro', 'lista', [[0, 'No lleva', 0], [1, 'Botella', 900], [2, 'Doble botella', 1800], [3, 'Inyección directa', 3500]]]],
+  Motor: [['cor', 'Qué motor lleva', 'lista', CORAZONES.map(([v, , n, p]) => [v, n, p])], ['motor', 'Motor', 'lista', [[0, 'De serie', 0], [1, 'Admisión', 600], [2, 'Preparado', 1400], [3, 'De carreras', 3200]]], ['turbo', 'Turbo', 'lista', [[0, 'No lleva', 0], [1, 'Baja presión', 800], [2, 'Alta presión', 1900], [3, 'Doble turbo', 3600]]], ['gomas', 'Neumáticos', 'lista', [[0, 'De calle', 0], [1, 'Deportivos', 350], [2, 'Semilisos', 900]]], ['frenos', 'Frenos', 'lista', [[0, 'De serie', 0], [1, 'Ventilados', 300], [2, 'Cerámicos', 1100]]], ['nitro', 'Nitro', 'lista', [[0, 'No lleva', 0], [1, 'Botella', 900], [2, 'Doble botella', 1800], [3, 'Inyección directa', 3500]]]],
 };
 /** Solo en el taller clandestino: corre y suena más, pero la Guardia Civil lo reconoce por la calle. */
 export const ILEGAL = { Ilegal: [['cent', 'Centralita', 'lista', [[0, 'Legal', 0], [1, 'Trucada', 900], [2, 'Sin límite', 2400]]], ['libre', 'Escape', 'lista', [[0, 'Con silencioso', 0], [1, 'Sin silencioso', 450], [2, 'Escape libre', 1100]]]] };
@@ -26,7 +28,7 @@ export function precio(antes, ahora) {
   return t;
 }
 /** Cuánto mejora el coche: multiplicadores de aceleración, velocidad punta, agarre y frenada. */
-export const mejora = (m) => { const P = lastre(m); return { acc: P.acc * (1 + .12 * (m?.motor ?? 0) + .13 * (m?.turbo ?? 0) + (m?.esc ? .03 : 0) + .11 * (m?.cent ?? 0) + .02 * (m?.libre ?? 0)), max: P.max * (1 + .07 * (m?.motor ?? 0) + .035 * (m?.turbo ?? 0) + .05 * (m?.cent ?? 0)), agarre: 1 + .16 * (m?.gomas ?? 0) + (m?.alto > 0 ? .05 * m.alto : 0) + (m?.aler > 1 ? .04 * (m.aler - 1) : 0), freno: .35 * (m?.frenos ?? 0) }; };
+export const mejora = (m) => { const P = lastre(m); const [, , , , kA, kM] = CORAZONES[m?.cor ?? 0] ?? CORAZONES[0]; return { acc: P.acc * kA * (1 + .12 * (m?.motor ?? 0) + .13 * (m?.turbo ?? 0) + (m?.esc ? .03 : 0) + .11 * (m?.cent ?? 0) + .02 * (m?.libre ?? 0)), max: P.max * kM * (1 + .07 * (m?.motor ?? 0) + .035 * (m?.turbo ?? 0) + .05 * (m?.cent ?? 0)), agarre: 1 + .16 * (m?.gomas ?? 0) + (m?.alto > 0 ? .05 * m.alto : 0) + (m?.aler > 1 ? .04 * (m.aler - 1) : 0), freno: .35 * (m?.frenos ?? 0) }; };
 
 export function creaTaller(g, op, flota) {
   const C = document.createElement('div'); C.id = 'nxTa'; C.setAttribute('role', 'dialog'); C.setAttribute('aria-label', 'Taller'); document.body.append(C);

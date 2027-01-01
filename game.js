@@ -3125,6 +3125,7 @@ function readInput() {
   const k = c => keys[c] ? 1 : 0;
   inp.x = clamp(k('KeyD') + k('ArrowRight') - k('KeyA') - k('ArrowLeft') + touchX(), -1, 1);
   inp.y = clamp(k('KeyW') + k('ArrowUp') - k('KeyS') - k('ArrowDown') + touchY(), -1, 1);
+  inp.dos = !!(k('KeyW') + k('ArrowUp') + ped.gas && k('KeyS') + k('ArrowDown') + ped.brk); // freno y gas a la vez: hacer rueda
   inp.hand = (keys.Space && !!player.car) || tHand; inp.run = keys.ShiftLeft || keys.ShiftRight || tRun || tCorre;
   if (uiOpen()) { inp.x = inp.y = 0; inp.hand = !!player.car; }
 }
@@ -4928,12 +4929,12 @@ const skids = []; let skidI = 0, skidT = 0;
 function updSkids(dt) {
   const pc = player.car; if (!pc || pc.agua) return; skidT -= dt;
   const f0 = Math.sin(pc.yaw), f1 = Math.cos(pc.yaw), lat = Math.abs(pc.vx * -f1 + pc.vz * f0), sp = Math.hypot(pc.vx, pc.vz);
-  const sliding = (inp.hand && sp > 6) || lat > 3.2 || (inp.y < -.5 && pc.fw > 12);
+  const sliding = (pc.pat > .25 && inp.y >= 0) || (inp.hand && sp > 6) || lat > 3.2 || (inp.y < -.5 && pc.fw > 12);
   if (!sliding || skidT > 0) return; skidT = .045;
   for (const side of [-.8, .8]) {
     const x = pc.x - f0 * 1.3 - f1 * side, z = pc.z - f1 * 1.3 + f0 * side;
     let m = skids[skidI]; if (!m) { m = new THREE.Mesh(skidGeo, skidMat); scene.add(m); skids[skidI] = m; }
-    m.position.set(x, hgt(x, z) + .36, z); m.rotation.y = Math.atan2(pc.vx, pc.vz); skidI = (skidI + 1) % 400;
+    m.position.set(x, hgt(x, z) + .36, z); m.rotation.y = sp > 2 ? Math.atan2(pc.vx, pc.vz) : pc.yaw; skidI = (skidI + 1) % 400;
   }
   if (sp > 9 && Math.random() < .5) puff(smokeMat, pc.x - f0 * 1.6, hgt(pc.x, pc.z) + .4, pc.z - f1 * 1.6, 1, { s0: .5, s1: 1, vy0: .2, vy1: .8, life: .9, spread: .6 });
 }
