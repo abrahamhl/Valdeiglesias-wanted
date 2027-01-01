@@ -27,7 +27,7 @@ export const sabe = (o, t) => o.st === 'c' || o.st === 'r' && o.gps && t < o.has
 
 const ESCONDITES = ['pantano', 'pelayos', 'estacion', 'barrio', 'piscina', 'penon', 'toros', 'chopera', 'cristo', 'campillo', 'nave', 'valley', 'supeco'];
 /** ¿Está en casa? En la mansión o en un terreno tuyo no te lo roban. */
-const CASA = { x: 490, z: 1690 };
+const CASA = { x: 260, z: 480 };
 export function creaCoche(g, op, { prog, extra }) {
   void op; const S = g.S, p = g.player, euros = (n) => Math.round(n).toLocaleString('es-ES') + ' €', logro = (k, n) => window.__next?.logros?.apunta(k, n); let ref = null, D = sana(), t = 0, tR = 0, fuerza = false, ladrones = [], de = '', tG = 0, puertas = false;
   const carga = () => { const n = prog.nx(); if (n.coche !== ref || !ref) ref = D = n.coche = sana(n.coche); return D; }, nom = (id) => S.cars[id]?.n ?? 'coche', vivo = (id) => g.cars.find((c) => c.ownId === id && !c.burnt), ficha = (id) => D.L[id] ??= { st: 'g', gps: 0, ala: 0 };

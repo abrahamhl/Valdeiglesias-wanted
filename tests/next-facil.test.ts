@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest';
 // @ts-expect-error los módulos de Next son JavaScript sin tipos
 import { FACIL, PASOS, despierta, migas } from '../next/facil.js';
+// @ts-expect-error los módulos de Next son JavaScript sin tipos
+import { muda } from '../next/ultimo.js';
 
 describe('pantalla sencilla', () => {
   it('ningún botón pisa a otro, caben en un móvil pequeño y todos se aciertan con el pulgar', () => {
@@ -23,4 +25,8 @@ describe('flechas del suelo', () => {
     for (let i = 1; i < L.length; i++) expect(Math.abs(L[i][0] - L[i - 1][0]) + Math.abs(L[i][1] - L[i - 1][1])).toBeCloseTo(3); expect(L[6][2]).toBeCloseTo(Math.PI / 2); expect(L[6][0]).toBeLessThanOrEqual(10);
   });
   it('sin camino, sin flechas', () => { expect(migas(null, 1, 2, 5)).toEqual([]); expect(migas([{ x: 1, z: 1 }], 1, 2, 5)).toEqual([]); });
+});
+
+describe('la casa, cerca del pueblo', () => {
+  it('quien guardó junto a la mansión vieja aparece junto a la nueva, y los demás donde estaban', () => { expect(muda({ x: 450, z: 1698, yaw: 1 })).toEqual({ x: 220, z: 488, yaw: 1 }); expect(muda({ x: 0, z: 0, yaw: 0 })).toEqual({ x: 0, z: 0, yaw: 0 }); expect(muda(null)).toBeNull(); });
 });

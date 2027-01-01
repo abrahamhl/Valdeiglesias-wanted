@@ -2,7 +2,7 @@
 
 /** Terrenos de verdad, libres y junto a su calle. yaw: hacia dónde mira la entrada; w y d: ancho y fondo en metros. */
 export const PARCELAS = [
-  { id: 'primera', n: 'Tu primera parcela', calle: 'Camino de la Dehesa', x: 566, z: 1697, yaw: -2.8, w: 20, d: 16, precio: 2500, nivel: 1 },
+  { id: 'primera', n: 'Tu primera parcela', calle: 'Camino trasero de la mansión', x: 336, z: 487, yaw: -2.8, w: 20, d: 16, precio: 2500, nivel: 1 },
   { id: 'solar', n: 'Solar de la Estación', calle: 'Avenida del Ferrocarril', x: 162.2, z: -311.3, yaw: 1.587, w: 16, d: 14, precio: 4000, nivel: 1 },
   { id: 'casa', n: 'Parcela de las afueras', calle: 'Calle Falla Caputxins', x: 453.1, z: -57.6, yaw: -.195, w: 22, d: 20, precio: 14000, nivel: 3 },
   { id: 'chalet', n: 'Parcela del chalet', calle: 'Avenida de la Constitución', x: -392.4, z: 423.5, yaw: -3.124, w: 30, d: 26, precio: 32000, nivel: 5 },
