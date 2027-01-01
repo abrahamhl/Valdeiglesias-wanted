@@ -93,7 +93,7 @@ export function creaGuerrilla(g, op, { prog, arsenal, bandas, salas, comarca, ex
   function busca() { // lo que hay a mano
     let m = null, md = 2.7; const mira = (d, o) => { if (d < md) { md = d; m = o; } };
     for (const v of V) mira(Math.hypot(v.x - p.x, v.z - p.z) - .8, { t: v.k, id: v.id, x: v.x, z: v.z });
-    for (let i = 0, L = g.TSP; i < L.length; i++) { const a = L[i], dx = a.x - p.x, dz = a.z - p.z; if (dx > 3 || dx < -3 || dz > 3 || dz < -3) continue; const id = 'a' + Math.round(a.x) + ',' + Math.round(a.z); if (gastado.get(id) !== S.dayN) mira(Math.hypot(dx, dz), { t: 'arbol', id, x: a.x, z: a.z }); }
+    for (let i = 0, L = g.TSP; i < L.length; i++) { const a = L[i], dx = a.x - p.x, dz = a.z - p.z; if (dx > 3 || dx < -3 || dz > 3 || dz < -3 || a.y < p.y - 40) continue; const id = 'a' + Math.round(a.x) + ',' + Math.round(a.z); if (gastado.get(id) !== S.dayN) mira(Math.hypot(dx, dz), { t: 'arbol', id, x: a.x, z: a.z }); }
     for (const c of g.cars) if (c.burnt && !c.pelado) mira(Math.hypot(c.x - p.x, c.z - p.z) - 1.6, { t: 'coche', c, x: c.x, z: c.z }); for (const f of fuentes) { const o = f(); if (o) mira(Math.hypot(o.x - p.x, o.z - p.z), o); } return m;
   }
   /** Otros sitios de donde sacar material (la cantera). */ const fuentes = [], echa = (k, n, o, y = 1) => { const s = window.__next?.suelto, dx = p.x - o.x, dz = p.z - o.z, l = Math.hypot(dx, dz) || 1; n = Math.round(n * (1 + lleva.mas / 100)); if (s) s.tira(k, n, o.x + dx / l * .5, g.hgt(o.x, o.z) + y, o.z + dz / l * .5, dx / l, dz / l, 1.5, 2); else coge({ [k]: n }); };
