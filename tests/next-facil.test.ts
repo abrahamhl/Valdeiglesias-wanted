@@ -3,6 +3,8 @@ import { describe, expect, it } from 'vitest';
 import { FACIL, PASOS, despierta, migas } from '../next/facil.js';
 // @ts-expect-error los módulos de Next son JavaScript sin tipos
 import { muda } from '../next/ultimo.js';
+// @ts-expect-error los módulos de Next son JavaScript sin tipos
+import { IMAN, vuelo } from '../next/suelto.js';
 
 describe('pantalla sencilla', () => {
   it('ningún botón pisa a otro, caben en un móvil pequeño y todos se aciertan con el pulgar', () => {
@@ -29,4 +31,9 @@ describe('flechas del suelo', () => {
 
 describe('la casa, cerca del pueblo', () => {
   it('quien guardó junto a la mansión vieja aparece junto a la nueva, y los demás donde estaban', () => { expect(muda({ x: 450, z: 1698, yaw: 1 })).toEqual({ x: 220, z: 488, yaw: 1 }); expect(muda({ x: 0, z: 0, yaw: 0 })).toEqual({ x: 0, z: 0, yaw: 0 }); expect(muda(null)).toBeNull(); });
+});
+
+describe('el botín viene hacia ti', () => {
+  it('de cerca, no desde la otra acera', () => { expect(IMAN.pie).toBeGreaterThan(2.5); expect(IMAN.coche).toBeLessThan(6); });
+  it('sale de donde está, hace un arco y acaba en la mano sin dar marcha atrás', () => { expect(vuelo(0)).toEqual([0, 0]); const [a, s] = vuelo(1); expect(a).toBeCloseTo(1); expect(s).toBeCloseTo(0); expect(vuelo(.5)[1]).toBeGreaterThan(.5); for (let u = 0, q = -1; u <= 1; u += .05) { const v = vuelo(u)[0]; expect(v).toBeGreaterThan(q); q = v; } });
 });
