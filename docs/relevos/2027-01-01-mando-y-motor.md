@@ -11,8 +11,10 @@ Auditar el juego, seguir un plan y dejarlo jugable de verdad, con Steam como met
 - Primeros capítulos: los fallos los encontró `scripts/juega.mjs`, que empieza de cero solo con los mandos. El peor: la primera misión podía no arrancar nunca si llegabas en coche.
 - Xbox 360: juego propio en C (`xbox360/LEEME.md`).
 - Informe de Steam y de lo legal: `docs/steam.md`.
+- Con el jugador automático se han superado los capítulos 1 a 5. Del 6 en adelante no está comprobado jugando.
 
 ## Qué falta, en orden
+0. Seguir con `node scripts/juega.mjs 30 --cap=5 --rastro` y arreglar lo que salga, capítulo a capítulo.
 1. Probar en aparatos de verdad: móvil, mando y Xbox 360. Nada de eso se ha podido probar aquí.
 2. Lo legal de `docs/steam.md`: acuerdo entre los tres autores, licencia, coches que recuerdan a modelos reales.
 3. Said: publicar las reglas de la base de datos.

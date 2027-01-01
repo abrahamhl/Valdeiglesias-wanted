@@ -415,7 +415,8 @@ Pensado para quien no ha jugado nunca: pocos botones, una cosa cada vez y siempr
 - **Primeros capítulos**, ajustados con el jugador automático:
   - Sin emboscadas al azar (`stepGate` en `game.js`) hasta el tercero ni ataques de otros pueblos (`frente.js`) hasta el cuarto.
   - Daño a la mitad en los cinco primeros y un tercio menos en los dos siguientes (`perdona` en `facil.js`); la mitad más de tiempo en los cuatro primeros.
-  - En la primera pelea no acude la policía por los golpes (`estrellas` en `ley.js`). Los rivales rodean también las paredes de cerca (`tapado50`).
+  - En las peleas de los seis primeros capítulos no acude la policía por los golpes, ni suben las estrellas al huir (`estrellas` en `ley.js`); son cuatro rivales como mucho y se huye con dos estrellas. Al empezar una huida, hasta el octavo: 12 s de ventaja y vida a 70 como poco (`beginStep`).
+  - El puñetazo elige primero a quien te pega, no al amigo de en medio. Subido a un coche ya no eres intocable. Los rivales rodean también las paredes de cerca (`tapado50`).
   - El avance de capítulo se guarda al acabar la misión, no al final de la escena (`storyMk.escena`).
   - El GPS marca solo el capítulo siguiente, y el círculo de la misión es mayor si llegas en coche (`EN_COCHE` en `faro.js`).
 - **Coche encajado** (`salida.js`): si pisas y no sales del sitio, vuelve a la calle. Hacer rueda o esperar parado no cuenta.

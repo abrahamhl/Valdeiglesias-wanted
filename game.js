@@ -1954,7 +1954,7 @@ function playerPunch() {
   for (const o of [...brawlers, ...peds, ...charList()]) {
     if (o.st === 'down' || o.knock > 0 || (o.room || null) !== (S.inside || null)) continue;
     const dx = o.x - player.x, dz = o.z - player.z, d = Math.hypot(dx, dz);
-    const sc = d - ((dx * f0 + dz * f1) / (d || 1)) * .6;
+    const sc = d - ((dx * f0 + dz * f1) / (d || 1)) * .6 - (o.st === 'fight' || o.gang && !o.ally ? 3 : 0) + (o.isChar ? 3 : 0); // primero quien te está pegando; un amigo que pasa por en medio, el último
     if (d < ((WEAP[S.eq] || {}).reach || 2.3) && sc < bd) { bd = sc; best = o; }
   }
   if (!best) { beep(70, .06, 'sine', .15); return; }
@@ -2006,7 +2006,7 @@ function updBrawlers(dt) {
     const calma = b.cop && window.__next?.patrulla?.paciente(b);
     if (player.car) sp = d > 3 ? 4 : 0;
     else if (calma) sp = b.quieto > 0 || d < 2.6 ? 0 : d > 7 ? 5 : 2.4; // vienen a hablar, no a pegar
-    else if (d > 1.15) sp = b.quieto > 0 ? 0 : (d > 6 ? (b.cop && window.__next?.ley ? 5.6 : 4.2) : 2.6) * (b.cop && S.grace > 0 ? .45 : 1);
+    else if (d > (player.y - hgt(player.x, player.z) > .8 ? 2.1 : 1.15)) sp = b.quieto > 0 ? 0 : (d > 6 ? (b.cop && window.__next?.ley ? 5.6 : 4.2) : 2.6) * (b.cop && S.grace > 0 ? .45 : 1);
     else if (b.cd <= 0 && S.over <= 0 && (window.__next?.golpeo?.turno() ?? true)) { b.cd = mr(.9, 1.5); b.punchT = .3; window.__next?.pelea?.pega(b); S.hp -= b.armed ? mr(10, 14) : mr(5, 9);
       if (b.cop && !b.mission && S.wanted > 0 && S.hp < 30) { doBust(); } player.x += dx / (d || 1) * .35; player.z += dz / (d || 1) * .35; camShake = .3; uiSnd('hurt'); }
     b.x += (Math.sin(b.yaw) * sp + b.vx) * dt; b.z += (Math.cos(b.yaw) * sp + b.vz) * dt; b.vx *= Math.exp(-6 * dt); b.vz *= Math.exp(-6 * dt);
@@ -3162,7 +3162,7 @@ function setWanted(w) {
   w = clamp(w, 0, 5); if (w > S.wanted) { const st = $('stars'); st.classList.add('flash'); setTimeout(() => st.classList.remove('flash'), 2500); }
   S.wanted = w; S.lost = 0; $('stars').innerHTML = '<b>' + STAR_SVG.repeat(w) + '</b>' + STAR_SVG.repeat(5 - w);
 }
-function crime(n, severe) { if (S.inside) return; if (window.__next && !severe && (S.chap || 0) < 3 && S.mission?.steps[S.step]?.gang) return; /* en la primera pelea de la historia no viene nadie más */ if (n > 0 && !severe && S.wanted === 0 && !policeSeen(player.x, player.z) && Math.random() > .22 + (S.gang || 0) * .004) return; setWanted(Math.max(S.wanted, Math.min(5, S.wanted + n))); if (n > 0 && Math.random() < .6) daperezPost(Math.floor(Math.random() * 5)); }
+function crime(n, severe) { if (S.inside) return; if (window.__next && !severe && (S.chap || 0) < 6 && S.mission?.steps[S.step]?.gang) return; /* en las primeras peleas de la historia no viene nadie más */ if (n > 0 && !severe && S.wanted === 0 && !policeSeen(player.x, player.z) && Math.random() > .22 + (S.gang || 0) * .004) return; setWanted(Math.max(S.wanted, Math.min(5, S.wanted + n))); if (n > 0 && Math.random() < .6) daperezPost(Math.floor(Math.random() * 5)); }
 const STAR_SVG = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.6l2.85 6.05 6.65.8-4.9 4.55 1.28 6.55L12 17.3l-5.88 3.25 1.28-6.55-4.9-4.55 6.65-.8z"/></svg>';
 function updMoney() { $('money').textContent = S.money.toLocaleString('es-ES') + ' €'; }
 
@@ -3215,10 +3215,10 @@ function beginStep() {
   const m = S.mission, st = m.steps[S.step];
   if (st.heat && Math.random() < st.heat) { setWanted(Math.max(S.wanted, st.heat >= 1 ? 2 : 1)); hint('¡La Guardia Civil sospecha algo!', 2.5); }
   if (st.custom) { S.tLeft = 0; st.custom.begin && st.custom.begin(st); }
-  else if (st.wanted) { setWanted(st.wanted); S.tLeft = 0; }
+  else if (st.wanted) { setWanted(window.__next && S.chap < 6 ? Math.min(2, st.wanted) : st.wanted); S.tLeft = 0; if (window.__next && S.chap < 8) { S.grace = 12; S.hp = Math.max(S.hp, 70); for (const b of brawlers) if (b.cop) b.quieto = 4; } } // sales de una pelea: ventaja para echar a correr
   else if (st.fight) { S.wave = 0; spawnWave(); S.tLeft = 0; }
   else if (st.fire) { startFire(); S.tLeft = 0; }
-  else if (st.gang) { S.tLeft = 0; const p = POI[st.at || 'chopera']; for (let i = 0; i < (st.n || 5); i++) { const b = newPelayero(p.x + mr(-12, 12), p.z + mr(-12, 12), i < 2 && !st.foe); b.mission = true; b.st = 'fight'; if (st.foe) foeLabel(b, st.foe); } banner(st.foe ? '¡SE LÍA!' : '¡LOS PELAYEROS!', st.foe ? st.foe + 's a la vista' : 'Vienen a por los de San Martín', 2); }
+  else if (st.gang) { S.tLeft = 0; const p = POI[st.at || 'chopera']; const cuantos = window.__next && m.story && S.chap < 6 ? Math.min(4, st.n || 5) : st.n || 5; /* se empieza con cuatro; la pelea grande llega luego */ for (let i = 0; i < cuantos; i++) { const b = newPelayero(p.x + mr(-12, 12), p.z + mr(-12, 12), i < 2 && !st.foe); b.mission = true; b.st = 'fight'; if (st.foe) foeLabel(b, st.foe); } banner(st.foe ? '¡SE LÍA!' : '¡LOS PELAYEROS!', st.foe ? st.foe + 's a la vista' : 'Vienen a por los de San Martín', 2); }
   else if (!m.race) { const t = target(); S.tLeft = Math.round((Math.hypot(t.x - player.x, t.z - player.z) * 1.5 / (window.__next ? 8.8 : 10) + 22) * (st.k || 1) * (window.__next && (S.chap || 0) < 4 ? 1.5 : 1)); /* al empezar, margen para equivocarse de calle */ }
   routeTimer = 0;
 }
