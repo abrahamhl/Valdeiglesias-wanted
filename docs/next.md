@@ -385,3 +385,20 @@ Edificios y piezas hechos en Blender, conducción sin saltos, puntería que enga
 - **Botín** (`despojo.js`, `icono.js`, `suelto.js`): lo que rompes y a quien tumbas suelta iconos en el suelo; los cuerpos se quedan; cada tipo de coche da un recambio distinto que se vende o paga un arreglo.
 - **Memoria**: `aprieta()` en `molde.js` y `aligera()` en `game.js` guardan normales en un byte y colores en dos. Mallas en Baja: de 308 a 289 MB.
 - **Ojo**: `atrezo-datos.js` llega después de empezar; `pieza()` da `null` hasta entonces. Lo que se añada debe tener plan B.
+
+## Más fácil, con hilo y con caminos (01-01, app 0.21.0)
+Pensado para quien no ha jugado nunca: pocos botones, una cosa cada vez y siempre algo que hacer.
+- **Pantalla fácil** (`facil.js`, `hud.js`, `interfaz.css`): botones con nombre, saltar el más grande, flechas en el suelo y cinco pasos para aprender. Al abrir el juego y al reaparecer sale una tarjeta con dónde estás y qué puedes hacer. Nunca más de una ayuda a la vez: las demás miran `facil.calma`.
+- **El camino** (`camino.js`): 11 pasos encadenados, de juntar madera al pico de nivel 3, que enlazan árboles, banco, cantera, base, trialera, tren, cofres hundidos y cueva. Es una sugerencia de esa tarjeta, no obliga, y cuenta lo que ya tengas hecho. Se guarda en `nx().cam`.
+- **Consejos** (`consejos.js`): según lo que te pasa, uno cada vez y una sola vez por partida (`nx().dicho`). `nx().con` es otra cosa: la gente que conoces.
+- **Láminas de carga** (`carga.js`): Ismajaki y tres más al azar. Se hacen con capturas del juego y `scripts/next-escenas.py`.
+- **Historia** (`mensajes.js`, `faro.js`): las llamadas han pasado a mensajes y la banda se conoce poco a poco. La misión principal se ve de lejos en naranja y empieza al quedarse un segundo en el círculo.
+- **Casa**: Ismajaki vive en (260, 480). `ultimo.js` muda las partidas que dormían en la vieja, y se aparece donde lo dejaste.
+- **Agua** (`nado.js`, `buceo.js`, `cueva.js`): nadar y bucear en todo el pantano, cofres hundidos y la cueva de la Encantada, que es inventada.
+- **Tren** (`tren.js`, `vagon.js`, `via.js`): locomotora de vapor, coches de madera por los que se anda, plataforma para subir el coche, revisor, cuatro viajeros y un maletín que buscar. Para en San Martín, Pelayos, la presa, el apeadero de Navas y el Cofio.
+  - Lo real: la línea Madrid–Villa del Prado–Almorox iba a tener un ramal hasta San Martín. Se hizo obra y hasta una inauguración con una locomotora traída por carretera, pero nunca llevó viajeros. Fuentes: [Spanish Railway](https://www.spanishrailway.com/ferrocarril-de-san-martin-de-valdeiglesias-al-valle-del-tietar/) y [A21](https://a21.es/el-sueno-del-tren-en-una-noche-de-verano/).
+  - Lo inventado: el tramo de la presa al Cofio, el apeadero de Navas y todos los personajes.
+- **Carreteras y monte** (`sendas.js`; asfalto en `game.js`, `TONO`): cada tipo con su tono, hitos, entradas al pueblo, pistas de tierra con roderas, matorral y tres trialeras de losas con un 4x4 aparcado abajo. Los turismos se frenan en la roca.
+- **Choques** (`collideCar` y choque entre coches en `game.js`, `trompo` en `fisica.js`): se dañan los dos, y un golpe fuera del centro los hace girar.
+- **Ritmo** (`ritmo.js`): si el móvil no llega a 60, se queda fijo en 30 en vez de ir a saltos.
+- **Ojo**: `flota.saca(n, color)` te sienta en el coche; para dejarlo aparcado, tercer parámetro a `true`. Un peatón sin calle (`seg` nulo) para el juego: usa `echar()`.

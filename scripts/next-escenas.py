@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Convierte capturas del juego en láminas de cómic para la pantalla de carga.
 
-uso: python3 scripts/laminas.py carpeta_de_capturas carpeta_de_salida
+uso: python3 scripts/next-escenas.py carpeta_de_capturas carpeta_de_salida
 Cada captura .png (1280x720) sale como .webp de 1120x630. Necesita Pillow y numpy.
 """
 import sys
