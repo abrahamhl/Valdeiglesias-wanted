@@ -1,14 +1,15 @@
 // Para quien no ha jugado nunca (y para quien viene de una consola): pocos botones y con su nombre debajo, una cosa cada vez, flechas en el
 // suelo hasta donde toca ir y, al reaparecer, una tarjeta que dice dónde estás y qué puedes hacer. Nadie se queda mirando un pueblo sin saber a dónde ir.
 import { MATS, NMAT } from './fortin.js';
-const ALTO = .4, T = globalThis.window?.THREE, gira = (a) => Math.atan2(Math.sin(a), Math.cos(a));
+import { pisador, senda } from './anda.js';
+const largo = (L) => L.reduce((a, q, i) => i ? a + Math.hypot(q.x - L[i - 1].x, q.z - L[i - 1].z) : 0, 0), ALTO = .4, T = globalThis.window?.THREE, gira = (a) => Math.atan2(Math.sin(a), Math.cos(a));
 /** Sitio de cada botón a pie, contado desde la esquina de abajo a la derecha: centro y tamaño. Saltar manda; disparar y apuntar solo salen con el arma en la mano. */
 export const FACIL = { bJump: [50, 50, 96], bPunch: [142, 44, 68], bWeap: [48, 138, 60], bRun: [218, 40, 56], aim49: [122, 124, 62], nxRec: [194, 108, 54] };
 /** Los pasos de aprender: [clave, texto en el móvil, texto en el ordenador, botón que se ilumina]. */
 export const PASOS = [
   ['anda', 'Pon el pulgar a la izquierda y arrástralo para andar', 'Anda con W, A, S y D', 'joy'], ['mira', 'Arrastra por la derecha para mirar alrededor', 'Mueve el ratón para mirar alrededor', ''],
   ['salta', 'Toca SALTAR', 'Salta con la barra espaciadora', 'bJump'], ['coche', 'Sigue las flechas del suelo hasta el coche y toca el botón amarillo', 'Sigue las flechas del suelo hasta el coche y pulsa F', ''],
-  ['conduce', 'Pisa ACELERAR y gira con el pulgar izquierdo', 'Acelera con W y gira con A y D', 'bGas'],
+  ['conduce', 'Pisa ACELERAR, gira con el pulgar izquierdo y sigue las flechas', 'Acelera con W, gira con A y D y sigue las flechas', 'bGas'],
 ];
 /** Dónde se despierta: el sitio de confianza más cercano; si todos quedan lejos, por allí mismo. L: [{ id, x, z }]. */
 export function despierta(x, z, L, tope = 900) { let m = null, d = tope; for (const q of L) { const e = Math.hypot(q.x - x, q.z - z); if (e < d) { d = e; m = q; } } return m; }
@@ -51,7 +52,12 @@ export function creaFacil(g, op, { guia, prog, camino: ruta }) {
   const bw = $('bWeap'); if (tac && bw) { let a = 'puno'; bw.addEventListener('pointerdown', () => { a = S.eq; }, true); bw.addEventListener('pointerdown', () => { if (!op.facil) return; S.eq = a; saca(); }); }
 
   // ---------- flechas en el suelo ----------
-  /** Al coche de aprender, en línea recta: dar la vuelta por la calle para andar quince metros marea. */ const camino = () => m?.c && !p.car ? [{ x: p.x, z: p.z }, m.c] : g.recorrido;
+  /** Al coche de aprender, en línea recta: dar la vuelta por la calle para andar quince metros marea. */ const pisa = pisador(g); let pie = null, pieT = 0;
+  const camino = () => { // a pie se rodean los muros: hasta el coche de la lección, o hasta que se coge la calle que dice el GPS
+    const R = m?.c ? null : g.recorrido, M = p.car || S.inside ? null : m?.c ?? R?.find((q, i) => i && Math.hypot(q.x - p.x, q.z - p.z) > 5); if (!M) return R; const ms = performance.now();
+    if (!pie || ms > pieT && (pie.M !== M || Math.hypot(p.x - pie.x, p.z - pie.z) > 2.5)) { pieT = ms + 700; pie = { M, x: p.x, z: p.z, L: senda({ x: p.x, z: p.z, y: p.y }, M, pisa) }; }
+    const L = pie.L ? [{ x: p.x, z: p.z }, ...pie.L.slice(1)] : [{ x: p.x, z: p.z }, M]; return R ? [...L, ...R.slice(R.indexOf(M) + 1)] : L;
+  };
   const N = 10, ejes = T && { M: new T.Matrix4(), P: new T.Vector3(), Q: new T.Quaternion(), E: new T.Euler(0, 0, 0, 'YXZ'), S: new T.Vector3() };
   function malla() {
     const s = new T.Shape(); s.moveTo(-.62, -.35); s.lineTo(0, .3); s.lineTo(.62, -.35); s.lineTo(.62, .1); s.lineTo(0, .75); s.lineTo(-.62, .1); s.closePath(); const G = new T.ShapeGeometry(s); G.rotateX(Math.PI / 2); // la punta mira a +z
@@ -65,8 +71,9 @@ export function creaFacil(g, op, { guia, prog, camino: ruta }) {
 
   // ---------- ¿y ahora qué? ----------
   function cierra() { qh.classList.remove('on'); ab = null; }
+  const historia = () => { guia.junta(); return guia.puntos.filter((q) => q.tipo === 'historia').sort((a, b) => dist(a) - dist(b))[0]; };
   function pregunta(tit, txt) {
-    if (S.mission || S.inside) return; guia.junta(); const h = guia.puntos.filter((q) => q.tipo === 'historia').sort((a, b) => dist(a) - dist(b))[0], c = g.STORY?.[S.chap || 0], casa = guia.sitios().find((q) => q.tipo === 'casa'); qh.innerHTML = ''; const h3 = D.createElement('h3'), par = D.createElement('p'); h3.textContent = tit; par.textContent = txt; qh.append(h3, par);
+    if (S.mission || S.inside) return; const h = historia(), c = g.STORY?.[S.chap || 0], casa = guia.sitios().find((q) => q.tipo === 'casa'); qh.innerHTML = ''; const h3 = D.createElement('h3'), par = D.createElement('p'); h3.textContent = tit; par.textContent = txt; qh.append(h3, par);
     const pon = (n, s, f, cl) => { const b = D.createElement('button'), e = D.createElement('small'); b.textContent = n; if (s) { e.textContent = s; b.append(e); } if (cl) b.className = cl; b.onclick = (ev) => { ev.stopPropagation(); cierra(); quieto = 30; f(); }; qh.append(b); };
     if (h && c) pon('Seguir la historia', `${c.title} · a ${lejos(dist(h))}`, () => { guia.ve({ ...h, n: c.title }); setTimeout(encara, 150); }); if (casa && dist(casa) > 60) pon('Ir a mi casa', 'a ' + lejos(dist(casa)), () => { guia.ve(casa); setTimeout(encara, 150); }); const ca = ruta?.toca; if (ca) pon(ca.n, `${ruta.hechos + 1} de ${ruta.total}`, () => { const s = ca.sitio(); if (s) { guia.ve(s); setTimeout(encara, 150); } g.hint(ca.txt, 7); }); pon('Dar una vuelta', 'A mi aire', () => g.hint('Cuando quieras saber qué hacer, toca el texto de debajo del mapa', 4)); pon('Enséñame a jugar', '', () => aprende(), 'ay');
     ab = { x: p.x, z: p.z }; qh.classList.add('on');
@@ -77,14 +84,14 @@ export function creaFacil(g, op, { guia, prog, camino: ruta }) {
     const e = g.CARSHOP?.filter((q) => q.nx && q.price < 9000)[0] ?? g.CARSHOP?.find((q) => q.nx), c = g.makeCar('civil', e?.color ?? '#c8511f'); if (e) { c.nxQ = [e.nx, e.color]; c.acc = e.acc; c.max = e.max; } const r = g.nearSeg(p.x, p.z, 60, (s) => s.drive); c.mode = 'parked'; c.driver = false; c.secOk = c.unlocked = true;
     if (r) { const s = r.s, l = Math.hypot(s.bx - s.ax, s.bz - s.az), q = r.t + d < l - 2 ? r.t + d : Math.max(2, r.t - d), o = Math.max(0, s.w / 2 - 1.3); c.x = s.ax + s.dx * q - s.dz * o; c.z = s.az + s.dz * q + s.dx * o; c.yaw = Math.atan2(s.dx, s.dz); } else { c.x = p.x + d; c.z = p.z; c.yaw = 0; } g.placeCar(c); return c;
   }
-  const cochePara = () => { let b = null, d = 70; for (const c of g.cars) { if (c.mode !== 'parked' || c.driver || c.aire || c.agua || c.tren || c.tanque || c.police || c.burnt || c.hidden || c.isTruck) continue; const e = dist(c); if (e < d) { d = e; b = c; } } return b ?? dejaCoche(14); };
+  const cochePara = () => { const V = []; for (const c of g.cars) { if (c.mode !== 'parked' || c.driver || c.aire || c.agua || c.tren || c.tanque || c.police || c.burnt || c.hidden || c.isTruck) continue; const e = dist(c); if (e < 45) V.push([e, c]); } V.sort((a, b) => a[0] - b[0]); for (const [, c] of V.slice(0, 6)) { const L = senda({ x: p.x, z: p.z, y: p.y }, c, pisa, { cerca: 3.2 }); if (L && largo(L) < 60) return c; } return dejaCoche(14); }; // al que se llega andando, no el de detrás del muro
   function ilumina(id) { luz?.classList.remove('nxLuz'); luz = id ? $(id) : null; if (id !== 'joy') luz?.classList.add('nxLuz'); }
   function paso(i) {
-    pas = i; const q = PASOS[i]; if (!q) return finPasos(true); m = { x: p.x, z: p.z, yaw: g.camS.yaw, a: 0, c: null }; if (q[0] === 'coche') { if (p.car) return paso(i + 1); m.c = cochePara(); g.ruta = m.c; setTimeout(encara, 150); } pa.innerHTML = ''; const s = D.createElement('small'), b = D.createElement('button'); s.textContent = `${i + 1} de ${PASOS.length}`; b.textContent = 'Ya sé jugar'; b.onclick = (e) => { e.stopPropagation(); finPasos(false); }; pa.append(s, tac ? q[1] : q[2], D.createElement('br'), b); pa.classList.add('on'); ilumina(tac ? q[3] : '');
+    pas = i; const q = PASOS[i]; if (!q) return finPasos(true); m = { x: p.x, z: p.z, yaw: g.camS.yaw, a: 0, c: null }; if (q[0] === 'coche') { if (p.car) return paso(i + 1); m.c = cochePara(); setTimeout(encara, 150); } if (q[0] === 'conduce') { const h = historia(); if (h) guia.ve({ ...h, n: g.STORY?.[S.chap || 0]?.title ?? h.n }); } pa.innerHTML = ''; const s = D.createElement('small'), b = D.createElement('button'); s.textContent = `${i + 1} de ${PASOS.length}`; b.textContent = 'Ya sé jugar'; b.onclick = (e) => { e.stopPropagation(); finPasos(false); }; pa.append(s, tac ? q[1] : q[2], D.createElement('br'), b); pa.classList.add('on'); ilumina(tac ? q[3] : '');
   }
-  function finPasos(bien) { pas = -1; pa.classList.remove('on'); ilumina(''); prog.nx().ense = 1; g.save(); if (m?.c) g.ruta = null; m = null; if (bien) { g.uiSnd('success'); g.hint('Ya sabes lo básico. Lo demás, según vaya saliendo', 3); } const f = alFin; alFin = null; setTimeout(() => f ? f() : pregunta('¿Qué te apetece?', 'Elige y sigue las flechas del suelo.'), 900); }
+  function finPasos(bien) { pas = -1; pa.classList.remove('on'); ilumina(''); prog.nx().ense = 1; g.save(); m = null; if (bien) { g.uiSnd('success'); g.hint('Ya sabes lo básico. Lo demás, según vaya saliendo', 3); } const f = alFin; alFin = null; setTimeout(() => f ? f() : pregunta('¿Qué te apetece?', 'Elige y sigue las flechas del suelo.'), 900); }
   function mira(dt) {
-    const q = PASOS[pas][0], c = p.car; if (q === 'anda' && Math.hypot(p.x - m.x, p.z - m.z) > 3 || q === 'mira' && (m.a += Math.abs(gira(g.camS.yaw - m.yaw)), m.yaw = g.camS.yaw, m.a > .9) || q === 'salta' && (p.jumpT > 0 || p.vy > 4) || q === 'coche' && c || q === 'conduce' && c && (m.a += Math.hypot(c.vx, c.vz) * dt) > 35) { g.uiSnd('click'); paso(pas + 1); } else if (q === 'conduce' && !c) paso(pas - 1); else if (q === 'coche' && dist(m.c) > 140) { m.c = cochePara(); g.ruta = m.c; }
+    const q = PASOS[pas][0], c = p.car; if (q === 'anda' && Math.hypot(p.x - m.x, p.z - m.z) > 3 || q === 'mira' && (m.a += Math.abs(gira(g.camS.yaw - m.yaw)), m.yaw = g.camS.yaw, m.a > .9) || q === 'salta' && (p.jumpT > 0 || p.vy > 4) || q === 'coche' && c || q === 'conduce' && c && (m.a += Math.hypot(c.vx, c.vz) * dt) > 35) { g.uiSnd('click'); paso(pas + 1); } else if (q === 'conduce' && !c) paso(pas - 1); else if (q === 'coche' && dist(m.c) > 140) { m.c = cochePara(); }
   }
   /** Se mira hacia donde empieza el camino, para que las flechas salgan delante y no a la espalda. */
   function encara(n = 0) { const L = migas(camino(), 8, 4, 1)[0]; if (!L) return n < 8 && void setTimeout(() => encara(n + 1), 120); if (p.car || S.mission) return; g.camS.yaw = p.yaw = Math.atan2(L[0] - p.x, L[1] - p.z); g.camS.pitch = .26; }
@@ -93,7 +100,7 @@ export function creaFacil(g, op, { guia, prog, camino: ruta }) {
   /** Al abrir el juego: por dónde ibas, en una línea. */
   const resumen = () => { const G = window.__next?.mensajes?.banda ?? [], c = S.chap || 0, n = g.STORY.length; return [c < n ? `Vas por el capítulo ${c + 1} de ${n}` : 'Historia terminada', G.length ? `conoces a ${G.filter((q) => q.ya).length} de la banda` : '', `nivel ${prog.nivel}`, `${Math.round(S.money).toLocaleString('es-ES')} €`].filter(Boolean).join(' · '); };
   return {
-    pregunta, aprende, cierra, dejaCoche, get paso() { return pas; }, get abierta() { return !!ab; },
+    pregunta, aprende, cierra, dejaCoche, camino, get coche() { return m?.c ?? null; }, get paso() { return pas; }, get abierta() { return !!ab; },
     /** Mientras aprendes, eliges o acabas de reaparecer, el pueblo no te cuenta nada más. */ get calma() { return pas >= 0 || !!ab || quieto > 0; },
     /** La primera vez, antes de la historia: cómo se juega. Devuelve true si se encarga él. */ estrena(f) { if (prog.nx().ense) return false; aprende(f); return true; },
     /** Dónde se reaparece: { x, z }. Lo pide el juego cuando te llevan al médico. */
@@ -102,7 +109,7 @@ export function creaFacil(g, op, { guia, prog, camino: ruta }) {
       const si = tac && op.facil !== false; if (B.classList.contains('nxFa') !== si) B.classList.toggle('nxFa', si); if (!(dt > 0)) return; quieto -= dt; if (B.classList.contains('nxCalma') !== (pas >= 0 || !!ab)) B.classList.toggle('nxCalma');
       if (!dentro && g.running !== false && $('start')?.style.display === 'none') { dentro = true; if (si) { ult = S.eq; if (S.eq !== 'puno') g.equip('puno'); } if ((S.chap || 0) > 0 && !S.mission) { quieto = 25; setTimeout(() => { if (!S.mission && !S.inside && !g.cine) pregunta('¿Qué hacemos hoy?', resumen()); }, 2600); } }
       if (S.eq !== 'puno') ult = S.eq; if (S.over > 0) { over = 1; cierra(); if (pas >= 0) { pas = -1; pa.classList.remove('on'); ilumina(''); } } else if (over) { over = 0; quieto = 40; const r = reap; reap = null; if (!S.inside && !p.car) { const c = dejaCoche(9); g.camS.yaw = p.yaw = Math.atan2(c.x - p.x, c.z - p.z); g.camS.pitch = .22; pregunta(r?.id === 'mansion' ? 'Te despiertas en casa' : r?.id === 'salud' ? 'Estás en el Centro de Salud' : 'Ya estás en pie', 'Curado y sin policía. Te han dejado un coche delante.'); } }
-      if (ab && (S.mission || S.inside || g.cine || Math.hypot(p.x - ab.x, p.z - ab.z) > 30)) cierra(); if (pas >= 0 && !g.cine && !g.uiOpen()) mira(dt);
+      if (ab && (S.mission || S.inside || g.cine || Math.hypot(p.x - ab.x, p.z - ab.z) > 30)) cierra(); if (pas >= 0 && g.cine && m && !m.c) { m.x = p.x; m.z = p.z; m.yaw = g.camS.yaw; } else if (pas >= 0 && !g.uiOpen()) mira(dt);
       if ((t -= dt) <= 0) { t = .3; B.classList.toggle('nxSin', !tiene().length); const pel = si && S.eq === 'puno' && pas < 0 && tiene().length > 0 && !p.car && g.brawlers.some((b) => b.st === 'fight' && b.armed && !b.ally && Math.hypot(b.x - p.x, b.z - p.z) < 28); if (bw && bw.classList.contains('nxLuz') !== pel) bw.classList.toggle('nxLuz', pel); }
       if ((tF -= dt) <= 0) { tF = .05; pinta(performance.now()); }
     },
