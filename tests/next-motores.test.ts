@@ -1,18 +1,15 @@
 import { describe, expect, it } from 'vitest';
 // @ts-expect-error módulos de Next en JavaScript
-import { PLANOS, bucle, hz, regimenes } from '../next/cilindros.js';
-// @ts-expect-error módulos de Next en JavaScript
-import { CORAZONES, GENIO, fuerza, planoDe, sopla } from '../next/brio.js';
+import { CORAZONES, GENIO, fuerza, nombreMotor, planoDe, sopla } from '../next/brio.js';
 // @ts-expect-error módulos de Next en JavaScript
 import { MOTORES } from '../next/motor.js';
 // @ts-expect-error módulos de Next en JavaScript
 import { conduce } from '../next/fisica.js';
 const coche = (v = 0) => ({ x: 0, z: 0, vx: 0, vz: v, yaw: 0, steer: 0, slope: 0, fw: v, pat: 0, der: 0, gir: 0 }), base = { gas: 0, giro: 0, mano: false, acc: 18, max: 45, agarre: 1, peso: 1, tira: 1, fuerte: true, rueda: false };
 const corre = (c: ReturnType<typeof coche>, m: Partial<typeof base>, t: number) => { for (let i = 0; i < t * 60; i++) conduce(c, { ...base, ...m }, 1 / 60); return c; };
-describe('motores calculados', () => {
-  it('las explosiones por segundo son las de verdad', () => { expect(hz('v10', 8600)).toBeCloseTo(716.7, 0); expect(hz('v8', 6000)).toBe(400); expect(hz('l4', 3000)).toBe(100); });
-  it('los bucles se repiten sin costura y no se pasan de volumen', () => { for (const id of ['v8', 'v10', 'l6t']) { const o = bucle(id, regimenes(id)[4], 1) as Float32Array; let salto = 0; for (let i = 1; i < o.length; i++) salto = Math.max(salto, Math.abs(o[i] - o[i - 1])); expect(Math.abs(o[0] - o[o.length - 1])).toBeLessThanOrEqual(salto); expect(Math.max(...o)).toBeLessThan(1); } });
-  it('cada motor tiene plano, carácter y bucles con gas y sin gas', () => { for (const id of Object.keys(PLANOS)) { expect(GENIO[id], id).toBeTruthy(); const b = MOTORES['x' + id].b as number[][]; expect(b.length).toBeGreaterThan(5); for (const q of b) expect(q).toHaveLength(5); } for (const [, id] of CORAZONES as [number, string | null][]) if (id) expect(PLANOS[id]).toBeTruthy(); });
+describe('motores grabados', () => {
+  it('cada motor grabado llega del ralentí al corte sin estirarse de más, pisando y reteniendo', () => { const R = Object.entries(MOTORES as Record<string, { b: number[][]; f: number[]; dos?: number }>).filter(([, m]) => m.dos); expect(R.length).toBeGreaterThan(6); for (const [k, { b, f }] of R) { expect(GENIO[k.slice(1)], k).toBeTruthy(); expect(b[0][2] / f[0], k).toBeLessThan(1.6); expect(f[1] / b.at(-1)![2], k).toBeLessThan(1.1); b.forEach((q, i) => { expect(q).toHaveLength(5); expect(Math.min(q[1], q[4]), k + q[2]).toBeGreaterThan(8000); if (i) expect(q[2] / b[i - 1][2], k).toBeLessThan(1.6); }); } });
+  it('todo motor que se monta tiene nombre y carácter', () => { for (const [, id] of CORAZONES as [number, string | null][]) if (id) { expect(GENIO[id]).toBeTruthy(); expect(nombreMotor(id)).not.toBe('Motor'); } });
   it('el taller cambia el motor y las motos no lo llevan', () => { expect(planoDe({ nxF: { n: 'zaeta' } }, null)).toBe('l6t'); expect(planoDe({ nxF: { n: 'zaeta' } }, { cor: 5 })).toBe('v10'); expect(planoDe({ bike: 'moto' }, { cor: 5 })).toBe(null); });
   it('el biturbo duda y luego entra de golpe; el atmosférico sube con las vueltas; el V8 está siempre', () => {
     const t = (hasta: number) => { let p = 0, s = 0; while (p < hasta && s < 9) { p = sopla(p, 'l6t', 1, .7, 1 / 60); s += 1 / 60; } return s; };

@@ -1,17 +1,16 @@
 // El genio de cada motor: no es lo mismo pisar un biturbo (no pasa nada… y de golpe pasa todo) que un atmosférico (sube y sube) o un V8 (está
 // siempre ahí). De aquí salen las vueltas, la carga del turbo, la fuerza que llega a las ruedas y si patinan; el sonido y la conducción leen lo mismo.
 import { caja } from './sonido.js';
-import { PLANOS } from './cilindros.js';
 const lim = (v, a, b) => Math.max(a, Math.min(b, v)), suave = (x) => { x = lim(x, 0, 1); return x * x * (3 - 2 * x); };
 /** El motor que lleva cada modelo de fábrica. */
-export const DE = { zaeta: 'l6t', kiri10: 'l6t', horiz: 'l6t', bav2: 'l6', bav3: 'l6', roadster: 'l6', libeccio: 'v6', pleya: 'h4', padel: 'l4t', sigil: 'l4t', asti: 'l4t', kiri86: 'l4', suvx: 'v8', titan: 'v8', exter: 'v8', lifted: 'v8', bokaroo: 'v8', eugene: 'v8', riverside: 'v8', gourami: 'v8p', saba: 'v12', conquer: 'dsl', furgon: 'dsl', lct: 'dsl' };
+export const DE = { zaeta: 'l6t', kiri10: 'l6t', horiz: 'l6t', bav2: 'l6', bav3: 'l6', roadster: 'l6', libeccio: 'v6', pleya: 'h4', padel: 'l4t', sigil: 'l4t', asti: 'l4t', kiri86: 'l4', suvx: 'v8m', titan: 'v8', exter: 'v8', lifted: 'v8', bokaroo: 'v8', eugene: 'v8', riverside: 'v8', gourami: 'v8p', saba: 'v12', conquer: 'dsl', furgon: 'dsl', lct: 'dsl' };
 /** Motores que monta el taller: [lo que se guarda, motor, nombre, precio, fuerza, punta]. */
 export const CORAZONES = [[0, null, 'De serie', 0, 1, 1], [1, 'l4t', 'Dos litros turbo', 2800, 1.1, 1.04], [2, 'l6t', 'Seis biturbo', 6200, 1.28, 1.1], [3, 'v8', 'V8 americano', 5600, 1.26, 1.05], [4, 'v8p', 'V8 italiano', 9800, 1.32, 1.14], [5, 'v10', 'V10', 12500, 1.4, 1.17], [6, 'v12', 'V12', 15000, 1.42, 1.2]];
 /** Motor calculado que lleva un vehículo, o null si no tiene (motos, lanchas, tren…). */
 export const planoDe = (c, m) => c.agua || c.aire || c.tren || c.tanque || c.bike || c.maq || c.bici ? null : CORAZONES[m?.cor ?? 0]?.[1] ?? (c.isTruck ? 'dsl' : DE[c.nxF?.n] ?? (c.vk === 'van' ? 'dsl' : 'l4'));
 /** Carácter: [fuerza sin turbo ni vueltas, lo que añaden las vueltas, lo que añade el turbo, vueltas (0 a 1) donde despierta el turbo, lo rápido que entra]. */
 export const GENIO = {
-  l4: [.7, .5, 0, 0, 0], l6: [.9, .32, 0, 0, 0], v6: [.78, .44, 0, 0, 0], v8: [1.12, .06, 0, 0, 0], v8p: [.66, .66, 0, 0, 0], v10: [.76, .58, 0, 0, 0], v12: [.82, .5, 0, 0, 0],
+  l4: [.7, .5, 0, 0, 0], l6: [.9, .32, 0, 0, 0], v6: [.78, .44, 0, 0, 0], v8: [1.12, .06, 0, 0, 0], v8m: [.98, .24, 0, 0, 0], v8p: [.66, .66, 0, 0, 0], v10: [.76, .58, 0, 0, 0], v12: [.82, .5, 0, 0, 0],
   l6t: [.46, .1, 1.1, .32, .85], l4t: [.56, .1, .66, .24, 1.5], h4: [.54, .1, .74, .26, 1.25], dsl: [.95, -.3, .4, .12, 1.6],
 };
 /** Fuerza (1 = la de la ficha) con estas vueltas (0 a 1) y esta carga de turbo (0 a 1). */
@@ -33,4 +32,5 @@ export function creaBrio(g, { nx, punta }) {
     },
   };
 }
-export const nombreMotor = (id) => PLANOS[id]?.n ?? 'Motor';
+const NOMBRES = { l4: 'Cuatro en línea', l4t: 'Dos litros turbo', l6: 'Seis en línea atmosférico', l6t: 'Seis en línea biturbo', h4: 'Bóxer turbo', v6: 'V6', v8: 'V8 americano', v8m: 'V8 europeo', v8p: 'V8 de cigüeñal plano', v10: 'V10', v12: 'V12', dsl: 'Diésel' };
+export const nombreMotor = (id) => NOMBRES[id] ?? 'Motor';

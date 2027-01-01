@@ -1,7 +1,6 @@
 // Motores de verdad: cada uno sale de aceleraciones grabadas (CC0, ver CREDITOS.md), enderezadas a varios regímenes fijos. Aquí
 // solo se decide qué dos trozos suenan y a qué tono; así un seis en línea turbo, un bóxer o un V8 no se parecen en nada.
-import { PLANOS } from './cilindros.js';
-import { CALCULADOS } from './motores-datos.js';
+import { GRABADOS } from './motores-datos.js';
 
 /** f: explosiones por segundo al ralentí y al corte; b: trozos [muestra donde empieza, largo, explosiones por segundo] a 32 kHz. */
 export const HZ = 32000;
@@ -17,8 +16,8 @@ export const MOTORES = {
   mono: { n: 'Monocilíndrico', f: [24, 78], vol: .9, b: [[3200, 31627, 42.5], [41227, 20145, 51], [67772, 26149, 60]] },
   tetra: { n: 'Cuatro en línea de moto', f: [44, 330], vol: .9, petardea: 1, b: [[3200, 75348, 43], [84948, 34161, 141], [125509, 35088, 172], [166997, 34872, 198], [208269, 27936, 227]] },
 };
-// los calculados por cilindros (cilindros.js) llevan una «x» delante y dos juegos de bucles: pisando y reteniendo
-for (const [k, { b }] of Object.entries(CALCULADOS)) MOTORES[k] = { n: PLANOS[k.slice(1)].n, f: [b[0][2], b.at(-1)[2]], vol: 1.15, petardea: 1, b, dos: 1 };
+// los que empiezan por «r» salen de scripts/motores-reales.py: más escalones y dos juegos de bucles de verdad, pisando y reteniendo
+for (const [k, q] of Object.entries(GRABADOS)) MOTORES[k] = { ...q, vol: 1.15, petardea: 1, dos: 1 };
 export const DE = { zaeta: 'seis', kiri10: 'seis', horiz: 'seis', bav2: 'plano', bav3: 'plano', roadster: 'plano', libeccio: 'plano', pleya: 'boxer', padel: 'turbo4', sigil: 'turbo4', asti: 'turbo4', kiri86: 'turbo4', suvx: 'v8', titan: 'v8', exter: 'v8', lifted: 'v8', bokaroo: 'v8', eugene: 'v8', riverside: 'v8', gourami: 'v12', saba: 'v12', conquer: 'diesel', furgon: 'diesel', lct: 'diesel' };
 /** Motor que lleva un vehículo. */
 export const motorDe = (c) => c.agua || c.aire || c.tren || c.tanque ? c.motor ?? 'coche' : c.isTruck ? 'diesel' : c.bike ? { cross: 'mono', ciclo: 'mono', moto: 'tetra' }[c.bike] ?? null : DE[c.nxF?.n] ?? (c.vk === 'van' ? 'diesel' : 'coche');
@@ -57,8 +56,8 @@ export function creaMotor(A, da, destino, rico = false) {
     /** t: motor; f: explosiones por segundo; vol; abre: hasta qué agudo se oye (gas); lado: -1 a 1; V: la voz del coche (vozDe). */
     pon(t, f, vol, abre, lado = 0, V = null, carga = 1) {
       const T = A.currentTime, b = da(t); if (!b || vol < .003) { sal.gain.setTargetAtTime(0, T, .06); if (vol < .003 && N.length) { for (const q of N) if (q) mata(q, .3); N = []; } return; }
-      if (V) f *= V.t; if (V !== voz) { voz = V; gv.gain.setTargetAtTime(V?.g ?? 0, T, .05); hoj.gain.setTargetAtTime(-4 + (V?.r ?? 0), T, .05); if (eco) { eco.d.delayTime.setValueAtTime(V?.eco[0] ?? .01, T); eco.k.gain.setTargetAtTime(V?.eco[1] ?? 0, T, .05); } }
-      if (tipo !== t) { for (const q of N) if (q) mata(q); N = []; tipo = t; } const M = MOTORES[t], w = mezcla(t, f);
+      if (V) f *= V.t; if (V !== voz) { voz = V; gv.gain.setTargetAtTime(V?.g ?? 0, T, .05); hoj.gain.setTargetAtTime((MOTORES[t].dos ? 0 : -4) + (V?.r ?? 0), T, .05); if (eco) { eco.d.delayTime.setValueAtTime(V?.eco[0] ?? .01, T); eco.k.gain.setTargetAtTime(V?.eco[1] ?? 0, T, .05); } }
+      if (tipo !== t) { for (const q of N) if (q) mata(q); N = []; tipo = t; const d = MOTORES[t].dos; pe.gain.setTargetAtTime(d ? 2.5 : 7, T, .05); pe2.gain.setTargetAtTime(d ? 1.5 : 5, T, .05); } const M = MOTORES[t], w = mezcla(t, f);
       for (let i = 0; i < M.b.length; i++) {
         const [ini, largo, F, ini2, largo2] = M.b[i]; let q = N[i]; if (w[i] < .01) { if (q) { mata(q); N[i] = null; } continue; }
         if (!q) { const de = Math.random(); q = N[i] = fuente(b, ini, largo, f / F, de); if (M.dos && rico) { const o = fuente(b, ini2, largo2, f / F, de); q.s2 = o.s; q.v2 = o.v; } }
