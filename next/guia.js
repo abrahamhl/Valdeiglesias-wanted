@@ -209,7 +209,7 @@ export function creaGuia(g, op, { guion: G, cronica, incendio, prog, extra }) {
         t = .3; junta(); for (const id in g.markers) g.markers[id].g.children[0].visible = false; // el cilindro de antes sobra: ahora hay aro
         const f = incendio.activo; if (f && f !== fuAnt && !f.mio && !S.mission) ofrece({ tipo: 'suceso', n: 'Incendio en el monte', txt: `Hay fuego a ${lejos(dist(f.c))}. Puedes ir a apagarlo.`, si: 'Voy', no: 'Que vayan otros', seg: 16, al: () => ve({ ...f.c, n: 'Incendio' }) }); fuAnt = f;
         if (S.mission) { if (of1 && !of1.seg) cierraOf(); quiet = 3; } else if ((quiet -= .3) <= 0 && !window.__next?.facil?.abierta && !S.inside && !g.cine && S.over <= 0 && !g.uiOpen()) {
-          const c = p.car, v = c ? Math.hypot(c.vx, c.vz) : 0; let q0 = null; for (const q of puntos) { if (q.tipo === 'suceso') continue; const d = dist(q), k = q.id ?? q.tipo + (q.k ?? ''); if (d > 11) pasa.delete(k); else if (alPie(d, !!c, v) && !pasa.has(k) && !(p.y > g.hgt(q.x, q.z) + 3)) q0 = q; if (of1?.q === q.n && d > 12) cierraOf(); }
+          const c = p.car, v = c ? Math.hypot(c.vx, c.vz) : 0; let q0 = null; for (const q of puntos) { if (q.tipo === 'suceso' || q.tipo === 'historia') continue; const d = dist(q), k = q.id ?? q.tipo + (q.k ?? ''); if (d > 11) pasa.delete(k); else if (alPie(d, !!c, v) && !pasa.has(k) && !(p.y > g.hgt(q.x, q.z) + 3)) q0 = q; if (of1?.q === q.n && d > 12) cierraOf(); }
           if (q0 && !of1 && !tapa) { const k = q0.id ?? q0.tipo + (q0.k ?? ''); ofrece({ ...q0, q: q0.n, al: () => q0.al(), alNo: () => { pasa.add(k); quiet = 20; if (q0.k) { vetos.set(q0.k, performance.now() + 300000); quitaCurro(q0); } } }); }
         }
       }

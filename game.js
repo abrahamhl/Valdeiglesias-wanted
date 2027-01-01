@@ -3333,7 +3333,7 @@ function findRoute(x0, z0, x1, z1) {
   path.push(A.p); return path.reverse();
 }
 // a dónde lleva el GPS: la misión, lo que hayas marcado o, si no hay nada, la marca naranja de la historia
-function gpsGoal() { return target() || customRoute || (storyMk && storyMk.g.visible && !S.inside ? storyMk : null); }
+function gpsGoal() { return target() || customRoute || (storyMk && storyMk.g.visible && !window.__next && !S.inside ? storyMk : null); }
 function calcRoute() { // la ruta que se pinta, de ti al destino
   const t = gpsGoal(); if (!t) { route = null; return; }
   routeTimer = player.car ? .4 : 1.5; // en coche se recalcula más a menudo, para que la línea no se quede atrás
