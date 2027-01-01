@@ -60,10 +60,10 @@ export class Molde {
       for (let i = 0; i < m - 1; i++) { const a = i * 2; if (s > 0) ix.push(a, a + 1, a + 2, a + 1, a + 3, a + 2); else ix.push(a, a + 2, a + 1, a + 1, a + 2, a + 3); } const G = new T.BufferGeometry(); G.setAttribute('position', new T.Float32BufferAttribute(p, 3)); G.setIndex(ix); G.computeVertexNormals(); this.pon(G, colores[f]); }
     return this;
   }
-  /** Una sola malla. uv: metros que mide la textura (coordenadas por la cara dominante). */
+  /** Una sola malla. uv: metros que mide la textura (coordenadas por la cara dominante; la decide el triángulo entero, que si no en las curvas salen rayas). */
   hecho(uv = 0) {
     const n = this.L.reduce((a, q) => a + q.attributes.position.count, 0), G = new T.BufferGeometry(); for (const k of ['position', 'normal', 'color']) { const A = new Float32Array(n * 3); let o = 0; for (const q of this.L) { A.set(q.attributes[k].array, o); o += q.attributes[k].array.length; } G.setAttribute(k, new T.BufferAttribute(A, 3)); }
-    if (uv) { const p = G.attributes.position.array, q = G.attributes.normal.array, U = new Float32Array(n * 2); for (let i = 0; i < n; i++) { const a = Math.abs(q[i * 3]), b = Math.abs(q[i * 3 + 1]), c = Math.abs(q[i * 3 + 2]); U.set(b >= a && b >= c ? [p[i * 3] / uv, p[i * 3 + 2] / uv] : a > c ? [p[i * 3 + 2] / uv, p[i * 3 + 1] / uv] : [p[i * 3] / uv, p[i * 3 + 1] / uv], i * 2); } G.setAttribute('uv', new T.BufferAttribute(U, 2)); }
+    if (uv) { const p = G.attributes.position.array, q = G.attributes.normal.array, U = new Float32Array(n * 2); const suma = (i, e) => { const t = i - i % 3; return Math.abs(q[t * 3 + e] + q[t * 3 + 3 + e] + q[t * 3 + 6 + e]); }; for (let i = 0; i < n; i++) { const a = suma(i, 0), b = suma(i, 1), c = suma(i, 2); U.set(b >= a && b >= c ? [p[i * 3] / uv, p[i * 3 + 2] / uv] : a > c ? [p[i * 3 + 2] / uv, p[i * 3 + 1] / uv] : [p[i * 3] / uv, p[i * 3 + 1] / uv], i * 2); } G.setAttribute('uv', new T.BufferAttribute(U, 2)); }
     for (const q of this.L) q.dispose(); this.L = []; G.computeBoundingSphere(); G.computeBoundingBox(); return G;
   }
 }

@@ -1474,7 +1474,8 @@ function carPhys(car, thr, steer, hand, dt) {
   fw -= (car.slope || 0) * 9.8 * .7 * dt;               // cuestas
   fw *= Math.exp(-(0.05 + (thr === 0 ? 0.28 : 0)) * dt);
   if (hand) fw *= Math.exp(-1.3 * dt);
-  lat *= Math.exp(-(hand ? 1.3 : (S.rain ? 5.2 : 9)) * dt);
+  lat *= Math.exp(-(car.tro > 0 ? 2.2 : hand ? 1.3 : (S.rain ? 5.2 : 9)) * dt);
+  if (car.gir && car !== player.car) { car.yaw = wrapA(car.yaw + car.gir * dt); car.gir *= Math.exp(-(car.tro > 0 ? 1.6 : 7) * dt); if (car.tro > 0) car.tro -= dt; if (Math.abs(car.gir) < .02) car.gir = 0; } // trompo de un golpe recibido
   const sp = Math.abs(fw), sMax = lerp(.6, .16, clamp(sp / 32, 0, 1));
   car.steer = lerp(car.steer, steer * sMax, 1 - Math.exp(-7 * dt));
   car.yaw = wrapA(car.yaw + fw / 2.6 * Math.tan(car.steer) * dt * (hand ? 1.45 : 1));
@@ -3588,11 +3589,11 @@ function update(dt) {
       const nx = dx / d, nz = dz / d, pen = 2.05 - d, rv = (b.vx - a.vx) * nx + (b.vz - a.vz) * nz;
       if (rv < -2.5) {
         for (const c of [a, b]) if (c.mode === 'road') { c.mode = 'free'; c.idle = 0; }
-        if (a === pc || b === pc) { const o = a === pc ? b : a; if (!window.__next?.golpe?.(-rv)) sfxHit(); if (window.__next?.dano) { pc.hp -= window.__next.dano(-rv * .7, (pc.isTruck ? 2.5 : pc.blin ? 2.2 : 1) * (window.__next.coraza?.(pc) ?? 1)); if (!o.keep) o.hp -= window.__next.dano(-rv * .8) * (window.__next.ariete?.(pc) ?? 1); } else pc.hp -= Math.max(0, -rv - 6) * 1.5; if (o.police && S.wanted < 2 && (!window.__next?.patrulla || window.__next.patrulla.culpa((pc.vx * nx + pc.vz * nz) * (a === pc ? 1 : -1), (o.vx * nx + o.vz * nz) * (a === pc ? -1 : 1)))) crime(1, 1); /* si te embisten ellos, la culpa no es tuya */ gangAdd(Math.min(2, -rv / 12)); if (!o.police && Math.random() < .2) honk(o); camShake = Math.min(1, -rv / 20); }
+        if (a === pc || b === pc) { const o = a === pc ? b : a; if (!window.__next?.golpe?.(-rv)) sfxHit(); if (window.__next?.dano) { pc.hp -= window.__next.dano(-rv * .95, (pc.isTruck ? 2.5 : pc.blin ? 2.2 : 1) * (window.__next.coraza?.(pc) ?? 1)); if (!o.keep) o.hp -= window.__next.dano(-rv) * (window.__next.ariete?.(pc) ?? 1); } else pc.hp -= Math.max(0, -rv - 6) * 1.5; if (o.police && S.wanted < 2 && (!window.__next?.patrulla || window.__next.patrulla.culpa((pc.vx * nx + pc.vz * nz) * (a === pc ? 1 : -1), (o.vx * nx + o.vz * nz) * (a === pc ? -1 : 1)))) crime(1, 1); /* si te embisten ellos, la culpa no es tuya */ gangAdd(Math.min(2, -rv / 12)); if (!o.police && Math.random() < .2) honk(o); camShake = Math.min(1, -rv / 20); }
       }
       const ka = a.mode === 'road' ? 0 : b.mode === 'road' ? 1 : .5, kb = 1 - ka;
       a.x -= nx * pen * ka; a.z -= nz * pen * ka; b.x += nx * pen * kb; b.z += nz * pen * kb;
-      if (rv < 0) { const jv = Math.min(9, -1.3 * rv / 2); if (a.mode !== 'road') { a.vx -= jv * nx; a.vz -= jv * nz; } if (b.mode !== 'road') { b.vx += jv * nx; b.vz += jv * nz; } }
+      if (rv < 0) { const jv = Math.min(window.__next ? 15 : 9, -1.3 * rv / 2); if (window.__next?.ladea && rv < -4) { if (a.mode !== 'road' && !a.bike) window.__next.ladea(a, ia ? -1.25 : 1.25, -jv * nx, -jv * nz); if (b.mode !== 'road' && !b.bike) window.__next.ladea(b, ib ? -1.25 : 1.25, jv * nx, jv * nz); } if (a.mode !== 'road') { a.vx -= jv * nx; a.vz -= jv * nz; } if (b.mode !== 'road') { b.vx += jv * nx; b.vz += jv * nz; } }
       X[i] = a.x; Z[i] = a.z; X[j] = b.x; Z[j] = b.z;
     }
   }
