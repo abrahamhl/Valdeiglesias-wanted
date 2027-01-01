@@ -4368,6 +4368,13 @@ const CARSHOP = [
   { id: 'horiz', n: 'Horizonte R4', price: 39000, color: '#1469d6', v: 'civil', nx: 'horiz', acc: 18.2, max: 57, soloNx: 1 },
   { id: 'titan', n: 'Titán G63 blindado', price: 45000, color: '#0c0d0f', v: 'civil', nx: 'titan', acc: 14, max: 52, soloNx: 1 },
   { id: 'saba', n: 'Saba V12', price: 48000, color: '#ff4a12', v: 'civil', nx: 'saba', acc: 19, max: 61, soloNx: 1 },
+  { id: 'avispa', n: 'Avispa 3.3 Turbo', price: 42000, color: '#2c6e62', v: 'civil', nx: 'avispa', acc: 18.6, max: 58, soloNx: 1 },
+  { id: 'bravia', n: 'Bravía Sport (pickup)', price: 38000, color: '#123f9c', v: 'civil', nx: 'bravia', acc: 17, max: 54, soloNx: 1 },
+  { id: 'coloso', n: 'Coloso 4x4²', price: 64000, color: '#f2f2ee', v: 'civil', nx: 'coloso', acc: 14.5, max: 50, soloNx: 1 },
+  { id: 'morlaco', n: 'Morlaco V10', price: 72000, color: '#f0a30a', v: 'civil', nx: 'morlaco', acc: 19.6, max: 63, soloNx: 1 },
+  { id: 'granito', n: 'Granito', price: 88000, color: '#2a2c30', v: 'civil', nx: 'granito', acc: 13.5, max: 47, soloNx: 1 },
+  { id: 'trasgo', n: 'Trasgo V12', price: 96000, color: '#1f8a3b', v: 'civil', nx: 'trasgo', acc: 20.2, max: 65, soloNx: 1 },
+  { id: 'cierzo', n: 'Cierzo Uno', price: 140000, color: '#b8140f', v: 'civil', nx: 'cierzo', acc: 21.5, max: 69, soloNx: 1 },
 ];
 const propMk = {}, ownedCars = {};
 function propLabel(pr) { const own = S.props[pr.id]; return own ? (pr.kind === 'casa' ? 'TU CASA' : pr.kind === 'garaje' ? 'TU GARAJE' : 'TU NEGOCIO') : 'SE VENDE · ' + pr.price.toLocaleString('es-ES') + ' €'; }

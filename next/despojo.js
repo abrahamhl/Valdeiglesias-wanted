@@ -4,7 +4,7 @@ const R = Math.random;
 /** clave → [nombre, plural, lo que paga Eusebio (€)] */
 export const RECAMBIOS = { radio: ['Autorradio', 'autorradios', 60], carburador: ['Carburador', 'carburadores', 90], herramienta: ['Caja de herramientas', 'cajas de herramientas', 130], reductora: ['Reductora 4x4', 'reductoras', 190], emisora: ['Emisora', 'emisoras', 260], turbo: ['Turbo', 'turbos', 340], llanta: ['Llanta forjada', 'llantas forjadas', 480] };
 const CLASE = {};
-for (const [k, L] of Object.entries({ util: 'milano ace sigil compact riverside urban', campo: 'conquer suvx bokaroo eugene lifted', carga: 'furgon lct', deporte: 'asti lasley roadster kiri86 kiri10 pleya horiz zaeta padel bav2', lujo: 'saba gourami libeccio titan bav3 exter' })) for (const n of L.split(' ')) CLASE[n] = k;
+for (const [k, L] of Object.entries({ util: 'milano ace sigil compact riverside urban', campo: 'conquer suvx bokaroo eugene lifted', carga: 'furgon lct', deporte: 'asti lasley roadster kiri86 kiri10 pleya horiz zaeta padel bav2', lujo: 'saba gourami libeccio titan bav3 exter trasgo cierzo morlaco avispa granito coloso bravia' })) for (const n of L.split(' ')) CLASE[n] = k;
 /** Por clase: hierro, cuero, gasolina, euros que había en la guantera [de, a], recambio y cuántos. */
 const SUELTA = {
   util: [12, 2, 3, [20, 70], 'radio', 1], campo: [20, 4, 5, [40, 120], 'reductora', 1], carga: [26, 2, 6, [60, 180], 'herramienta', 2], deporte: [14, 5, 4, [80, 220], 'turbo', 1], lujo: [16, 9, 4, [180, 420], 'llanta', 2], moto: [6, 1, 2, [10, 40], 'carburador', 1], policia: [18, 3, 5, [0, 0], 'emisora', 1], guerra: [34, 2, 8, [40, 160], 'reductora', 2],

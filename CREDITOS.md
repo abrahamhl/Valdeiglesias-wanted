@@ -136,6 +136,13 @@ Las emisoras de Trap, Rap de EEUU, Reggaetón, Afro y Techno son radios reales q
   - «Nissan Skyline R34 GT-R», de Lexyc16 (en el juego, Horizonte R4): https://sketchfab.com/3d-models/ff8fb2251dfa4bb9979e7022c5a6666c
   - «Lowpoly Abflug Supra S900 - No Textures», de barbo-autos (en el juego, Zaeta 3.0 Biturbo): https://sketchfab.com/3d-models/7790a19087044732b96ef34369ac8f21
   Las marcas de los títulos son de sus dueños: el juego no las usa ni está relacionado con ellas.
+- **Coches exclusivos**, también CC BY 4.0 y modificados igual (sin insignias ni matrículas, ruedas y puertas separadas, chapa que se pinta). Solo modelos que su autor cuenta que hizo a mano o que son inventados; no se usan los sacados de otros juegos:
+  - «Fictional supercar - V12 Goblin», de ollitei (en el juego, Trasgo V12): https://sketchfab.com/3d-models/0a20e49ad5774d778567cb5c3f345786
+  - «Koenigsegg One1 low poly», de jkazulyblanco (en el juego, Cierzo Uno): https://sketchfab.com/3d-models/8d253a7f43404113838d72c7fc9cfa94
+  - «Low-poly sports car», de Juff22 (en el juego, Morlaco V10): https://sketchfab.com/3d-models/23dfdeb55dc24970b36065afaab7a8a5
+  - «Low poly Porsche 964 Wide Body», de dsm350 (en el juego, Avispa 3.3 Turbo): https://sketchfab.com/3d-models/2554786e72b14c589ea2098a3bad1525
+  - «Karlmann King», de Lexyc16 (en el juego, Granito): https://sketchfab.com/3d-models/2fc7c5a5c3814663a0a75cd03a9a0bcf
+  - Coloso 4x4² y Bravía Sport salen de los ya citados de DemuriaGT y mk2design: el primero con ejes altos y ruedas grandes, el segundo cortado como pickup, con caja y parrilla propias.
 - **Muebles de las casas** (`next/muebles.glb` y `next/muebles.webp`): 26 modelos de Poly Haven (https://polyhaven.com/models), licencia CC0. Cambiados: menos caras y todas las texturas en una sola lámina (`scripts/next-muebles.mjs`).
 - **Golpes, gestos y movimientos nuevos** (`next/gente/clips.glb`): Universal Animation Library 1 y 2 (versión Standard) de Quaternius, CC0. https://opengameart.org/content/universal-animation-library y https://opengameart.org/content/universal-animation-library-2
   Cambiados: pasados al esqueleto del juego (`scripts/next-clips.mjs`). Las dos patadas están montadas a mano para este juego.

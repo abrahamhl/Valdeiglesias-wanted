@@ -18,7 +18,7 @@ export const MOTORES = {
 };
 // los que empiezan por «r» salen de scripts/motores-reales.py: más escalones y dos juegos de bucles de verdad, pisando y reteniendo
 for (const [k, q] of Object.entries(GRABADOS)) MOTORES[k] = { ...q, vol: 1.15, petardea: 1, dos: 1 };
-export const DE = { zaeta: 'seis', kiri10: 'seis', horiz: 'seis', bav2: 'plano', bav3: 'plano', roadster: 'plano', libeccio: 'plano', pleya: 'boxer', padel: 'turbo4', sigil: 'turbo4', asti: 'turbo4', kiri86: 'turbo4', suvx: 'v8', titan: 'v8', exter: 'v8', lifted: 'v8', bokaroo: 'v8', eugene: 'v8', riverside: 'v8', gourami: 'v12', saba: 'v12', conquer: 'diesel', furgon: 'diesel', lct: 'diesel' };
+export const DE = { zaeta: 'seis', kiri10: 'seis', horiz: 'seis', bav2: 'plano', bav3: 'plano', roadster: 'plano', libeccio: 'plano', pleya: 'boxer', padel: 'turbo4', sigil: 'turbo4', asti: 'turbo4', kiri86: 'turbo4', suvx: 'v8', titan: 'v8', exter: 'v8', lifted: 'v8', bokaroo: 'v8', eugene: 'v8', riverside: 'v8', gourami: 'v12', saba: 'v12', trasgo: 'v12', cierzo: 'v8', morlaco: 'v12', avispa: 'seis', granito: 'v8', coloso: 'v8', bravia: 'v8', conquer: 'diesel', furgon: 'diesel', lct: 'diesel' };
 /** Motor que lleva un vehículo. */
 export const motorDe = (c) => c.agua || c.aire || c.tren || c.tanque ? c.motor ?? 'coche' : c.isTruck ? 'diesel' : c.bike ? { cross: 'mono', ciclo: 'mono', moto: 'tetra' }[c.bike] ?? null : DE[c.nxF?.n] ?? (c.vk === 'van' ? 'diesel' : 'coche');
 const lim = (v, a, b) => Math.max(a, Math.min(b, v));

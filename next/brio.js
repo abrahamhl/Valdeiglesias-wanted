@@ -3,7 +3,7 @@
 import { caja } from './sonido.js';
 const lim = (v, a, b) => Math.max(a, Math.min(b, v)), suave = (x) => { x = lim(x, 0, 1); return x * x * (3 - 2 * x); };
 /** El motor que lleva cada modelo de fábrica. */
-export const DE = { zaeta: 'l6t', kiri10: 'l6t', horiz: 'l6t', bav2: 'l6', bav3: 'l6', roadster: 'l6', libeccio: 'v6', pleya: 'h4', padel: 'l4t', sigil: 'l4t', asti: 'l4t', kiri86: 'l4', suvx: 'v8m', titan: 'v8', exter: 'v8', lifted: 'v8', bokaroo: 'v8', eugene: 'v8', riverside: 'v8', gourami: 'v8p', saba: 'v12', conquer: 'dsl', furgon: 'dsl', lct: 'dsl' };
+export const DE = { zaeta: 'l6t', kiri10: 'l6t', horiz: 'l6t', bav2: 'l6', bav3: 'l6', roadster: 'l6', libeccio: 'v6', pleya: 'h4', padel: 'l4t', sigil: 'l4t', asti: 'l4t', kiri86: 'l4', suvx: 'v8m', titan: 'v8', exter: 'v8', lifted: 'v8', bokaroo: 'v8', eugene: 'v8', riverside: 'v8', gourami: 'v8p', saba: 'v12', trasgo: 'v12', cierzo: 'v8p', morlaco: 'v10', avispa: 'l6t', granito: 'v8', coloso: 'v8m', bravia: 'v8', conquer: 'dsl', furgon: 'dsl', lct: 'dsl' };
 /** Motores que monta el taller: [lo que se guarda, motor, nombre, precio, fuerza, punta]. */
 export const CORAZONES = [[0, null, 'De serie', 0, 1, 1], [1, 'l4t', 'Dos litros turbo', 2800, 1.1, 1.04], [2, 'l6t', 'Seis biturbo', 6200, 1.28, 1.1], [3, 'v8', 'V8 americano', 5600, 1.26, 1.05], [4, 'v8p', 'V8 italiano', 9800, 1.32, 1.14], [5, 'v10', 'V10', 12500, 1.4, 1.17], [6, 'v12', 'V12', 15000, 1.42, 1.2]];
 /** Motor calculado que lleva un vehículo, o null si no tiene (motos, lanchas, tren…). */

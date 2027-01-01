@@ -6,9 +6,11 @@ import { ACABADOS, DE_SERIE } from './taller.js';
 import { viste as yermo } from './yermo.js';
 const T = window.THREE, DIR = 'next/coches/', ESC = 3.2, PI2 = Math.PI * 2;
 // cuántas veces sale cada uno en el tráfico: más utilitarios que caprichos, como en cualquier pueblo
-export const REPARTO = { hatch: { milano: 5, ace: 5, sigil: 3, compact: 2, lasley: 1, asti: 1, bav2: .5, padel: 1.4 }, civil: { kiri86: 4, kiri10: 4, riverside: 2, ace: 3, libeccio: 1, milano: 2, bav3: .9, gourami: .8, exter: .3, roadster: .3, saba: .12, pleya: .7, horiz: .35, zaeta: .5 }, suv: { urban: 5, conquer: 3, suvx: 3, titan: .35, eugene: 1.2, bokaroo: .8 }, van: { furgon: 2, lct: 2, lifted: .8 } };
+export const REPARTO = { hatch: { milano: 5, ace: 5, sigil: 3, compact: 2, lasley: 1, asti: 1, bav2: .5, padel: 1.4 }, civil: { kiri86: 4, kiri10: 4, riverside: 2, ace: 3, libeccio: 1, milano: 2, bav3: .9, gourami: .8, exter: .3, roadster: .3, saba: .12, pleya: .7, horiz: .35, zaeta: .5, trasgo: 0, cierzo: 0, morlaco: 0, avispa: 0, granito: 0, coloso: 0, bravia: 0 }, suv: { urban: 5, conquer: 3, suvx: 3, titan: .35, eugene: 1.2, bokaroo: .8 }, van: { furgon: 2, lct: 2, lifted: .8 } };
 export const CHAPAS = ['#e6e6e1', '#e6e6e1', '#e6e6e1', '#a3a7ab', '#a3a7ab', '#6c7176', '#6c7176', '#1b1b1d', '#1b1b1d', '#8e1b17', '#8e1b17', '#1b3866', '#33538a', '#3a3d40', '#6f7c5c', '#c9b98f'];
-export const NOMBRE = { ace: 'Ace 1.6', bav2: 'Baviera S2', bav3: 'Baviera S3', bokaroo: 'Bokaroo 4x4', eugene: 'Eugene MK6', exter: 'Exterminator V8', gourami: 'Gourami L', lifted: 'Lifted 85', suvx: 'Baviera XT', titan: 'Titán G63', asti: 'Asti Stradale', compact: 'Compact', conquer: 'Conquer 4x4', furgon: 'Furgón clásico', kiri10: 'Kiri GT', kiri86: 'Kiri 86', lasley: 'Lasley Sport', lct: 'LCT 3000', libeccio: 'Libeccio V6', milano: 'Milano 1.2', riverside: 'Riverside', roadster: 'Roadster 2.2', saba: 'Saba V12', sigil: 'Sigil 2.0', urban: 'Urban', padel: 'Pádel GTR', pleya: 'Pléyade STR', horiz: 'Horizonte R4', zaeta: 'Zaeta 3.0 Biturbo' };
+/** Exclusivos: no andan por el pueblo (peso 0) y su modelo se carga la primera vez que hace falta uno. */
+export const EXCLUSIVOS = ['trasgo', 'cierzo', 'morlaco', 'avispa', 'granito', 'coloso', 'bravia'];
+export const NOMBRE = { trasgo: 'Trasgo V12', cierzo: 'Cierzo Uno', morlaco: 'Morlaco V10', avispa: 'Avispa 3.3 Turbo', granito: 'Granito', coloso: 'Coloso 4x4²', bravia: 'Bravía Sport', ace: 'Ace 1.6', bav2: 'Baviera S2', bav3: 'Baviera S3', bokaroo: 'Bokaroo 4x4', eugene: 'Eugene MK6', exter: 'Exterminator V8', gourami: 'Gourami L', lifted: 'Lifted 85', suvx: 'Baviera XT', titan: 'Titán G63', asti: 'Asti Stradale', compact: 'Compact', conquer: 'Conquer 4x4', furgon: 'Furgón clásico', kiri10: 'Kiri GT', kiri86: 'Kiri 86', lasley: 'Lasley Sport', lct: 'LCT 3000', libeccio: 'Libeccio V6', milano: 'Milano 1.2', riverside: 'Riverside', roadster: 'Roadster 2.2', saba: 'Saba V12', sigil: 'Sigil 2.0', urban: 'Urban', padel: 'Pádel GTR', pleya: 'Pléyade STR', horiz: 'Horizonte R4', zaeta: 'Zaeta 3.0 Biturbo' };
 const NOMBRES = [...new Set(Object.values(REPARTO).flatMap((x) => Object.keys(x)))];
 
 /** Modelo que toca para un tipo de coche y un número entre 0 y 1. */
@@ -24,13 +26,13 @@ void nxPieza(){ float k=_tipo, d=0.; if(k>127.5){ d=2.; k-=128.; } else if(k>63.
 `;
 
 /** Los que se ven donde vive la gente con dinero. */
-export const CAROS = ['saba', 'gourami', 'titan', 'suvx', 'horiz', 'zaeta', 'bav3', 'exter'];
+export const CAROS = [...EXCLUSIVOS, 'saba', 'gourami', 'titan', 'suvx', 'horiz', 'zaeta', 'bav3', 'exter'];
 const VIVOS = ['#ffb400', '#e0218a', '#1469d6', '#5fc21e', '#ff4a12', '#f2f2ee', '#6a25b8', '#00a7b5'];
 /** Una preparación al azar, de las que se ven por la calle: discreta casi siempre, y a veces de feria. */
 export function preparado(R = Math.random) { const u = (n) => R() * n | 0, c = VIVOS[u(VIVOS.length)], fuerte = R() < .4; return { alto: 1 + u(2), llanta: R() < .6 ? c : '#d9dde2', talla: 1 + u(2), via: u(3), caida: u(3), aler: fuerte ? 2 + u(3) : u(3), kit: fuerte ? 1 + u(2) : u(2), esc: 1 + u(5), cris: u(3), neon: R() < .45 ? c : null, vin: R() < .5 ? 1 + u(6) : 0, vcol: VIVOS[u(VIVOS.length)], bajo: R() < .4 ? 1 + u(3) : 0 }; }
 export function creaFlota(g, op) {
   const SERIE = { pleya: [1.12, -1.75, 1.08], horiz: [1.025, -1.8, .99], zaeta: [1.0, -1.75, .98] }; // coches con alerón de fábrica: desde qué altura y hacia atrás de dónde está, y la altura del maletero. Al montar otro, el suyo no se pinta
-  const M = {}, vivos = new Map(), expo = new Map(), cola = ['conquer', 'riverside', ...NOMBRES.filter((n) => n !== 'conquer' && n !== 'riverside')], /* las patrullas, primero */ L = new T.Vector3(), tactil = op.recorta, cargador = new T.GLTFLoader().setMeshoptDecoder(T.MeshoptDecoder);
+  const M = {}, vivos = new Map(), expo = new Map(), pedidos = new Set(), cola = ['conquer', 'riverside', ...NOMBRES.filter((n) => n !== 'conquer' && n !== 'riverside' && !EXCLUSIVOS.includes(n))], /* las patrullas, primero */ L = new T.Vector3(), tactil = op.recorta, cargador = new T.GLTFLoader().setMeshoptDecoder(T.MeshoptDecoder);
   const cie = { value: 1 }; let pidiendo = 0, lento = 0, yo = null, otros = [], amigos = {};
 
   function llega(n, glb) {
@@ -48,6 +50,8 @@ export function creaFlota(g, op) {
   }
   function pide() { while (pidiendo < 3 && cola.length) { const n = cola.shift(); pidiendo++; cargador.load(`${DIR}${n}${tactil ? '-m' : ''}.glb`, (x) => { pidiendo--; llega(n, x); }, undefined, (e) => { pidiendo--; console.warn('Next, coche no disponible', n, e); }); } }
 
+  /** Pide un exclusivo si aún no está. Devuelve si ya se puede usar. */
+  const trae = (n) => { if (M[n]) return true; if (EXCLUSIVOS.includes(n) && !pedidos.has(n)) { pedidos.add(n); cola.unshift(n); pide(); } return false; };
   /** En el móvil los coches van sin interior: el tuyo lo pide al ponerte en primera persona. */
   function interior(n) {
     const e = M[n]; if (!e || e.geos.cerca || e.pide) return; e.pide = 1;
@@ -164,7 +168,7 @@ float nxVinilo(vec3 p,float t){ float x=abs(p.x),z=p.z/nxDi.z,y=p.y/nxDi.y;
     else return;
     if (!c.nxQ && tipo === 'civil' && !c.ownId && !c.mine && g.zonaCara?.(c)) c.nxQ = [CAROS[Math.random() * CAROS.length | 0], color]; // por Costa de Madrid solo andan cochazos
     if (!c.mods && !c.ownId && !c.mine && !c.police && tipo === 'civil' && c.mode !== 'nx' && !c.nxEsp && Math.random() < .16) c.mods = { nx: preparado() };
-    let n = c.nxQ?.[0] ?? elige(tipo, az); if (c.nxQ) color = c.nxQ[1]; if (!M[n]) { if (cola.length || pidiendo) return; n = Object.keys(M)[0]; if (!n) return; } if (!pintado(M[n])) { c.nxQ = [n, color]; c.nxEsp = true; return; }
+    let n = c.nxQ?.[0] ?? elige(tipo, az); if (c.nxQ) color = c.nxQ[1]; if (!trae(n)) { if (cola.length || pidiendo) return; n = Object.keys(M)[0]; if (!n) return; } if (!pintado(M[n])) { c.nxQ = [n, color]; c.nxEsp = true; return; }
     const e = M[n], mat = material(e, color, false, c.police ? c.kind : null), F = c.nxF = { n, e, geo0: geo, mat0: me.material, mat, vid: null, look: [n, color], col: c.col, giro: 0, luz: 0, pue: 0, roto: c.nxRoto ??= [0, 0], nivel: '' };
     me.material = mat; me.geometry = e.geos.lejos; vivos.set(c, F);
     for (const o of me.children) if (o.geometry?.parameters?.width === .52) { const k = o.position.z > 0 ? 1 : 0; o.position.z = e.placa[k]; }
@@ -221,7 +225,7 @@ float nxVinilo(vec3 p,float t){ float x=abs(p.x),z=p.z/nxDi.z,y=p.y/nxDi.y;
     /** Un coche suelto para mirarlo: escaparate, fotos y pruebas. */
     muestra(n, color, abierta = 0) { const e = M[n], m = material(e, color, false), o = new T.Mesh(e.geos.cerca ?? e.geos.medio, m), v = e.geos.cristal && new T.Mesh(e.geos.cristal, material(e, color, true)); m.userData.u.nxMov.value.set(0, .3, abierta, abierta); if (v) { v.material.userData.u.nxMov = m.userData.u.nxMov; v.renderOrder = 2; o.add(v); } o.castShadow = true; return o; },
     /** Saca un coche concreto al lado del jugador y lo sube. */
-    saca(n, color, aparcado = false) { if (!M[n]) return null; const p = g.player, r = g.nearSeg(p.x, p.z, 60), c = g.makeCar('civil', color); c.nxQ = [n, color]; const sp = g.CARSHOP.find((q) => q.nx === n); if (sp) { c.acc = sp.acc; c.max = sp.max; } if (r) { c.x = r.s.ax + r.s.dx * r.t; c.z = r.s.az + r.s.dz * r.t; c.yaw = Math.atan2(r.s.dx, r.s.dz); } else { c.x = p.x + 3; c.z = p.z; } c.mode = 'parked'; c.secOk = true; g.placeCar(c); viste(c); if (aparcado) return c; if (p.car) { p.car.mode = 'parked'; p.car.driver = false; p.car = null; } g.montar(c); return c; }, get n() { return { modelos: Object.keys(M).length, vestidos: vivos.size, expo: expo.size }; },
+    saca(n, color, aparcado = false) { if (!trae(n)) return null; const p = g.player, r = g.nearSeg(p.x, p.z, 60), c = g.makeCar('civil', color); c.nxQ = [n, color]; const sp = g.CARSHOP.find((q) => q.nx === n); if (sp) { c.acc = sp.acc; c.max = sp.max; } if (r) { c.x = r.s.ax + r.s.dx * r.t; c.z = r.s.az + r.s.dz * r.t; c.yaw = Math.atan2(r.s.dx, r.s.dz); } else { c.x = p.x + 3; c.z = p.z; } c.mode = 'parked'; c.secOk = true; g.placeCar(c); viste(c); if (aparcado) return c; if (p.car) { p.car.mode = 'parked'; p.car.driver = false; p.car = null; } g.montar(c); return c; }, get n() { return { modelos: Object.keys(M).length, vestidos: vivos.size, expo: expo.size }; },
     antes(dt, cam, noche, coches) {
       if (!op.flota) { if (vivos.size) for (const [c, F] of [...vivos]) { c.mesh.geometry = F.geo0; c.mesh.material = F.mat0; suelta(c); } return; }
       cie.value = 1 - noche * .85; if (cola.length && pidiendo < 3) pide();
