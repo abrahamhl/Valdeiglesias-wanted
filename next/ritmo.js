@@ -34,3 +34,18 @@ export function creaRitmo(inicio = 4, tope = ESCALAS.length - 1, cuadro = 16.7, 
     },
   };
 }
+
+/** ¿Este móvil puede con 60 por segundo? Si en dos tramos seguidos de 2 s uno de cada cuatro fotogramas llega tarde, no: más vale ir a 30
+ *  clavados (y con la mitad de calor) que saltar entre 60 y 25, que es lo que se nota como lag. `mide` devuelve true una vez, al decidirlo. */
+export function creaPauta() {
+  let n = 0, tarde = 0, suma = 0, malos = 0, a30 = false;
+  return {
+    get a30() { return a30; },
+    reinicia() { n = tarde = suma = malos = 0; a30 = false; },
+    mide(ms) {
+      if (a30 || ms <= 0 || ms > 400) return false; // los parones de carga no cuentan
+      n++; suma += ms; if (ms > 22) tarde++; if (suma < 2000) return false;
+      malos = tarde > n * .25 ? malos + 1 : 0; n = tarde = suma = 0; return malos >= 2 ? a30 = true : false;
+    },
+  };
+}

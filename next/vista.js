@@ -113,7 +113,7 @@ body.nxMi #mira49,body.nxMi #nxOj,body.nxMi #radarw,body.nxMi #nxQue,body.nxMi #
       // arma se mira al frente (o a quien coja iman.js) y al bajarla vuelve la cámara que llevabas
       const levanta = (q) => q === 'hombro' || q === 'mira'; if (levanta(m) && !levanta(modo) && modo !== 'primera') { pitch0 = g.camS.pitch; g.camS.pitch = lim(g.camS.pitch, .27, .36); } else if (!levanta(m) && levanta(modo)) { if (pitch0 !== null && m !== 'primera') g.camS.pitch = pitch0; pitch0 = null; }
       if (modo !== m) { modo = m; D.body.classList.toggle('nxMi', m === 'mira'); D.body.classList.toggle('nxP1', m === 'primera' || m === 'hombro'); }
-      if (api.apunta || m === 'primera' && !p.car && Math.hypot(p.vx, p.vz) < .5) p.yaw = g.camS.yaw; arsenal.zoom = m === 'mira'; ojo.classList.toggle('ve', !g.uiOpen() && !g.cine && S.over <= 0);
+      if (api.apunta || m === 'primera' && !p.car && Math.hypot(p.vx, p.vz) < .5) p.g.rotation.y = p.yaw = g.camS.yaw; /* el cuerpo ya estaba girado hacia donde andas: sin esto los brazos apuntaban a un lado y el pecho al otro */ arsenal.zoom = m === 'mira'; ojo.classList.toggle('ve', !g.uiOpen() && !g.cine && S.over <= 0);
     },
   };
   let puestaYa = false; return api;
