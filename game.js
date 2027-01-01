@@ -707,6 +707,9 @@ function buildWorld(data) {
   // --- calles siguiendo el terreno ---
   const GA = new GB(), GW = new GB(), GP = new GB(), GL = new GB(); GA.us = 7; GW.us = 2.4; GP.us = 1.8;
   const C_LINE = col('#f4f4ea');
+  // con la comarca, cada vía lleva su tono de asfalto: nacional oscura, comarcal gris, local clara, camino pardo y servicio de tierra
+  const TONO = {}; if (COM) for (const [k, r, v, a] of [['trunk', .66, .68, .74], ['primary', .66, .68, .74], ['secondary', .95, .95, .96], ['tertiary', 1.28, 1.24, 1.15], ['unclassified', 1.5, 1.24, .94], ['service', 2, 1.5, .92]]) TONO[k] = new THREE.Color().setRGB(r, v, a);
+  const ORD = ['service', 'unclassified', 'residential', 'tertiary', 'secondary', 'primary', 'trunk'], tono = (s) => TONO[s.type] || WHITE, tonoN = (n) => { let m = null; for (const s of n.e) if (!m || ORD.indexOf(s.type) > ORD.indexOf(m.type)) m = s; return m ? tono(m) : WHITE; };
   const strip = (g, s, hw, off, cl, t0 = 0, t1 = s.len, step = 5, lat = 0) => {
     const nx = -s.dz, nz = s.dx, n = Math.max(1, Math.ceil((t1 - t0) / step));
     for (let i = 0; i < n; i++) {
@@ -724,15 +727,15 @@ function buildWorld(data) {
     }
   };
   const celdas = new Map(), celda = (x, z) => { const k = Math.floor(x / 500) + ',' + Math.floor(z / 500); let c = celdas.get(k); if (!c) { c = { A: new GB(), W: new GB(), L: new GB() }; c.A.us = 7; c.W.us = 2.4; celdas.set(k, c); } return c; };
-  if (COM) for (const s of segs) if (s.com) { const c = celda((s.ax + s.bx) / 2, (s.az + s.bz) / 2), gorda = /primary|secondary|tertiary/.test(s.type); if (!/primary|secondary|tertiary|uncl/.test(s.type)) strip(c.W, s, s.w / 2 + 1.5, .22, WHITE, 0, s.len, 7); strip(c.A, s, s.w / 2, .3, WHITE, 0, s.len, 7); if (gorda) { for (let t = 3; t < s.len - 3; t += 12) strip(c.L, s, .07, .35, C_LINE, t, Math.min(t + 4.5, s.len), 5); for (const l of [1, -1]) strip(c.L, s, .07, .35, C_LINE, 0, s.len, 7, l * (s.w / 2 - .45)); } }
-  if (COM) for (const n of nodes) { if (!n.e.some(s => s.com)) continue; let w = 0; for (const s of n.e) w = Math.max(w, s.w); fan(celda(n.x, n.z).A, n.x, n.z, w / 2, .3, WHITE, 8); }
+  if (COM) for (const s of segs) if (s.com) { const c = celda((s.ax + s.bx) / 2, (s.az + s.bz) / 2), gorda = /primary|secondary|tertiary/.test(s.type); if (!/primary|secondary|tertiary|uncl/.test(s.type)) strip(c.W, s, s.w / 2 + 1.5, .22, WHITE, 0, s.len, 7); strip(c.A, s, s.w / 2, .3, tono(s), 0, s.len, 7); if (gorda) { for (let t = 3; t < s.len - 3; t += 12) strip(c.L, s, .07, .35, C_LINE, t, Math.min(t + 4.5, s.len), 5); if (s.type !== 'tertiary') for (const l of [1, -1]) strip(c.L, s, s.type === 'primary' ? .1 : .06, .35, C_LINE, 0, s.len, 7, l * (s.w / 2 - .45)); } }
+  if (COM) for (const n of nodes) { if (!n.e.some(s => s.com)) continue; let w = 0; for (const s of n.e) w = Math.max(w, s.w); fan(celda(n.x, n.z).A, n.x, n.z, w / 2, .3, tonoN(n), 8); }
   for (const c of celdas.values()) { addMesh(c.W, matWalk, false); addMesh(c.A, matGround, false); addMesh(c.L, matPaint, false); }
   for (const s of segs) {
     if (s.com) continue;
     const ped = s.type === 'pedestrian' || s.type === 'living_street';
     const nearOld = Math.hypot(s.ax - OLD.x, s.az - OLD.z) < 330;
     if (!ped) strip(GW, s, s.w / 2 + 1.8, .22, WHITE);
-    strip(ped || (nearOld && s.type === 'residential' && s.w <= 6) ? GP : GA, s, s.w / 2, .3, WHITE);
+    strip(ped || (nearOld && s.type === 'residential' && s.w <= 6) ? GP : GA, s, s.w / 2, .3, ped || (nearOld && s.type === 'residential' && s.w <= 6) ? WHITE : tono(s));
     if (/trunk|primary|secondary/.test(s.type)) for (let t = 3; t < s.len - 3; t += 8) strip(GL, s, .09, .34, C_LINE, t, Math.min(t + 4, s.len), 4);
     if (/trunk|primary/.test(s.type)) { strip(GL, s, .08, .34, C_LINE, 0, s.len, 6, s.w / 2 - .4); strip(GL, s, .08, .34, C_LINE, 0, s.len, 6, -s.w / 2 + .4); }
   }
@@ -741,7 +744,7 @@ function buildWorld(data) {
     let w = 0, ped = true; for (const s of n.e) { w = Math.max(w, s.w); if (s.type !== 'pedestrian' && s.type !== 'living_street') ped = false; }
     const nearOld = Math.hypot(n.x - OLD.x, n.z - OLD.z) < 330;
     if (!ped) fan(GW, n.x, n.z, w / 2 + 1.8, .22, WHITE);
-    fan(ped || (nearOld && w <= 6) ? GP : GA, n.x, n.z, w / 2, .3, WHITE);
+    fan(ped || (nearOld && w <= 6) ? GP : GA, n.x, n.z, w / 2, .3, ped || (nearOld && w <= 6) ? WHITE : tonoN(n));
   }
   // pasos de cebra en el centro
   for (const n of nodes) {
@@ -3475,7 +3478,7 @@ function montar(best, robado) {
   document.body.classList.add('incar'); $('bAct').textContent = 'SALIR';
 }
 function echar(c) { // el conductor sale y huye
-  const p = newPed(); peds.push(p); const r = nearSeg(c.x, c.z, 30); if (r) pedOnSeg(p, r);
+  const p = newPed(); peds.push(p); const r = nearSeg(c.x, c.z, 30) ?? nearSeg(c.x, c.z, 900) ?? { s: segs[0], t: 0 }; pedOnSeg(p, r); // en mitad del monte no hay calle a 30 m: sin calle, el juego se paraba
   p.x = c.x + 2; p.z = c.z; p.st = 'flee'; p.vx = mr(-5, 5); p.vz = mr(-5, 5); p.tm = 2; return p;
 }
 function respawn(where, txt, sub) {
