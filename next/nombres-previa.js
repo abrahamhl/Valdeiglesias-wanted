@@ -29,7 +29,7 @@
   /** El texto con los nombres del juego. */
   function pon(t) {
     if (typeof t !== 'string' || t.length < 4) return t; let r = visto.get(t); if (r !== undefined) return r;
-    r = t.replace(RE, (m) => libres.has(m) ? m : M.get(m)); if (r !== t) r = r.replace(/\b([Dd]|[Aa]|[Ee])l (?=La [A-ZÁÉÍÓÚ])/g, (_, a) => ({ d: 'de ', D: 'De ', a: 'a ', A: 'A ', e: '', E: '' })[a]); /* «en el Lillo's» → «en La Verbena», no «en el La Verbena» */ if (visto.size > 4000) visto.clear(); visto.set(t, r); return r;
+    r = t.replace(RE, (m) => libres.has(m) ? m : M.get(m)); if (r !== t) r = r.replace(/\b([Dd]e|[Aa]|[Ee])l (?=La [A-ZÁÉÍÓÚ])/g, (_, a) => a === 'e' || a === 'E' ? '' : a + ' '); /* «en el Lillo's» → «en La Verbena», no «en el La Verbena» */ if (visto.size > 4000) visto.clear(); visto.set(t, r); return r;
   }
   /** Cómo se llama un jugador de verdad: su nombre no se toca, aunque coincida con el de un vecino. */
   const suyo = (n) => { for (const q of [n, String(n).toUpperCase()]) if (n && M.has(q) && !libres.has(q)) { libres.add(q); visto.clear(); } };

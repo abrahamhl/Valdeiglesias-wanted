@@ -414,7 +414,7 @@ Pensado para quien no ha jugado nunca: pocos botones, una cosa cada vez y siempr
 - **Jugador automático** (`scripts/juega.mjs`): empieza de cero solo con los mandos y apunta dónde se atasca. `node scripts/juega.mjs 25 --seg=290 --semilla=1 --rastro --fotos=carpeta`.
 - **Primeros capítulos**, ajustados con el jugador automático:
   - Sin emboscadas al azar (`stepGate` en `game.js`) hasta el tercero ni ataques de otros pueblos (`frente.js`) hasta el cuarto.
-  - Daño a la mitad en los tres primeros y un tercio menos en los dos siguientes (`perdona` en `facil.js`); la mitad más de tiempo en los cuatro primeros.
+  - Daño a la mitad en los cinco primeros y un tercio menos en los dos siguientes (`perdona` en `facil.js`); la mitad más de tiempo en los cuatro primeros.
   - En la primera pelea no acude la policía por los golpes (`estrellas` en `ley.js`). Los rivales rodean también las paredes de cerca (`tapado50`).
   - El avance de capítulo se guarda al acabar la misión, no al final de la escena (`storyMk.escena`).
   - El GPS marca solo el capítulo siguiente, y el círculo de la misión es mayor si llegas en coche (`EN_COCHE` en `faro.js`).

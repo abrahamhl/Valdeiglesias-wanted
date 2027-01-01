@@ -11,8 +11,8 @@ export const PASOS = [
   ['salta', 'Toca SALTAR', 'Salta con la barra espaciadora', 'bJump', 'Salta con A'], ['coche', 'Sigue las flechas del suelo hasta el coche y toca el botón amarillo', 'Sigue las flechas del suelo hasta el coche y pulsa F', '', 'Sigue las flechas del suelo hasta el coche y pulsa Y'],
   ['conduce', 'Pisa ACELERAR, gira con el pulgar izquierdo y sigue las flechas', 'Acelera con W, gira con A y D y sigue las flechas', 'bGas', 'Acelera con RT, frena con LT, gira con la palanca y sigue las flechas'],
 ];
-/** Parte del daño que se perdona según el capítulo: la mitad al empezar, un tercio después, nada desde el sexto. */
-export const perdona = (cap) => cap < 3 ? .5 : cap < 5 ? .33 : 0;
+/** Parte del daño que se perdona según el capítulo: la mitad en los cinco primeros, un tercio en los dos siguientes y luego nada. */
+export const perdona = (cap) => cap < 5 ? .5 : cap < 7 ? .33 : 0;
 /** Dónde se despierta: el sitio de confianza más cercano; si todos quedan lejos, por allí mismo. L: [{ id, x, z }]. */
 export function despierta(x, z, L, tope = 900) { let m = null, d = tope; for (const q of L) { const e = Math.hypot(q.x - x, q.z - z); if (e < d) { d = e; m = q; } } return m; }
 /** n puntos repartidos cada `paso` metros por la ruta, empezando a `desde`: [x, z, rumbo]. */
